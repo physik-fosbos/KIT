@@ -1,0 +1,909 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Die vier Zustandsänderungen · Thermo-Labor</title>
+<style>
+/* Thermo-Labor – gemeinsames Layout für alle Simulationen */
+:root{
+  --bg:#eef2f6; --card:#ffffff; --ink:#1d2733; --muted:#5d6b7a; --line:#d6dde5;
+  --accent:#1f5f8b; --accent2:#e8f1f8;
+  --p:#1f6fc5; --V:#1e8449; --T:#c0392b; --Q:#d35400; --W:#7d3c98; --U:#8e44ad; --m:#566573;
+  --hot:#e74c3c; --cold:#2e86c1;
+  --r:14px; --gap:14px;
+  --font: "Aptos","Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:16px;line-height:1.45;-webkit-text-size-adjust:100%}
+a{color:var(--accent)}
+button,input,select{font-family:inherit;font-size:inherit}
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 18px;background:linear-gradient(90deg,#16344f,#1f5f8b);color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.top .brand{font-weight:700;letter-spacing:.3px;opacity:.85;font-size:14px;text-decoration:none;color:#fff;white-space:nowrap}
+.top h1{margin:0;font-size:20px;font-weight:600;flex:1 1 auto;min-width:200px}
+.top .chip{font-size:12.5px;background:rgba(255,255,255,.16);padding:3px 10px;border-radius:999px;white-space:nowrap}
+.top .tbtn{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:10px;padding:7px 12px;cursor:pointer;min-height:40px}
+.top .tbtn:hover{background:rgba(255,255,255,.25)}
+.app{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:var(--gap);padding:var(--gap);max-width:1500px;margin:0 auto}
+.col{display:flex;flex-direction:column;gap:var(--gap);min-width:0}
+.card{background:var(--card);border-radius:var(--r);box-shadow:0 1px 3px rgba(20,40,60,.08),0 4px 14px rgba(20,40,60,.05);padding:14px;min-width:0}
+.card h2{font-size:15px;margin:0 0 8px;color:var(--accent);font-weight:650;display:flex;align-items:center;gap:8px}
+.cv{width:100%;display:block;touch-action:none;border-radius:10px}
+.stage .cv{height:min(62vh,560px);min-height:340px}
+.plot .cv{height:min(42vh,380px);min-height:260px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.grow{flex:1 1 auto}
+/* Schieberegler */
+.ctl{display:grid;grid-template-columns:minmax(110px,auto) 1fr minmax(84px,auto);align-items:center;gap:6px 12px;margin:6px 0}
+.ctl label{font-size:14.5px;color:var(--ink)}
+.ctl output{font-variant-numeric:tabular-nums;text-align:right;font-weight:600;font-size:15px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:34px;background:transparent;cursor:pointer;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:6px;background:linear-gradient(90deg,var(--c,var(--accent)) var(--pct,50%),#dfe6ee var(--pct,50%))}
+input[type=range]::-moz-range-track{height:8px;border-radius:6px;background:#dfe6ee}
+input[type=range]::-moz-range-progress{height:8px;border-radius:6px;background:var(--c,var(--accent))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;border-radius:50%;background:#fff;border:3px solid var(--c,var(--accent));margin-top:-10px;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:#fff;border:3px solid var(--c,var(--accent));box-shadow:0 1px 4px rgba(0,0,0,.25)}
+input[type=range]:disabled{opacity:.4;cursor:not-allowed}
+/* Knöpfe */
+.btn{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:10px;padding:8px 14px;min-height:42px;cursor:pointer;font-weight:550;display:inline-flex;align-items:center;gap:6px;transition:background .15s}
+.btn:hover{background:#f3f6f9}
+.btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn.primary:hover{background:#174b6e}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff;flex-wrap:wrap}
+.seg button{border:0;background:transparent;padding:8px 13px;min-height:42px;cursor:pointer;font-weight:550;color:var(--muted);border-right:1px solid var(--line)}
+.seg button:last-child{border-right:0}
+.seg button.on{background:var(--accent);color:#fff}
+.chk{display:inline-flex;align-items:center;gap:8px;font-size:14.5px;cursor:pointer;min-height:36px}
+.chk input{width:20px;height:20px;accent-color:var(--accent)}
+select{border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-height:42px;background:#fff}
+/* Werte-Anzeige */
+.vals{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px}
+.val{background:#f6f8fb;border-radius:10px;padding:7px 10px;border-left:4px solid var(--c,var(--accent))}
+.val .k{font-size:12.5px;color:var(--muted)}
+.val .v{font-size:18px;font-weight:650;font-variant-numeric:tabular-nums}
+.q{font-style:italic;font-family:"Cambria Math","Times New Roman",serif;font-size:1.08em}
+sub,sup{font-size:.72em;line-height:0}
+/* Tabelle */
+.tbl{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.tbl th{background:var(--accent2);color:var(--accent);font-weight:650;padding:6px 8px;text-align:right;position:sticky;top:0}
+.tbl td{padding:5px 8px;border-bottom:1px solid #edf1f5;text-align:right}
+.tbl th:first-child,.tbl td:first-child{text-align:left}
+.tblwrap{max-height:230px;overflow:auto;border:1px solid var(--line);border-radius:10px}
+/* Aufträge */
+.tasks{max-width:1500px;margin:0 auto var(--gap);padding:0 var(--gap)}
+.tasks .card{padding:16px 18px}
+.tasks h2{font-size:17px}
+details.task{border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:8px 0;background:#fbfcfe}
+details.task>summary{cursor:pointer;font-weight:600;list-style:none;display:flex;gap:10px;align-items:flex-start}
+details.task>summary::-webkit-details-marker{display:none}
+details.task>summary .n{flex:0 0 auto;background:var(--accent);color:#fff;border-radius:50%;width:26px;height:26px;display:grid;place-items:center;font-size:13px}
+details.task .sol{margin-top:10px;padding:10px 12px;border-radius:10px;background:#eaf4ec;border-left:4px solid var(--V)}
+details.task .sol summary{cursor:pointer;color:var(--V);font-weight:600}
+.hint{font-size:13.5px;color:var(--muted)}
+.note{font-size:13px;color:var(--muted);margin-top:6px}
+footer{text-align:center;color:var(--muted);font-size:12.5px;padding:8px 16px 22px}
+/* Hilfe-Dialog */
+.modal{position:fixed;inset:0;background:rgba(15,30,45,.55);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+.modal.on{display:flex}
+.modal .box{background:#fff;border-radius:16px;max-width:640px;width:100%;max-height:85vh;overflow:auto;padding:20px 22px;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+.modal h3{margin:0 0 10px;color:var(--accent)}
+.modal ul{padding-left:20px}
+.modal li{margin:4px 0}
+/* Startseite */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:16px;max-width:1300px;margin:16px auto;padding:0 16px}
+.simcard{display:flex;flex-direction:column;text-decoration:none;color:inherit;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 2px 10px rgba(20,40,60,.1);transition:transform .15s,box-shadow .15s}
+.simcard:hover{transform:translateY(-3px);box-shadow:0 8px 22px rgba(20,40,60,.16)}
+.simcard .thumb{height:150px;background:linear-gradient(135deg,#16344f,#1f5f8b);display:grid;place-items:center}
+.simcard .body{padding:14px 16px 16px}
+.simcard h3{margin:0 0 4px;font-size:18px}
+.simcard .lb{font-size:12.5px;color:var(--accent);font-weight:650;margin-bottom:6px}
+.simcard p{margin:0;font-size:14.5px;color:var(--muted)}
+/* Responsiv: Tablet hochkant & Smartphone */
+@media (max-width:980px){
+  .app{grid-template-columns:1fr}
+  .stage .cv{height:min(52vh,520px);min-height:300px}
+  .plot .cv{height:min(40vh,360px)}
+}
+@media (max-width:560px){
+  .top h1{font-size:17px}
+  .top .chip{display:none}
+  .ctl{grid-template-columns:1fr auto;}
+  .ctl input[type=range]{grid-column:1 / -1;order:3}
+  .card{padding:11px}
+  .stage .cv{min-height:270px}
+}
+@media print{.top .tbtn,.modal{display:none}}
+
+</style>
+<style>
+  #bars{height:200px}
+  .calc{background:#f6f8fb;border-radius:10px;padding:10px 12px;font-size:15px;line-height:1.75;margin-top:10px}
+  .calc b{color:var(--accent)}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="index.html">🔥 Thermo-Labor</a>
+  <h1>Die vier Zustandsänderungen idealer Gase</h1>
+  <span class="chip">Arbeitsheft 3.7 · KIT 12 LB 3.1</span>
+  <button class="tbtn" data-scroll="auftraege">🎯 Aufträge</button>
+  <button class="tbtn" data-open="help">❔ Hilfe</button>
+</header>
+
+<main class="app">
+  <div class="col">
+    <section class="card stage">
+      <div class="row" style="justify-content:space-between;margin-bottom:6px"><div id="typeSeg"></div></div>
+      <canvas class="cv" id="lab" aria-label="Zylinder mit Gas"></canvas>
+    </section>
+    <section class="card">
+      <h2>⚙️ Einstellungen</h2>
+      <div id="ctl"></div>
+      <div class="row" id="opts" style="margin-top:6px"></div>
+    </section>
+  </div>
+  <div class="col">
+    <section class="card plot">
+      <h2><span>📈 <span class="q">p</span>-<span class="q">V</span>-Diagramm</span></h2>
+      <canvas class="cv" id="dia" aria-label="p-V-Diagramm der Zustandsänderung"></canvas>
+    </section>
+    <section class="card">
+      <h2>⚖️ Zustände und Energiebilanz</h2>
+      <div class="tblwrap" style="max-height:none"><table class="tbl" id="states"></table></div>
+      <canvas class="cv" id="bars" style="margin-top:10px" aria-label="Energiebalken"></canvas>
+      <div class="calc" id="calc"></div>
+    </section>
+  </div>
+</main>
+
+<section class="tasks" id="auftraege"><div class="card"><h2>🎯 Probier es aus</h2><div id="taskList"></div></div></section>
+<footer>Thermo-Labor · Simulationen zum Arbeitsheft „Grundlagen der Thermodynamik“ (KIT 12, LB 3.1, FOS/BOS Bayern) · Vorzeichen: Δ<i>U</i> = <i>Q</i> + <i>W</i> · Zustandsänderungen quasistatisch, ideales Gas · Zündtemperatur der Watte ≈ 400 °C (Richtwert)</footer>
+
+<div class="modal" id="help"><div class="box">
+  <h3>❔ So funktioniert die Simulation</h3>
+  <ul>
+    <li>Wähle oben die Zustandsänderung. Der <b>Startzustand 1</b> wird mit den oberen Reglern eingestellt, der <b>Endzustand 2</b> mit dem unteren Regler.</li>
+    <li><b>isochor</b>: Kolben fixiert, Gas wird geheizt oder gekühlt. <b>isobar</b>: Kolben mit Gewichten, frei beweglich. <b>isotherm</b>: Zylinder im Wasserbad, Wärme fließt so, dass <span class="q">T</span> gleich bleibt. <b>adiabat</b>: Zylinder wärmeisoliert, kein Wärmeaustausch.</li>
+    <li>Im <span class="q">p</span>-<span class="q">V</span>-Diagramm siehst du den Weg von 1 nach 2. Die Tabelle und die Balken zeigen <span class="q">Q</span>, <span class="q">W</span> und Δ<span class="q">U</span>, darunter steht der Rechenweg.</li>
+    <li>Option „Isotherme und Adiabate vergleichen“ zeigt beide Kurven durch den Startzustand.</li>
+    <li>Im Modus <b>adiabat</b> kannst du ein <b>Kompressionsfeuerzeug</b> nachstellen: Wird die Watte heißer als etwa 400 °C, entzündet sie sich.</li>
+  </ul>
+  <button class="btn primary" data-close>Verstanden</button>
+</div></div>
+
+<script>
+/* Thermo-Labor – gemeinsame Hilfsfunktionen (Zeichnen, Diagramme, Bedienelemente) */
+"use strict";
+const TL = (() => {
+  const DPR = () => Math.min(window.devicePixelRatio || 1, 2.5);
+  const COL = { p: "#1f6fc5", V: "#1e8449", T: "#c0392b", Q: "#d35400", W: "#7d3c98", U: "#8e44ad", m: "#566573",
+    ink: "#1d2733", muted: "#5d6b7a", grid: "#e3e8ee", grid2: "#c9d2dc", hot: "#e74c3c", cold: "#2e86c1", accent: "#1f5f8b" };
+  const FONT = '"Aptos","Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif';
+  const MATH = '"Cambria Math","Times New Roman",Georgia,serif';
+
+  /* ---------- Zahlen ---------- */
+  const SUP = { "-": "⁻", 0: "⁰", 1: "¹", 2: "²", 3: "³", 4: "⁴", 5: "⁵", 6: "⁶", 7: "⁷", 8: "⁸", 9: "⁹" };
+  function fmt(x, sig = 3) {
+    if (x === null || x === undefined || !isFinite(x)) return "–";
+    if (x === 0) return "0";
+    const e = Math.floor(Math.log10(Math.abs(x)) + 1e-12);
+    if (e >= 6 || e < -3) {
+      const m = x / Math.pow(10, e);
+      return m.toFixed(Math.max(0, sig - 1)).replace(".", ",") + "·10" + String(e).split("").map(c => SUP[c]).join("");
+    }
+    const d = Math.max(0, sig - 1 - e);
+    let s = x.toFixed(d);
+    return s.replace("-", "−").replace(".", ",");
+  }
+  const fix = (x, d = 1) => (!isFinite(x) ? "–" : x.toFixed(d).replace("-", "−").replace(".", ","));
+  const sgn = (x, f) => (x > 0 ? "+" : "") + f(x);
+  const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+  const lerp = (a, b, t) => a + (b - a) * t;
+
+  /* ---------- Canvas ---------- */
+  function canvas(el, draw) {
+    const cv = typeof el === "string" ? document.querySelector(el) : el;
+    const ctx = cv.getContext("2d");
+    const o = { cv, ctx, w: 0, h: 0, draw };
+    function fit() {
+      const r = cv.getBoundingClientRect(), d = DPR();
+      o.w = Math.max(10, r.width); o.h = Math.max(10, r.height);
+      cv.width = Math.round(o.w * d); cv.height = Math.round(o.h * d);
+      ctx.setTransform(d, 0, 0, d, 0, 0);
+      o.redraw();
+    }
+    o.redraw = () => { ctx.save(); ctx.clearRect(0, 0, o.w, o.h); o.draw && o.draw(ctx, o.w, o.h); ctx.restore(); };
+    new ResizeObserver(fit).observe(cv);
+    fit();
+    return o;
+  }
+  function loop(fn) {
+    let last = performance.now(), run = true;
+    function f(t) { const dt = Math.max(0, Math.min(0.25, (t - last) / 1000)); last = t; if (run) fn(dt, t / 1000); requestAnimationFrame(f); }
+    requestAnimationFrame(f);
+    return { stop() { run = false; }, start() { run = true; } };
+  }
+  /* Zeiger-Position relativ zum Canvas */
+  function pointer(cv, cb) {
+    let down = false;
+    const pos = e => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+    cv.addEventListener("pointerdown", e => { down = true; cv.setPointerCapture(e.pointerId); cb("down", pos(e), e); });
+    cv.addEventListener("pointermove", e => cb(down ? "drag" : "move", pos(e), e));
+    const up = e => { if (down) { down = false; cb("up", pos(e), e); } };
+    cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
+  }
+
+  /* ---------- Text mit Formelzeichen: *x* kursiv, _{..} tief, ^{..} hoch ---------- */
+  function parse(s) {
+    const out = []; let i = 0, it = false;
+    const push = (t, mode) => { if (t) out.push({ t, it, mode }); };
+    let buf = "";
+    while (i < s.length) {
+      const c = s[i];
+      if (c === "*") { push(buf, 0); buf = ""; it = !it; i++; continue; }
+      if ((c === "_" || c === "^") && i + 1 < s.length) {
+        push(buf, 0); buf = "";
+        let t;
+        if (s[i + 1] === "{") { const j = s.indexOf("}", i + 2); t = s.slice(i + 2, j); i = j + 1; }
+        else { t = s[i + 1]; i += 2; }
+        out.push({ t, it: false, mode: c === "_" ? -1 : 1, sub: true });
+        continue;
+      }
+      buf += c; i++;
+    }
+    push(buf, 0);
+    return out;
+  }
+  function qtext(ctx, s, x, y, o = {}) {
+    const size = o.size || 13, w8 = o.weight || 400, col = o.color || COL.ink;
+    const parts = parse(String(s));
+    const fontOf = p => {
+      const sz = p.mode ? size * 0.72 : size;
+      return p.it ? `italic ${w8} ${sz * 1.08}px ${MATH}` : `${w8} ${sz}px ${FONT}`;
+    };
+    let width = 0;
+    for (const p of parts) { ctx.font = fontOf(p); p.w = ctx.measureText(p.t).width; width += p.w + (p.it ? 1 : 0); }
+    let cx = o.align === "center" ? x - width / 2 : o.align === "right" ? x - width : x;
+    ctx.save(); ctx.fillStyle = col; ctx.textAlign = "left"; ctx.textBaseline = o.baseline || "alphabetic";
+    if (o.bg) { ctx.fillStyle = o.bg; ctx.fillRect(cx - 3, y - size * 0.95, width + 6, size * 1.35); ctx.fillStyle = col; }
+    if (o.rotate) { ctx.translate(x, y); ctx.rotate(o.rotate); cx -= x; y = 0; ctx.translate(-0, 0); cx = cx; }
+    for (const p of parts) {
+      ctx.font = fontOf(p);
+      const dy = p.mode === -1 ? size * 0.28 : p.mode === 1 ? -size * 0.42 : 0;
+      ctx.fillText(p.t, o.rotate ? cx - (o.rotate ? 0 : 0) : cx, y + dy);
+      cx += p.w + (p.it ? 1 : 0);
+    }
+    ctx.restore();
+    return width;
+  }
+
+  /* ---------- Diagramme ---------- */
+  function niceStep(range, n = 6) {
+    const raw = range / n, p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p;
+    return (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * p;
+  }
+  function tickFmt(v, step) {
+    const d = Math.max(0, -Math.floor(Math.log10(step) + 1e-9));
+    return v.toFixed(d).replace("-", "−").replace(".", ",");
+  }
+  /* cfg: {xmin,xmax,ymin,ymax,xlabel,ylabel,pad:{l,r,t,b},xstep,ystep} */
+  function plot(ctx, w, h, cfg) {
+    const pad = Object.assign({ l: 58, r: 18, t: 30, b: 46 }, cfg.pad || {});
+    const L = pad.l, R = w - pad.r, T = pad.t, B = h - pad.b;
+    const X = v => L + (v - cfg.xmin) / (cfg.xmax - cfg.xmin) * (R - L);
+    const Y = v => B - (v - cfg.ymin) / (cfg.ymax - cfg.ymin) * (B - T);
+    const Xi = px => cfg.xmin + (px - L) / (R - L) * (cfg.xmax - cfg.xmin);
+    const Yi = py => cfg.ymin + (B - py) / (B - T) * (cfg.ymax - cfg.ymin);
+    ctx.fillStyle = "#fff"; ctx.fillRect(L, T, R - L, B - T);
+    const xs = cfg.xstep || niceStep(cfg.xmax - cfg.xmin, Math.max(3, Math.round((R - L) / 85)));
+    const ys = cfg.ystep || niceStep(cfg.ymax - cfg.ymin, Math.max(3, Math.round((B - T) / 55)));
+    ctx.lineWidth = 1;
+    // Nebenlinien
+    ctx.strokeStyle = COL.grid; ctx.beginPath();
+    for (let v = Math.ceil(cfg.xmin / (xs / 5)) * xs / 5; v <= cfg.xmax + 1e-9; v += xs / 5) { ctx.moveTo(Math.round(X(v)) + .5, T); ctx.lineTo(Math.round(X(v)) + .5, B); }
+    for (let v = Math.ceil(cfg.ymin / (ys / 5)) * ys / 5; v <= cfg.ymax + 1e-9; v += ys / 5) { ctx.moveTo(L, Math.round(Y(v)) + .5); ctx.lineTo(R, Math.round(Y(v)) + .5); }
+    ctx.stroke();
+    ctx.strokeStyle = COL.grid2; ctx.beginPath();
+    for (let v = Math.ceil(cfg.xmin / xs - 1e-9) * xs; v <= cfg.xmax + 1e-9; v += xs) { ctx.moveTo(Math.round(X(v)) + .5, T); ctx.lineTo(Math.round(X(v)) + .5, B); }
+    for (let v = Math.ceil(cfg.ymin / ys - 1e-9) * ys; v <= cfg.ymax + 1e-9; v += ys) { ctx.moveTo(L, Math.round(Y(v)) + .5); ctx.lineTo(R, Math.round(Y(v)) + .5); }
+    ctx.stroke();
+    // Achsen
+    ctx.strokeStyle = "#2c3e50"; ctx.lineWidth = 1.6; ctx.beginPath();
+    const x0 = cfg.xmin <= 0 && cfg.xmax >= 0 ? X(0) : L, y0 = cfg.ymin <= 0 && cfg.ymax >= 0 ? Y(0) : B;
+    ctx.moveTo(L, y0); ctx.lineTo(R + 8, y0); ctx.moveTo(x0, B); ctx.lineTo(x0, T - 8); ctx.stroke();
+    arrowHead(ctx, R, y0, R + 12, y0, 8, "#2c3e50"); arrowHead(ctx, x0, T, x0, T - 12, 8, "#2c3e50");
+    ctx.fillStyle = COL.muted; ctx.font = `12.5px ${FONT}`; ctx.textAlign = "center"; ctx.textBaseline = "top";
+    for (let v = Math.ceil(cfg.xmin / xs - 1e-9) * xs; v <= cfg.xmax + 1e-9; v += xs) ctx.fillText(tickFmt(v, xs), X(v), B + 5);
+    ctx.textAlign = "right"; ctx.textBaseline = "middle";
+    for (let v = Math.ceil(cfg.ymin / ys - 1e-9) * ys; v <= cfg.ymax + 1e-9; v += ys) ctx.fillText(tickFmt(v, ys), L - 6, Y(v));
+    ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+    if (cfg.xlabel) qtext(ctx, cfg.xlabel, R, B + 36, { align: "right", size: 13.5 });
+    if (cfg.ylabel) qtext(ctx, cfg.ylabel, L + 10, T - 14, { size: 13.5, baseline: "middle" });
+    return { X, Y, Xi, Yi, L, R, T, B, clip() { ctx.save(); ctx.beginPath(); ctx.rect(L, T - 2, R - L + 2, B - T + 2); ctx.clip(); } };
+  }
+  function line(ctx, pts, o = {}) {
+    if (pts.length < 2) return;
+    ctx.save(); ctx.strokeStyle = o.color || COL.accent; ctx.lineWidth = o.width || 2.4; ctx.lineJoin = "round"; ctx.lineCap = "round";
+    if (o.dash) ctx.setLineDash(o.dash);
+    if (o.alpha) ctx.globalAlpha = o.alpha;
+    ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for (const p of pts) ctx.lineTo(p[0], p[1]); ctx.stroke(); ctx.restore();
+  }
+  function area(ctx, pts, color, alpha = 0.2) {
+    ctx.save(); ctx.globalAlpha = alpha; ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
+    for (const p of pts) ctx.lineTo(p[0], p[1]); ctx.closePath(); ctx.fill(); ctx.restore();
+  }
+  function dot(ctx, x, y, r = 5, color = COL.accent, label, lo = {}) {
+    ctx.save(); ctx.fillStyle = "#fff"; ctx.strokeStyle = color; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.stroke();
+    if (lo.fill) { ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y, r - 2, 0, 7); ctx.fill(); }
+    ctx.restore();
+    if (label) qtext(ctx, label, x + (lo.dx ?? 9), y + (lo.dy ?? -9), { size: 14, weight: 700, color: lo.color || color, align: lo.align });
+  }
+  function arrowHead(ctx, x1, y1, x2, y2, s = 9, color = "#333") {
+    const a = Math.atan2(y2 - y1, x2 - x1);
+    ctx.save(); ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(x2, y2);
+    ctx.lineTo(x2 - s * Math.cos(a - 0.42), y2 - s * Math.sin(a - 0.42)); ctx.lineTo(x2 - s * Math.cos(a + 0.42), y2 - s * Math.sin(a + 0.42));
+    ctx.closePath(); ctx.fill(); ctx.restore();
+  }
+  function arrow(ctx, x1, y1, x2, y2, o = {}) {
+    const c = o.color || "#333", w = o.width || 3, s = o.head || Math.max(10, w * 3.2);
+    const a = Math.atan2(y2 - y1, x2 - x1), xe = x2 - Math.cos(a) * s * 0.8, ye = y2 - Math.sin(a) * s * 0.8;
+    ctx.save(); ctx.strokeStyle = c; ctx.lineWidth = w; ctx.lineCap = "round"; if (o.dash) ctx.setLineDash(o.dash);
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(xe, ye); ctx.stroke(); ctx.restore();
+    arrowHead(ctx, x1, y1, x2, y2, s, c);
+  }
+  /* Pfeilspitze in Laufrichtung in der Mitte einer Polylinie */
+  function midArrow(ctx, pts, color, s = 11) {
+    if (pts.length < 2) return;
+    let L = 0; const seg = [];
+    for (let i = 1; i < pts.length; i++) { const d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); seg.push(d); L += d; }
+    let t = L / 2;
+    for (let i = 1; i < pts.length; i++) {
+      if (t <= seg[i - 1] || i === pts.length - 1) {
+        const f = seg[i - 1] ? t / seg[i - 1] : 0, a = pts[i - 1], b = pts[i];
+        const x = a[0] + (b[0] - a[0]) * f, y = a[1] + (b[1] - a[1]) * f;
+        const dx = b[0] - a[0], dy = b[1] - a[1], n = Math.hypot(dx, dy) || 1;
+        arrowHead(ctx, x - dx / n * 6, y - dy / n * 6, x + dx / n * 6, y + dy / n * 6, s, color); return;
+      }
+      t -= seg[i - 1];
+    }
+  }
+
+  /* ---------- Farben ---------- */
+  function tcol(Tk, a = 1) {
+    // 200 K blau – 300 K hellblau/grau – 450 K orange – 800 K rot
+    const st = [[200, [52, 120, 210]], [290, [140, 180, 225]], [330, [235, 200, 150]], [450, [240, 140, 60]], [700, [220, 60, 40]], [1200, [180, 20, 30]]];
+    let c = st[st.length - 1][1];
+    for (let i = 1; i < st.length; i++) if (Tk <= st[i][0]) { const f = clamp((Tk - st[i - 1][0]) / (st[i][0] - st[i - 1][0]), 0, 1); c = st[i - 1][1].map((v, k) => Math.round(v + (st[i][1][k] - v) * f)); break; }
+    if (Tk < 200) c = st[0][1];
+    return `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+  }
+  function speedCol(f) { // f: 0..1 (langsam..schnell)
+    f = clamp(f, 0, 1);
+    const h = 220 - 220 * f; return `hsl(${h},80%,${48 + 6 * Math.sin(f * 3)}%)`;
+  }
+
+  /* ---------- Laborgeräte ---------- */
+  function rr(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+  function metal(ctx, x, y, w, h, vertical = false, tone = 0) {
+    const g = vertical ? ctx.createLinearGradient(x, y, x, y + h) : ctx.createLinearGradient(x, y, x + w, y);
+    const b = [ [0, 130 + tone], [0.18, 225 + tone], [0.35, 190 + tone], [0.6, 150 + tone], [0.85, 205 + tone], [1, 120 + tone] ];
+    for (const [o, v] of b) { const c = clamp(v, 0, 255); g.addColorStop(o, `rgb(${c},${c + 4},${c + 10})`); }
+    return g;
+  }
+  /* Glaszylinder: Rückwand (vor dem Gas zeichnen) */
+  function glassBack(ctx, x, y, w, h) {
+    const g = ctx.createLinearGradient(x, 0, x + w, 0);
+    g.addColorStop(0, "rgba(180,205,225,.45)"); g.addColorStop(0.5, "rgba(235,244,250,.25)"); g.addColorStop(1, "rgba(170,195,215,.5)");
+    ctx.fillStyle = g; ctx.fillRect(x, y, w, h);
+  }
+  /* Glaszylinder: Vorderseite mit Spiegelungen und Rand */
+  function glassFront(ctx, x, y, w, h, o = {}) {
+    ctx.save();
+    let g = ctx.createLinearGradient(x, 0, x + w, 0);
+    g.addColorStop(0, "rgba(255,255,255,0)"); g.addColorStop(0.08, "rgba(255,255,255,.55)"); g.addColorStop(0.14, "rgba(255,255,255,.05)");
+    g.addColorStop(0.8, "rgba(255,255,255,0)"); g.addColorStop(0.88, "rgba(255,255,255,.28)"); g.addColorStop(0.93, "rgba(255,255,255,0)");
+    ctx.fillStyle = g; ctx.fillRect(x, y, w, h);
+    ctx.strokeStyle = "rgba(90,120,145,.85)"; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + h); ctx.moveTo(x + w, y); ctx.lineTo(x + w, y + h); ctx.stroke();
+    ctx.strokeStyle = "rgba(255,255,255,.7)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x + 2.5, y); ctx.lineTo(x + 2.5, y + h); ctx.stroke();
+    if (o.bottom !== false) { ctx.fillStyle = metal(ctx, x - 8, y + h, w + 16, 14, true); rr(ctx, x - 10, y + h - 2, w + 20, 14, 3); ctx.fill(); }
+    if (o.scale) { // Volumenskala
+      ctx.fillStyle = "rgba(30,60,90,.85)"; ctx.strokeStyle = "rgba(30,60,90,.8)"; ctx.lineWidth = 1; ctx.font = `10.5px ${FONT}`; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+      for (const t of o.scale) { ctx.beginPath(); ctx.moveTo(x + w - (t.major ? 14 : 8), t.y); ctx.lineTo(x + w - 1, t.y); ctx.stroke(); if (t.label) { const tw = ctx.measureText(t.label).width; ctx.fillStyle = "rgba(255,255,255,.75)"; rr(ctx, x + w - 19 - tw - 4, t.y - 7, tw + 8, 14, 4); ctx.fill(); ctx.fillStyle = "rgba(30,60,90,.9)"; ctx.fillText(t.label, x + w - 19 - tw, t.y); } }
+    }
+    ctx.restore();
+  }
+  function gasFill(ctx, x, y, w, h, Tk) {
+    const g = ctx.createLinearGradient(0, y, 0, y + h);
+    g.addColorStop(0, tcol(Tk, 0.22)); g.addColorStop(1, tcol(Tk, 0.38));
+    ctx.fillStyle = g; ctx.fillRect(x, y, w, h);
+  }
+  /* Kolben mit Dichtringen und Stange (Stange nach oben bis yTop) */
+  function piston(ctx, x, y, w, h, rodTop, o = {}) {
+    if (rodTop !== undefined && rodTop < y) {
+      const rw = Math.max(10, w * 0.12);
+      ctx.fillStyle = metal(ctx, x + w / 2 - rw / 2, 0, rw, 1); ctx.fillRect(x + w / 2 - rw / 2, rodTop, rw, y - rodTop);
+      if (o.handle) { ctx.fillStyle = "#2c3e50"; rr(ctx, x + w / 2 - w * 0.28, rodTop - 14, w * 0.56, 16, 6); ctx.fill(); ctx.fillStyle = "rgba(255,255,255,.18)"; ctx.fillRect(x + w / 2 - w * 0.26, rodTop - 12, w * 0.52, 4); }
+    }
+    ctx.fillStyle = metal(ctx, x, y, w, h);
+    rr(ctx, x + 1, y, w - 2, h, 3); ctx.fill();
+    ctx.strokeStyle = "rgba(40,50,60,.65)"; ctx.lineWidth = 1; ctx.stroke();
+    ctx.fillStyle = "#2b2f33";
+    for (const f of [0.28, 0.62]) ctx.fillRect(x + 1, y + h * f, w - 2, Math.max(2, h * 0.1));
+    if (o.locked) { // Sperrbolzen
+      for (const sx of [x - 16, x + w]) { ctx.fillStyle = metal(ctx, sx, y + h * 0.3, 16, h * 0.4, true); ctx.fillRect(sx, y + h * 0.3, 16, h * 0.4); }
+      ctx.fillStyle = "#c0392b"; ctx.font = `600 11px ${FONT}`; ctx.textAlign = "center"; ctx.fillText("fixiert", x + w / 2 - w * 0.3, y - 6); ctx.textAlign = "left";
+    }
+  }
+  /* Gewichtsstücke */
+  function weights(ctx, cx, yb, n, o = {}) {
+    const w = o.w || 70, h = o.h || 18;
+    for (let i = 0; i < n; i++) {
+      const y = yb - (i + 1) * (h + 1), ww = w - i * 0;
+      const g = ctx.createLinearGradient(cx - ww / 2, 0, cx + ww / 2, 0);
+      g.addColorStop(0, "#2d3236"); g.addColorStop(0.3, "#6b7378"); g.addColorStop(0.55, "#3c4246"); g.addColorStop(1, "#1f2326");
+      ctx.fillStyle = g; rr(ctx, cx - ww / 2, y, ww, h, 4); ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,.12)"; ctx.fillRect(cx - ww / 2 + 3, y + 2, ww - 6, 3);
+      ctx.fillStyle = "#c8cdd1"; ctx.font = `600 10px ${FONT}`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      if (o.label) ctx.fillText(o.label, cx, y + h / 2 + 1);
+    }
+    ctx.textBaseline = "alphabetic"; ctx.textAlign = "left";
+  }
+  /* Zeigermanometer */
+  function gauge(ctx, cx, cy, r, val, o = {}) {
+    const min = o.min ?? 0, max = o.max ?? 10, a0 = Math.PI * 0.75, a1 = Math.PI * 2.25;
+    const ang = v => a0 + (clamp(v, min, max) - min) / (max - min) * (a1 - a0);
+    ctx.save();
+    ctx.shadowColor = "rgba(0,0,0,.28)"; ctx.shadowBlur = 8; ctx.shadowOffsetY = 3;
+    let g = ctx.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
+    g.addColorStop(0, "#f4f6f8"); g.addColorStop(0.45, "#9aa3ab"); g.addColorStop(0.55, "#c5ccd2"); g.addColorStop(1, "#5f676e");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.fill(); ctx.restore();
+    g = ctx.createRadialGradient(cx, cy - r * 0.3, r * 0.1, cx, cy, r * 0.9);
+    g.addColorStop(0, "#ffffff"); g.addColorStop(1, "#e9edf0");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, r * 0.86, 0, 7); ctx.fill();
+    if (o.red !== undefined) { ctx.strokeStyle = "rgba(231,76,60,.55)"; ctx.lineWidth = r * 0.07; ctx.beginPath(); ctx.arc(cx, cy, r * 0.74, ang(o.red), a1); ctx.stroke(); }
+    const major = o.major || niceStep(max - min, 5), minor = o.minor || major / 5;
+    ctx.strokeStyle = "#1d2733"; ctx.fillStyle = "#1d2733"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    for (let v = min; v <= max + 1e-9; v += minor) {
+      const a = ang(v), isM = Math.abs(v / major - Math.round(v / major)) < 1e-6, r1 = r * 0.8, r2 = r1 - (isM ? r * 0.13 : r * 0.06);
+      ctx.lineWidth = isM ? 2 : 1; ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1); ctx.lineTo(cx + Math.cos(a) * r2, cy + Math.sin(a) * r2); ctx.stroke();
+      if (isM) { ctx.font = `600 ${Math.max(9, r * 0.16)}px ${FONT}`; ctx.fillText(tickFmt(v, major), cx + Math.cos(a) * r * 0.5, cy + Math.sin(a) * r * 0.5); }
+    }
+    ctx.font = `600 ${Math.max(9, r * 0.14)}px ${FONT}`; ctx.fillStyle = "#5d6b7a"; ctx.fillText(o.unit || "bar", cx, cy + r * 0.27);
+    if (o.label) { ctx.font = `${Math.max(8, r * 0.1)}px ${FONT}`; ctx.fillText(o.label, cx, cy + r * 0.41); }
+    if (o.digital !== undefined) {
+      const bw = r * 0.62, bh = r * 0.22; ctx.fillStyle = "#14202b"; rr(ctx, cx - bw / 2, cy + r * 0.53, bw, bh, 4); ctx.fill();
+      ctx.fillStyle = "#7CFC9A"; ctx.font = `700 ${Math.max(10, r * 0.16)}px ${FONT}`; ctx.fillText(o.digital, cx, cy + r * 0.645);
+    }
+    const a = ang(val);
+    ctx.save(); ctx.shadowColor = "rgba(0,0,0,.3)"; ctx.shadowBlur = 3; ctx.shadowOffsetY = 2;
+    ctx.fillStyle = "#c0392b"; ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(a) * r * 0.76, cy + Math.sin(a) * r * 0.76);
+    ctx.lineTo(cx + Math.cos(a + 1.57) * r * 0.045, cy + Math.sin(a + 1.57) * r * 0.045);
+    ctx.lineTo(cx - Math.cos(a) * r * 0.16, cy - Math.sin(a) * r * 0.16);
+    ctx.lineTo(cx + Math.cos(a - 1.57) * r * 0.045, cy + Math.sin(a - 1.57) * r * 0.045); ctx.closePath(); ctx.fill(); ctx.restore();
+    g = ctx.createRadialGradient(cx - 2, cy - 2, 1, cx, cy, r * 0.09); g.addColorStop(0, "#eee"); g.addColorStop(1, "#444");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, r * 0.08, 0, 7); ctx.fill();
+    // Glasreflex
+    g = ctx.createLinearGradient(cx, cy - r, cx, cy); g.addColorStop(0, "rgba(255,255,255,.55)"); g.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(cx - r * 0.12, cy - r * 0.42, r * 0.62, r * 0.34, -0.3, 0, 7); ctx.fill();
+    ctx.textBaseline = "alphabetic"; ctx.textAlign = "left";
+  }
+  /* Flüssigkeitsthermometer, T in °C */
+  function thermometer(ctx, x, y, h, Tc, o = {}) {
+    const min = o.min ?? -20, max = o.max ?? 120, w = o.w || 16, bulb = w * 0.95, top = y, bot = y + h - bulb * 1.6;
+    const Y = v => bot - (clamp(v, min, max) - min) / (max - min) * (bot - top - 6);
+    // Skala-Brett
+    ctx.save(); ctx.shadowColor = "rgba(0,0,0,.2)"; ctx.shadowBlur = 6; ctx.shadowOffsetY = 2;
+    ctx.fillStyle = "#fbfcfd"; rr(ctx, x - w * 0.5 - 4, y - 10, w * 3.6, h + 14, 8); ctx.fill(); ctx.restore();
+    ctx.strokeStyle = "#cfd6dd"; ctx.lineWidth = 1; rr(ctx, x - w * 0.5 - 4, y - 10, w * 3.6, h + 14, 8); ctx.stroke();
+    // Röhre
+    ctx.fillStyle = "rgba(220,232,242,.9)"; rr(ctx, x, top, w, bot - top + 4, w / 2); ctx.fill();
+    ctx.strokeStyle = "rgba(110,135,160,.8)"; ctx.stroke();
+    const cw = w * 0.38, liq = o.color || "#d62c1a";
+    ctx.fillStyle = liq; ctx.fillRect(x + w / 2 - cw / 2, Y(Tc), cw, bot - Y(Tc) + 6);
+    const g = ctx.createRadialGradient(x + w / 2 - bulb * 0.3, bot + bulb * 0.55, 2, x + w / 2, bot + bulb * 0.8, bulb);
+    g.addColorStop(0, "#ff8a7a"); g.addColorStop(0.5, liq); g.addColorStop(1, "#8e1b0f");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x + w / 2, bot + bulb * 0.8, bulb, 0, 7); ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,.55)"; ctx.fillRect(x + w * 0.2, top + 6, w * 0.12, bot - top - 10);
+    // Skala
+    const major = o.major || niceStep(max - min, Math.max(4, h / 45)), minor = major / (o.sub || 5);
+    ctx.strokeStyle = "#34495e"; ctx.fillStyle = "#1d2733"; ctx.font = `600 10.5px ${FONT}`; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    for (let v = Math.ceil(min / minor) * minor; v <= max + 1e-9; v += minor) {
+      const isM = Math.abs(v / major - Math.round(v / major)) < 1e-6, yy = Math.round(Y(v)) + .5;
+      ctx.lineWidth = isM ? 1.4 : .8; ctx.beginPath(); ctx.moveTo(x + w + 2, yy); ctx.lineTo(x + w + (isM ? 10 : 6), yy); ctx.stroke();
+      if (isM) ctx.fillText(tickFmt(v, major), x + w + 12, yy);
+    }
+    ctx.textAlign = "center"; ctx.font = `600 11px ${FONT}`; ctx.fillText(o.unit || "°C", x + w * 1.3, y - 18 + 8);
+    ctx.textBaseline = "alphabetic"; ctx.textAlign = "left";
+    return { yOf: Y };
+  }
+  /* Heizplatte mit glühenden Windungen, level 0..1 (negativ = Kühlung) */
+  function hotplate(ctx, x, y, w, h, level = 0, t = 0) {
+    ctx.fillStyle = metal(ctx, x, y + h * 0.35, w, h * 0.65, true, -40); rr(ctx, x, y + h * 0.3, w, h * 0.7, 6); ctx.fill();
+    const top = ctx.createLinearGradient(0, y, 0, y + h * 0.35);
+    if (level > 0) { const a = clamp(level, 0, 1); top.addColorStop(0, `rgba(${120 + 135 * a},${40 + 30 * a},${30},1)`); top.addColorStop(1, "#2b2b2b"); }
+    else if (level < 0) { const a = clamp(-level, 0, 1); top.addColorStop(0, `rgba(${120 - 60 * a},${170 + 40 * a},${230},1)`); top.addColorStop(1, "#2a3540"); }
+    else { top.addColorStop(0, "#4a4f54"); top.addColorStop(1, "#24282c"); }
+    ctx.fillStyle = top; rr(ctx, x + 4, y, w - 8, h * 0.38, 5); ctx.fill();
+    if (level > 0.02) { // Glühen
+      ctx.save(); ctx.globalAlpha = clamp(level, 0, 1) * (0.75 + 0.25 * Math.sin(t * 6));
+      const gl = ctx.createRadialGradient(x + w / 2, y, 2, x + w / 2, y, w * 0.6);
+      gl.addColorStop(0, "rgba(255,120,40,.65)"); gl.addColorStop(1, "rgba(255,80,20,0)");
+      ctx.fillStyle = gl; ctx.fillRect(x - w * 0.1, y - h * 1.2, w * 1.2, h * 1.6); ctx.restore();
+    }
+    if (level < -0.02) { // Reif
+      ctx.save(); ctx.globalAlpha = clamp(-level, 0, 1) * 0.8; ctx.fillStyle = "#fff";
+      for (let i = 0; i < 14; i++) { const fx = x + 10 + ((i * 37) % (w - 20)); ctx.beginPath(); ctx.arc(fx, y + 3 + (i % 3), 1.6, 0, 7); ctx.fill(); }
+      ctx.restore();
+    }
+    // Drehknopf
+    ctx.fillStyle = "#1c1f22"; ctx.beginPath(); ctx.arc(x + w - 22, y + h * 0.68, h * 0.2, 0, 7); ctx.fill();
+    ctx.strokeStyle = "#ddd"; ctx.lineWidth = 2; const ka = -2.4 + 2.4 * level;
+    ctx.beginPath(); ctx.moveTo(x + w - 22, y + h * 0.68); ctx.lineTo(x + w - 22 + Math.cos(ka - 1.57) * h * 0.16, y + h * 0.68 + Math.sin(ka - 1.57) * h * 0.16); ctx.stroke();
+    ctx.fillStyle = level > 0.02 ? "#ff5a36" : level < -0.02 ? "#3fa9f5" : "#555"; ctx.beginPath(); ctx.arc(x + 22, y + h * 0.68, 4, 0, 7); ctx.fill();
+  }
+  /* Becherglas mit Flüssigkeit (Füllstand 0..1) */
+  function beaker(ctx, x, y, w, h, fill, liqColor, o = {}) {
+    const ly = y + h * (1 - fill);
+    glassBack(ctx, x, y, w, h);
+    if (fill > 0) {
+      const g = ctx.createLinearGradient(0, ly, 0, y + h); g.addColorStop(0, liqColor.replace(/[\d.]+\)$/, "0.55)")); g.addColorStop(1, liqColor);
+      ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x, ly);
+      const t = o.t || 0; for (let i = 0; i <= 20; i++) ctx.lineTo(x + w * i / 20, ly + Math.sin(i * 0.9 + t * 3) * (o.wave || 1.2));
+      ctx.lineTo(x + w, y + h); ctx.lineTo(x, y + h); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = "rgba(255,255,255,.6)"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x + 2, ly + 1); ctx.lineTo(x + w - 2, ly + 1); ctx.stroke();
+    }
+    if (o.bubbles) { ctx.fillStyle = "rgba(255,255,255,.75)"; for (const b of o.bubbles) { ctx.beginPath(); ctx.arc(x + b.x * w, ly + (y + h - ly) * b.y, b.r, 0, 7); ctx.fill(); } }
+    glassFront(ctx, x, y, w, h, { bottom: false });
+    ctx.strokeStyle = "rgba(90,120,145,.85)"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x, y + h); ctx.lineTo(x + w, y + h); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x - 5, y); ctx.lineTo(x + 2, y); ctx.stroke();
+    if (o.scale) { ctx.strokeStyle = "rgba(255,255,255,.85)"; ctx.lineWidth = 1; for (let i = 1; i < 5; i++) { const yy = y + h * i / 5; ctx.beginPath(); ctx.moveTo(x + w * 0.7, yy); ctx.lineTo(x + w * 0.85, yy); ctx.stroke(); } }
+  }
+  /* Bunsenbrenner-Flamme */
+  function flame(ctx, cx, by, size, t, level = 1) {
+    if (level <= 0) return;
+    const s = size * (0.6 + 0.4 * level), fl = 1 + 0.06 * Math.sin(t * 17) + 0.04 * Math.sin(t * 29);
+    ctx.save();
+    let g = ctx.createRadialGradient(cx, by - s * 0.5, 1, cx, by - s * 0.4, s * 0.9);
+    g.addColorStop(0, "rgba(255,200,80,.9)"); g.addColorStop(0.5, "rgba(255,120,30,.5)"); g.addColorStop(1, "rgba(255,80,0,0)");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(cx - s * 0.35, by);
+    ctx.quadraticCurveTo(cx - s * 0.4, by - s * 0.8 * fl, cx, by - s * 1.5 * fl); ctx.quadraticCurveTo(cx + s * 0.4, by - s * 0.8 * fl, cx + s * 0.35, by); ctx.fill();
+    g = ctx.createLinearGradient(0, by, 0, by - s);
+    g.addColorStop(0, "rgba(40,90,255,.95)"); g.addColorStop(1, "rgba(120,170,255,.2)");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(cx - s * 0.18, by);
+    ctx.quadraticCurveTo(cx - s * 0.2, by - s * 0.5, cx, by - s * 0.85 * fl); ctx.quadraticCurveTo(cx + s * 0.2, by - s * 0.5, cx + s * 0.18, by); ctx.fill();
+    ctx.restore();
+  }
+  /* Kugel-Sprites (vorgerendert, schnell) */
+  const SPR = {};
+  function sprite(f, r) {
+    const key = f.toFixed(3) + "_" + r.toFixed(1); if (SPR[key]) return SPR[key];
+    const d = DPR(), s = Math.ceil((2 * r + 2) * d), cv = document.createElement("canvas"); cv.width = cv.height = s;
+    const x = cv.getContext("2d"); x.scale(d, d); const c = speedCol(f);
+    const g = x.createRadialGradient(r + 1 - r * 0.35, r + 1 - r * 0.35, r * 0.2, r + 1, r + 1, r);
+    g.addColorStop(0, "#fff"); g.addColorStop(0.35, c); g.addColorStop(1, c);
+    x.fillStyle = g; x.beginPath(); x.arc(r + 1, r + 1, r, 0, 7); x.fill();
+    return (SPR[key] = cv);
+  }
+  /* Animierte Gasteilchen (Darstellung, Geschwindigkeit ~ sqrt(T)) */
+  class Particles {
+    constructor(n) { this.p = []; for (let i = 0; i < n; i++) this.add(); }
+    add() { const a = Math.random() * 6.283, v = Math.sqrt(-2 * Math.log(Math.random() + 1e-9)); this.p.push({ x: Math.random(), y: Math.random(), vx: Math.cos(a) * v, vy: Math.sin(a) * v, v }); }
+    setN(n) { while (this.p.length < n) this.add(); this.p.length = n; }
+    step(dt, box, Tk, piston) {
+      dt = Math.min(dt, 0.05);
+      const s = 55 * Math.sqrt(Math.max(Tk, 5) / 300) * dt;
+      for (const q of this.p) {
+        q.x += q.vx * s / box.w * 2.2; q.y += q.vy * s / box.h * 2.2;
+        if (q.x < 0) { q.x = -q.x; q.vx = Math.abs(q.vx); } if (q.x > 1) { q.x = 2 - q.x; q.vx = -Math.abs(q.vx); }
+        if (q.y < 0) { q.y = -q.y; q.vy = Math.abs(q.vy); if (piston) q.vy += piston; } if (q.y > 1) { q.y = 2 - q.y; q.vy = -Math.abs(q.vy); }
+        q.x = clamp(q.x, 0, 1); q.y = clamp(q.y, 0, 1);
+      }
+    }
+    draw(ctx, box, Tk, r = 3.2) {
+      const f = clamp((Tk - 150) / 750, 0, 1);
+      for (const q of this.p) {
+        const x = box.x + r + q.x * (box.w - 2 * r), y = box.y + r + q.y * (box.h - 2 * r);
+        const k = Math.round(clamp(f * 0.8 + (q.v - 1.25) * 0.18, 0, 1) * 15);
+        ctx.drawImage(sprite(k / 15, r), x - r - 1, y - r - 1, 2 * r + 2, 2 * r + 2);
+      }
+    }
+  }
+  /* Energie-Balken Q, W, ΔU */
+  function energyBars(ctx, x, y, w, h, items, maxAbs, o = {}) {
+    const n = items.length, bw = Math.min(56, w / n * 0.5), mid = y + h / 2, sc = (h / 2 - 36) / (maxAbs || 1);
+    ctx.fillStyle = "#fff"; rr(ctx, x, y, w, h, 10); ctx.fill(); ctx.strokeStyle = "#e1e7ed"; ctx.lineWidth = 1; ctx.stroke();
+    ctx.strokeStyle = "#2c3e50"; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(x + 10, mid); ctx.lineTo(x + w - 10, mid); ctx.stroke();
+    ctx.font = `11px ${FONT}`; ctx.fillStyle = COL.muted; ctx.textAlign = "left";
+    ctx.fillText(o.top || "zugeführt (+)", x + 10, y + 14); ctx.fillText(o.bottom || "abgegeben (−)", x + 10, y + h - 6);
+    items.forEach((it, i) => {
+      const cx = x + w * (i + 0.5) / n, v = it.val, bh = clamp(v * sc, -h / 2 + 36, h / 2 - 36);
+      const g = ctx.createLinearGradient(cx - bw / 2, 0, cx + bw / 2, 0);
+      g.addColorStop(0, it.color); g.addColorStop(0.45, it.color + "cc"); g.addColorStop(1, it.color);
+      ctx.fillStyle = g; if (Math.abs(bh) > 0.5) { rr(ctx, cx - bw / 2, bh > 0 ? mid - bh : mid, bw, Math.abs(bh), 4); ctx.fill(); }
+      qtext(ctx, it.label, cx, bh >= 0 ? mid + 18 : mid - 8, { align: "center", size: 15, weight: 700, color: it.color });
+      ctx.font = `600 12.5px ${FONT}`; ctx.fillStyle = COL.ink; ctx.textAlign = "center";
+      const ty = bh >= 0 ? mid - bh - 6 : mid - bh + 15;
+      ctx.fillText((v > 0.0005 ? "+" : "") + fmt(v, 3) + " " + (o.unit || "J"), cx, ty);
+    });
+    ctx.textAlign = "left";
+  }
+
+  /* ---------- Bedienelemente ---------- */
+  function el(tag, attrs = {}, html) { const e = document.createElement(tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (html !== undefined) e.innerHTML = html; return e; }
+  function slider(parent, o) {
+    const wrap = el("div", { class: "ctl" });
+    const id = "s" + Math.random().toString(36).slice(2, 8);
+    const lab = el("label", { for: id }, o.label);
+    const inp = el("input", { type: "range", id, min: o.min, max: o.max, step: o.step || "any", value: o.value });
+    const out = el("output", {});
+    if (o.color) wrap.style.setProperty("--c", o.color);
+    wrap.append(lab, inp, out); parent.append(wrap);
+    const show = () => { const v = +inp.value; out.innerHTML = (o.fmt ? o.fmt(v) : fix(v, o.dec ?? 1)) + (o.unit ? " " + o.unit : ""); inp.style.setProperty("--pct", ((v - o.min) / (o.max - o.min) * 100) + "%"); };
+    inp.addEventListener("input", () => { show(); o.oninput && o.oninput(+inp.value); });
+    show();
+    return { el: wrap, input: inp, get: () => +inp.value, set(v, silent) { inp.value = v; show(); if (!silent && o.oninput) o.oninput(+inp.value); }, enable(b) { inp.disabled = !b; wrap.style.opacity = b ? 1 : 0.55; },
+      range(min, max) { o.min = min; o.max = max; inp.min = min; inp.max = max; show(); } };
+  }
+  function seg(parent, opts, value, onchange) {
+    const s = el("div", { class: "seg", role: "group" }); let cur = value;
+    const bs = opts.map(op => { const b = el("button", { type: "button" }, op.label); b.onclick = () => { set(op.v); onchange && onchange(op.v); }; s.append(b); return [op.v, b]; });
+    function set(v) { cur = v; for (const [k, b] of bs) b.classList.toggle("on", k === v); }
+    set(value); parent.append(s);
+    return { el: s, get: () => cur, set };
+  }
+  function check(parent, label, checked, onchange) {
+    const l = el("label", { class: "chk" }); const c = el("input", { type: "checkbox" }); c.checked = !!checked;
+    l.append(c, el("span", {}, label)); parent.append(l); c.onchange = () => onchange && onchange(c.checked);
+    return { el: l, get: () => c.checked, set(v) { c.checked = v; } };
+  }
+  function button(parent, label, onclick, cls = "btn") { const b = el("button", { type: "button", class: cls }, label); b.onclick = onclick; parent.append(b); return b; }
+  function vals(parent, defs) {
+    const g = el("div", { class: "vals" }); const m = {};
+    for (const d of defs) { const v = el("div", { class: "val" }); if (d.c) v.style.setProperty("--c", d.c); v.innerHTML = `<div class="k">${d.k}</div><div class="v">–</div>`; g.append(v); m[d.id] = v.querySelector(".v"); }
+    parent.append(g);
+    return { set(id, html) { if (m[id] && m[id].innerHTML !== html) m[id].innerHTML = html; },
+      setK(id, html) { const k = m[id] && m[id].previousElementSibling; if (k && k.innerHTML !== html) k.innerHTML = html; } };
+  }
+  function tasks(container, list) {
+    container.innerHTML = "";
+    list.forEach((t, i) => {
+      const d = el("details", { class: "task" });
+      d.innerHTML = `<summary><span class="n">${i + 1}</span><span>${t.q}</span></summary>` + (t.a ? `<details class="sol"><summary>Lösung anzeigen</summary><div>${t.a}</div></details>` : "");
+      container.append(d);
+    });
+  }
+  function initChrome() {
+    document.querySelectorAll("[data-open]").forEach(b => b.addEventListener("click", () => document.getElementById(b.dataset.open).classList.add("on")));
+    document.querySelectorAll(".modal").forEach(m => m.addEventListener("click", e => { if (e.target === m || e.target.closest("[data-close]")) m.classList.remove("on"); }));
+    document.querySelectorAll("[data-scroll]").forEach(b => b.addEventListener("click", () => document.getElementById(b.dataset.scroll).scrollIntoView({ behavior: "smooth" })));
+  }
+  function download(name, text, type = "text/csv;charset=utf-8") {
+    const blob = new Blob(["﻿" + text], { type }); const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  }
+  /* Stoffwerte wie im Arbeitsheft (J/(kg·K)) */
+  const GASES = {
+    luft: { name: "Luft", cp: 1005, cV: 718, Ri: 287 },
+    n2: { name: "Stickstoff N₂", cp: 1038, cV: 741, Ri: 297 },
+    o2: { name: "Sauerstoff O₂", cp: 913, cV: 653, Ri: 260 },
+    co2: { name: "Kohlenstoffdioxid CO₂", cp: 821, cV: 632, Ri: 189 },
+    he: { name: "Helium He", cp: 5238, cV: 3161, Ri: 2077 },
+  };
+  return { COL, FONT, MATH, fmt, fix, sgn, clamp, lerp, canvas, loop, pointer, qtext, niceStep, tickFmt, plot, line, area, dot, arrow, arrowHead, midArrow,
+    tcol, speedCol, sprite, rr, metal, glassBack, glassFront, gasFill, piston, weights, gauge, thermometer, hotplate, beaker, flame, Particles, energyBars,
+    el, slider, seg, check, button, vals, tasks, initChrome, download, GASES };
+})();
+
+</script>
+<script>
+"use strict";
+const { COL, fmt, fix, clamp } = TL;
+const S = { type: "isochor", gas: "luft", p1: 1.0, V1: 1.0, T1: 300, x2: 600, cmp: false, fire: false, burn: 0 };
+const Gs = () => TL.GASES[S.gas];
+const kap = () => Gs().cp / Gs().cV;
+const mass = () => S.p1 * 1e5 * S.V1 * 1e-3 / (Gs().Ri * S.T1);  // kg
+const RANGE = { isochor: { min: 100, max: 1200, step: 5, unit: "K", label: '<span class="q">T</span><sub>2</sub> Endtemperatur', dec: 0, col: COL.T },
+  isobar: { min: 0.3, max: 3, step: 0.01, unit: "L", label: '<span class="q">V</span><sub>2</sub> Endvolumen', dec: 2, col: COL.V },
+  isotherm: { min: 0.2, max: 3, step: 0.01, unit: "L", label: '<span class="q">V</span><sub>2</sub> Endvolumen', dec: 2, col: COL.V },
+  adiabat: { min: 0.05, max: 3, step: 0.01, unit: "L", label: '<span class="q">V</span><sub>2</sub> Endvolumen', dec: 2, col: COL.V } };
+function state2() {
+  const m = mass(), G = Gs(), k = kap(), { p1, V1, T1 } = S; let p2, V2, T2, Q, W;
+  if (S.type === "isochor") { V2 = V1; T2 = S.x2; p2 = p1 * T2 / T1; W = 0; Q = m * G.cV * (T2 - T1); }
+  else if (S.type === "isobar") { p2 = p1; V2 = S.x2; T2 = T1 * V2 / V1; W = -p1 * 1e5 * (V2 - V1) * 1e-3; Q = m * G.cp * (T2 - T1); }
+  else if (S.type === "isotherm") { T2 = T1; V2 = S.x2; p2 = p1 * V1 / V2; W = -p1 * 1e5 * V1 * 1e-3 * Math.log(V2 / V1); Q = -W; }
+  else { V2 = S.x2; T2 = T1 * Math.pow(V1 / V2, k - 1); p2 = p1 * Math.pow(V1 / V2, k); Q = 0; W = m * G.cV * (T2 - T1); }
+  return { p2, V2, T2, Q, W, dU: m * G.cV * (T2 - T1), m };
+}
+function curve(type, from, to, n = 80) { // Punkte [V,p] zwischen Zustand 1 und Zustand 2
+  const { p1, V1, T1 } = S, k = kap(), pts = [];
+  for (let i = 0; i <= n; i++) {
+    const f = i / n;
+    if (type === "isochor") pts.push([V1, from + (to - from) * f]);
+    else if (type === "isobar") pts.push([from + (to - from) * f, p1]);
+    else { const V = from + (to - from) * f; pts.push([V, type === "isotherm" ? p1 * V1 / V : p1 * Math.pow(V1 / V, k)]); }
+  }
+  return pts;
+}
+
+/* ---------- Versuchsaufbau ---------- */
+const parts = new TL.Particles(60);
+let tA = 0, geo;
+function drawLab(ctx, w, h) {
+  const st = state2(), type = S.type;
+  const bg = ctx.createLinearGradient(0, 0, 0, h); bg.addColorStop(0, "#f7f9fb"); bg.addColorStop(1, "#e4eaf0");
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+  const cw = clamp(w * 0.24, 92, 170), cx = w * 0.42, x = cx - cw / 2, yb = h - 66, yT = 104, Hm = yb - yT - 30, VM = S.fire ? 1.2 : 3.2;
+  const yp = yb - st.V2 / VM * Hm - 24, gasTop = yp + 24;
+  geo = { cx, cw, yp, VM };
+  // Umgebung je nach Typ
+  if (type === "isotherm") {
+    const tx = x - 46, tw = cw + 92, th = (yb - yT) * 0.62;
+    TL.glassBack(ctx, tx, yb - th, tw, th + 6);
+  }
+  if (type === "adiabat") { // Isolierung
+    const ins = 16; ctx.save(); const g = ctx.createLinearGradient(x - ins, 0, x, 0); g.addColorStop(0, "#d9c9a3"); g.addColorStop(1, "#f2e8cf");
+    ctx.fillStyle = g; ctx.fillRect(x - ins, yT + 10, ins, yb - yT - 4); ctx.fillRect(x + cw, yT + 10, ins, yb - yT - 4); ctx.fillRect(x - ins, yb, cw + 2 * ins, 16);
+    ctx.strokeStyle = "rgba(150,120,70,.5)"; ctx.lineWidth = 1;
+    for (let yy = yT + 16; yy < yb; yy += 9) { ctx.beginPath(); ctx.moveTo(x - ins, yy); ctx.lineTo(x, yy + 6); ctx.moveTo(x + cw, yy + 6); ctx.lineTo(x + cw + ins, yy); ctx.stroke(); }
+    ctx.restore();
+    TL.qtext(ctx, "Wärmeisolierung", x - ins - 4, yT + 4, { size: 11.5, color: "#8a6d3b", align: "right" });
+  } else if (type !== "isotherm") {
+    const lvl = clamp((st.T2 - S.T1) / 300, -1, 1);
+    TL.hotplate(ctx, x - 40, yb + 4, cw + 80, 44, lvl, tA);
+  }
+  TL.glassBack(ctx, x, yT, cw, yb - yT);
+  TL.gasFill(ctx, x, gasTop, cw, yb - gasTop, st.T2);
+  parts.step(1 / 60, { w: cw, h: yb - gasTop }, st.T2); parts.draw(ctx, { x: x + 3, y: gasTop + 2, w: cw - 6, h: yb - gasTop - 4 }, st.T2, 3.3);
+  const locked = type === "isochor";
+  TL.piston(ctx, x, yp, cw, 24, yp - 40, { locked, handle: type === "isotherm" || type === "adiabat" });
+  if (type === "isobar") { ctx.fillStyle = TL.metal(ctx, cx - 46, yp - 46, 92, 7, true); ctx.fillRect(cx - 46, yp - 46, 92, 7); TL.weights(ctx, cx, yp - 46, 2, { w: 80, h: 18 }); }
+  const sc = []; const stp = VM < 2 ? 0.1 : 0.25; for (let v = stp * 2; v <= VM - 0.15; v += stp) sc.push({ y: yb - v / VM * Hm, major: Math.abs(v / (stp * 2) - Math.round(v / (stp * 2))) < 1e-6, label: Math.abs(v / (stp * 2) - Math.round(v / (stp * 2))) < 1e-6 ? fix(v, 1) : "" });
+  TL.glassFront(ctx, x, yT, cw, yb - yT, { scale: sc });
+  // Watte (Kompressionsfeuerzeug)
+  if (type === "adiabat" && S.fire) {
+    const wy = yb - 14, burn = st.T2 >= 673;
+    ctx.fillStyle = burn ? "#5a4a3a" : "#fbfbf7";
+    for (let i = 0; i < 9; i++) { ctx.beginPath(); ctx.arc(cx - 26 + i * 6.5, wy - (i % 2) * 3, 8, 0, 7); ctx.fill(); }
+    if (burn) { S.burn = Math.min(1, S.burn + 0.05); for (let k = 0; k < 3; k++) TL.flame(ctx, cx - 18 + k * 18, wy - 4, 26 + 8 * Math.sin(tA * 7 + k), tA + k, S.burn); }
+    else S.burn = 0;
+  }
+  if (type === "isotherm") { // Wasser vorne
+    const tx = x - 46, tw = cw + 92, th = (yb - yT) * 0.62, wy = yb - th + 14;
+    const g = ctx.createLinearGradient(0, wy, 0, yb); g.addColorStop(0, "rgba(90,160,220,.28)"); g.addColorStop(1, "rgba(60,130,200,.45)");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(tx, wy); for (let i = 0; i <= 24; i++) ctx.lineTo(tx + tw * i / 24, wy + Math.sin(i + tA * 2.4) * 1.3); ctx.lineTo(tx + tw, yb + 6); ctx.lineTo(tx, yb + 6); ctx.fill();
+    TL.glassFront(ctx, tx, yb - th, tw, th + 6, { bottom: false });
+    TL.qtext(ctx, "Wasserbad " + fix(S.T1, 0) + " K", tx + tw / 2, yb + 26, { align: "center", size: 12.5, weight: 600, color: "#2471a3" });
+  }
+  // Pfeile Q und W
+  const dV = st.V2 - S.V1;
+  if (Math.abs(st.Q) > 0.5) {
+    const ww = clamp(Math.abs(st.Q) / 40, 4, 14), ax = x - (type === "isotherm" ? 70 : 54), ay = yb - 34;
+    if (st.Q > 0) TL.arrow(ctx, ax - 46, ay, ax + 26, ay, { color: COL.Q, width: ww }); else TL.arrow(ctx, ax + 26, ay, ax - 46, ay, { color: COL.Q, width: ww });
+    TL.qtext(ctx, "*Q* " + (st.Q > 0 ? "> 0" : "< 0"), ax - 10, ay - 18, { size: 14.5, weight: 700, color: COL.Q, align: "center" });
+  } else if (type === "adiabat") TL.qtext(ctx, "*Q* = 0", x - 34, yb - 40, { size: 14.5, weight: 700, color: COL.Q, align: "right" });
+  if (Math.abs(st.W) > 0.5) {
+    const ww = clamp(Math.abs(st.W) / 40, 4, 14), ax = x + cw + 50, ay = yp + 12;
+    if (st.W > 0) TL.arrow(ctx, ax + 46, ay, ax - 26, ay, { color: COL.W, width: ww }); else TL.arrow(ctx, ax - 26, ay, ax + 46, ay, { color: COL.W, width: ww });
+    TL.qtext(ctx, "*W* " + (st.W > 0 ? "> 0" : "< 0"), ax + 10, ay - 18, { size: 14.5, weight: 700, color: COL.W, align: "center" });
+  }
+  const r = clamp(w * 0.095, 42, 66);
+  TL.gauge(ctx, w - r - 14, r + 12, r, st.p2, { min: 0, max: st.p2 > 9 ? 30 : 10, major: st.p2 > 9 ? 5 : 1, minor: st.p2 > 9 ? 1 : 0.2, unit: "bar", digital: fix(st.p2, 2) });
+  ctx.save(); ctx.fillStyle = "rgba(20,32,44,.92)"; TL.rr(ctx, 12, 12, 140, 50, 9); ctx.fill();
+  ctx.fillStyle = "#9fb3c8"; ctx.font = `11px ${TL.FONT}`; ctx.fillText("Gastemperatur", 22, 28);
+  ctx.fillStyle = "#7CFC9A"; ctx.font = `700 17px ${TL.FONT}`; ctx.textAlign = "right"; ctx.fillText(fix(st.T2, 0) + " K", 142, 52); ctx.restore();
+  if (type === "adiabat" && S.fire) TL.qtext(ctx, st.T2 >= 673 ? "🔥 Die Watte entzündet sich!" : "Watte: " + fix(st.T2 - 273.15, 0) + " °C (Zündung ab ≈ 400 °C)", 14, 84, { size: 14, weight: 700, color: st.T2 >= 673 ? COL.T : COL.muted });
+}
+const lab = TL.canvas("#lab", drawLab);
+let drag = false;
+TL.pointer(lab.cv, (type, p) => {
+  if (!geo || S.type === "isochor") return;
+  const near = Math.abs(p.x - geo.cx) < geo.cw * 0.6 && p.y > geo.yp - 70 && p.y < geo.yp + 30;
+  if (type === "down") drag = near && S.type !== "isobar";
+  if (type === "drag" && drag) { const h = lab.h, Hm = h - 66 - 104 - 30; s2.set(clamp((h - 66 - (p.y + 34) - 24 + 24) / Hm * geo.VM, RANGE[S.type].min, RANGE[S.type].max)); }
+  if (type === "up") drag = false;
+});
+
+/* ---------- Diagramm ---------- */
+function drawDia(ctx, w, h) {
+  const st = state2(), pmax = Math.max(4, st.p2 * 1.15, S.p1 * 1.3);
+  const ymax = pmax > 12 ? Math.ceil(pmax / 5) * 5 : Math.ceil(pmax);
+  const P = TL.plot(ctx, w, h, { xmin: 0, xmax: 3.2, ymin: 0, ymax, xlabel: "*V* in L", ylabel: "*p* in bar" });
+  P.clip();
+  const m = mass();
+  for (const T of [150, 300, 450, 600, 900, 1200]) { const c = []; for (let v = 0.05; v <= 3.2; v += 0.02) c.push([P.X(v), P.Y(m * Gs().Ri * T / (v * 1e-3) / 1e5)]); TL.line(ctx, c, { color: "#c0392b", width: 1, alpha: 0.22 }); }
+  if (S.cmp) {
+    const iso = curve("isotherm", 0.15, 3.2), adi = curve("adiabat", Math.max(0.12, S.V1 * Math.pow(S.p1 / ymax, 1 / kap())), 3.2);
+    TL.line(ctx, iso.map(q => [P.X(q[0]), P.Y(q[1])]), { color: COL.T, width: 2, dash: [8, 5] });
+    TL.line(ctx, adi.map(q => [P.X(q[0]), P.Y(q[1])]), { color: COL.p, width: 2, dash: [8, 5] });
+    const vl = S.V1 * 0.5;
+    TL.qtext(ctx, "Isotherme", P.X(vl) + 10, P.Y(S.p1 / 0.5) + 16, { size: 12.5, color: COL.T, weight: 700, bg: "rgba(255,255,255,.8)" });
+    TL.qtext(ctx, "Adiabate", P.X(vl) + 10, P.Y(S.p1 * Math.pow(2, kap())) - 6, { size: 12.5, color: COL.p, weight: 700, bg: "rgba(255,255,255,.8)" });
+  }
+  const fromTo = S.type === "isochor" ? [S.p1, st.p2] : [S.V1, st.V2];
+  const c = curve(S.type, fromTo[0], fromTo[1]).map(q => [P.X(q[0]), P.Y(q[1])]);
+  // Fläche unter dem Weg = |W|
+  if (S.type !== "isochor" && Math.abs(st.V2 - S.V1) > 1e-3) { TL.area(ctx, [[c[0][0], P.Y(0)]].concat(c, [[c[c.length - 1][0], P.Y(0)]]), COL.W, st.W > 0 ? 0.3 : 0.18); }
+  TL.line(ctx, c, { color: { isochor: COL.T, isobar: COL.p, isotherm: COL.T, adiabat: COL.p }[S.type] === COL.T ? "#a93226" : "#1a5276", width: 3.2 });
+  if (c.length > 2 && Math.hypot(c[0][0] - c[c.length - 1][0], c[0][1] - c[c.length - 1][1]) > 20) TL.midArrow(ctx, c, "#1d2733", 12);
+  ctx.restore();
+  TL.dot(ctx, P.X(S.V1), P.Y(S.p1), 6, COL.ink, "1", { fill: true });
+  TL.dot(ctx, P.X(st.V2), P.Y(st.p2), 6.5, COL.W, "2");
+  if (S.type !== "isochor") TL.qtext(ctx, "Fläche = |*W*| = " + fmt(Math.abs(st.W), 3) + " J", P.L + 10, P.T + 16, { size: 13.5, weight: 700, color: COL.W, bg: "rgba(255,255,255,.85)" });
+}
+const dia = TL.canvas("#dia", drawDia);
+function drawBars(ctx, w, h) { const st = state2(), mx = Math.max(30, Math.abs(st.Q), Math.abs(st.W), Math.abs(st.dU)) * 1.05; TL.energyBars(ctx, 2, 2, w - 4, h - 4, [{ label: "*Q*", val: st.Q, color: COL.Q }, { label: "*W*", val: st.W, color: COL.W }, { label: "Δ*U*", val: st.dU, color: COL.U }], mx, { top: "dem Gas zugeführt (+)", bottom: "vom Gas abgegeben (−)" }); }
+const bars = TL.canvas("#bars", drawBars);
+
+/* ---------- Tabelle & Rechenweg ---------- */
+const q = s => `<span class="q">${s}</span>`;
+function render() {
+  const st = state2(), G = Gs(), k = kap(), m = st.m;
+  document.getElementById("states").innerHTML = `<tr><th></th><th>${q("p")} in bar</th><th>${q("V")} in L</th><th>${q("T")} in K</th></tr>
+    <tr><td>Zustand 1</td><td>${fix(S.p1, 2)}</td><td>${fix(S.V1, 3)}</td><td>${fix(S.T1, 1)}</td></tr>
+    <tr><td>Zustand 2</td><td>${fix(st.p2, 2)}</td><td>${fix(st.V2, 3)}</td><td>${fix(st.T2, 1)}</td></tr>`;
+  const mm = fmt(m * 1000, 3) + " g", J = x => fmt(x, 3) + " J";
+  let h = `<div>${q("m")} = ${q("p")}<sub>1</sub>·${q("V")}<sub>1</sub> / (${q("R")}<sub>i</sub>·${q("T")}<sub>1</sub>) = ${mm} · ${G.name}: ${q("c<sub>V</sub>")} = ${G.cV}, ${q("c<sub>p</sub>")} = ${G.cp} J/(kg·K), κ = ${fix(k, 2)}</div>`;
+  if (S.type === "isochor") h += `<b>isochor</b> (${q("V")} = konst.): ${q("p")}<sub>2</sub> = ${q("p")}<sub>1</sub>·${q("T")}<sub>2</sub>/${q("T")}<sub>1</sub> = ${fix(st.p2, 2)} bar<br>${q("W")} = 0 &nbsp;·&nbsp; ${q("Q")} = Δ${q("U")} = ${q("m")}·${q("c<sub>V</sub>")}·Δ${q("T")} = ${J(st.Q)}`;
+  if (S.type === "isobar") h += `<b>isobar</b> (${q("p")} = konst.): ${q("T")}<sub>2</sub> = ${q("T")}<sub>1</sub>·${q("V")}<sub>2</sub>/${q("V")}<sub>1</sub> = ${fix(st.T2, 1)} K<br>${q("W")} = −${q("p")}·Δ${q("V")} = ${J(st.W)} &nbsp;·&nbsp; ${q("Q")} = ${q("m")}·${q("c<sub>p</sub>")}·Δ${q("T")} = ${J(st.Q)} &nbsp;·&nbsp; Δ${q("U")} = ${q("m")}·${q("c<sub>V</sub>")}·Δ${q("T")} = ${J(st.dU)}`;
+  if (S.type === "isotherm") h += `<b>isotherm</b> (${q("T")} = konst.): ${q("p")}<sub>2</sub> = ${q("p")}<sub>1</sub>·${q("V")}<sub>1</sub>/${q("V")}<sub>2</sub> = ${fix(st.p2, 2)} bar<br>Δ${q("U")} = 0 &nbsp;·&nbsp; ${q("W")} = −${q("p")}<sub>1</sub>·${q("V")}<sub>1</sub>·ln(${q("V")}<sub>2</sub>/${q("V")}<sub>1</sub>) = ${J(st.W)} &nbsp;·&nbsp; ${q("Q")} = −${q("W")} = ${J(st.Q)}`;
+  if (S.type === "adiabat") h += `<b>adiabat</b> (${q("Q")} = 0): ${q("T")}<sub>2</sub> = ${q("T")}<sub>1</sub>·(${q("V")}<sub>1</sub>/${q("V")}<sub>2</sub>)<sup>κ−1</sup> = ${fix(st.T2, 1)} K &nbsp;·&nbsp; ${q("p")}<sub>2</sub> = ${q("p")}<sub>1</sub>·(${q("V")}<sub>1</sub>/${q("V")}<sub>2</sub>)<sup>κ</sup> = ${fix(st.p2, 2)} bar<br>${q("W")} = Δ${q("U")} = ${q("m")}·${q("c<sub>V</sub>")}·Δ${q("T")} = ${J(st.W)}`;
+  h += `<br>Kontrolle 1. Hauptsatz: Δ${q("U")} = ${q("Q")} + ${q("W")} = ${J(st.Q)} ${st.W < 0 ? "−" : "+"} ${J(Math.abs(st.W))} = ${J(st.Q + st.W)}`;
+  document.getElementById("calc").innerHTML = h;
+}
+
+/* ---------- Bedienung ---------- */
+const ctl = document.getElementById("ctl");
+const sV1 = TL.slider(ctl, { label: '<span class="q">V</span><sub>1</sub> Startvolumen', min: 0.5, max: 2, step: 0.05, value: 1, unit: "L", dec: 2, color: COL.V, oninput: v => { S.V1 = v; S.p1 = S.p1; fitX(); } });
+const sT1 = TL.slider(ctl, { label: '<span class="q">T</span><sub>1</sub> Starttemperatur', min: 200, max: 600, step: 5, value: 300, unit: "K", dec: 0, color: COL.T, oninput: v => { S.T1 = v; fitX(); } });
+const sp1 = TL.slider(ctl, { label: '<span class="q">p</span><sub>1</sub> Startdruck', min: 0.5, max: 3, step: 0.1, value: 1, unit: "bar", dec: 1, color: COL.p, oninput: v => { S.p1 = v; fitX(); } });
+const s2 = TL.slider(ctl, { label: RANGE.isochor.label, min: 100, max: 1200, step: 5, value: 600, fmt: v => fix(v, RANGE[S.type].dec) + " " + RANGE[S.type].unit, color: COL.T, oninput: v => { S.x2 = v; } });
+const gRow = TL.el("div", { class: "row" }); gRow.innerHTML = '<label class="hint">Gas:</label>'; const gSel = TL.el("select"); for (const k in TL.GASES) gSel.append(new Option(TL.GASES[k].name + "  (κ = " + fix(TL.GASES[k].cp / TL.GASES[k].cV, 2) + ")", k)); gRow.append(gSel); ctl.append(gRow);
+gSel.onchange = () => { S.gas = gSel.value; };
+const opts = document.getElementById("opts");
+TL.check(opts, "Isotherme und Adiabate vergleichen", false, v => S.cmp = v);
+const cFire = TL.check(opts, "Kompressionsfeuerzeug (Watte im Zylinder)", false, v => { S.fire = v; if (v) { sV1.set(1, true); S.V1 = 1; s2.set(1); } });
+function fitX() { const R = RANGE[S.type]; S.x2 = clamp(S.x2, R.min, R.max); }
+function setType(t) {
+  S.type = t; const R = RANGE[t];
+  s2.el.querySelector("label").innerHTML = R.label; s2.el.style.setProperty("--c", R.col);
+  s2.input.step = R.step; s2.range(R.min, R.max);
+  const def = { isochor: 600, isobar: 2, isotherm: 0.5, adiabat: 0.5 }[t];
+  s2.set(def);
+  cFire.el.style.display = t === "adiabat" ? "" : "none"; if (t !== "adiabat") { S.fire = false; cFire.set(false); }
+  setTasks();
+}
+TL.seg(document.getElementById("typeSeg"), [{ v: "isochor", label: "isochor" }, { v: "isobar", label: "isobar" }, { v: "isotherm", label: "isotherm" }, { v: "adiabat", label: "adiabat" }], S.type, setType);
+
+/* ---------- Aufträge ---------- */
+const TASKS = {
+  isochor: [
+    { q: "Erwärme das Gas (1,0 bar, 1,0 L, 300 K) isochor auf 600 K. Berechne <span class='q'>p</span><sub>2</sub> und <span class='q'>Q</span> und überprüfe.", a: "<span class='q'>p</span><sub>2</sub> = 2,0 bar; <span class='q'>m</span> = 1,16 g; <span class='q'>Q</span> = <span class='q'>m</span>·<span class='q'>c<sub>V</sub></span>·Δ<span class='q'>T</span> = 1,16·10<sup>−3</sup> kg · 718 J/(kg·K) · 300 K = 250 J. Da der Kolben sich nicht bewegt, ist <span class='q'>W</span> = 0 und die ganze Wärme erhöht die innere Energie." },
+    { q: "Kühle das Gas isochor auf 150 K ab. Welche Vorzeichen haben <span class='q'>Q</span> und Δ<span class='q'>U</span>?", a: "Beide negativ: Das Gas gibt Wärme ab, seine innere Energie nimmt ab (<span class='q'>Q</span> = Δ<span class='q'>U</span> = −125 J)." },
+  ],
+  isobar: [
+    { q: "Dehne das Gas isobar von 1,0 L auf 2,0 L aus. Vergleiche <span class='q'>Q</span>, <span class='q'>W</span> und Δ<span class='q'>U</span>.", a: "<span class='q'>T</span><sub>2</sub> = 600 K; <span class='q'>W</span> = −100 J; Δ<span class='q'>U</span> = 250 J; <span class='q'>Q</span> = 350 J. Die zugeführte Wärme wird zu 71 % zur Erhöhung der inneren Energie und zu 29 % als Arbeit genutzt (Verhältnis 1/κ bzw. 1 − 1/κ)." },
+    { q: "Welche Fläche im <span class='q'>p</span>-<span class='q'>V</span>-Diagramm entspricht der Arbeit?", a: "Das Rechteck unter der waagrechten Linie: |<span class='q'>W</span>| = <span class='q'>p</span>·Δ<span class='q'>V</span>." },
+  ],
+  isotherm: [
+    { q: "Verdichte das Gas isotherm von 1,0 L auf 0,5 L. Woher kommt die Energie, wohin geht sie?", a: "Dem Gas wird Arbeit zugeführt (<span class='q'>W</span> = +69 J). Da <span class='q'>T</span> konstant bleibt, ist Δ<span class='q'>U</span> = 0 – das Gas gibt dieselbe Energie als Wärme an das Wasserbad ab (<span class='q'>Q</span> = −69 J)." },
+    { q: "Vergleiche die Arbeit beim isothermen Verdichten von 1,0 L auf 0,5 L und von 2,0 L auf 1,0 L (jeweils Start bei 1,0 bar, 300 K).", a: "Bei Start 1,0 bar ist |<span class='q'>W</span>| = <span class='q'>p</span><sub>1</sub>·<span class='q'>V</span><sub>1</sub>·ln 2: Bei <span class='q'>V</span><sub>1</sub> = 2,0 L ist die Arbeit doppelt so groß (139 J statt 69 J), weil doppelt so viel Gas verdichtet wird." },
+  ],
+  adiabat: [
+    { q: "Verdichte das Gas adiabat von 1,0 L auf 0,5 L. Berechne <span class='q'>T</span><sub>2</sub> und <span class='q'>p</span><sub>2</sub>.", a: "<span class='q'>T</span><sub>2</sub> = 300 K · 2<sup>0,40</sup> = 396 K;  <span class='q'>p</span><sub>2</sub> = 1,0 bar · 2<sup>1,40</sup> = 2,64 bar. Ohne Wärmeabgabe erhöht die zugeführte Arbeit die innere Energie: <span class='q'>W</span> = Δ<span class='q'>U</span> = 80 J." },
+    { q: "Aktiviere „Isotherme und Adiabate vergleichen“. Warum verläuft die Adiabate steiler?", a: "Beim adiabaten Verdichten steigt zusätzlich die Temperatur – der Druck wächst deshalb stärker als bei konstanter Temperatur (<span class='q'>p</span>·<span class='q'>V</span><sup>κ</sup> = konst. statt <span class='q'>p</span>·<span class='q'>V</span> = konst.)." },
+    { q: "Kompressionsfeuerzeug: Auf welches Volumen musst du mindestens verdichten, damit sich die Watte (Zündtemperatur ≈ 400 °C) entzündet? Rechne und probiere.", a: "<span class='q'>V</span><sub>1</sub>/<span class='q'>V</span><sub>2</sub> = (673 K / 300 K)<sup>1/0,40</sup> ≈ 7,5 → <span class='q'>V</span><sub>2</sub> ≈ 0,13 L. Im echten Feuerzeug muss man sehr schnell drücken, damit kaum Wärme an die Wand abfließt." },
+    { q: "Lass das Gas adiabat von 1,0 L auf 2,0 L expandieren. Was passiert mit der Temperatur?", a: "Sie sinkt auf 300 K · (1/2)<sup>0,40</sup> = 227 K. Das Gas verrichtet Arbeit (<span class='q'>W</span> < 0) auf Kosten seiner inneren Energie." },
+  ],
+};
+function setTasks() { TL.tasks(document.getElementById("taskList"), TASKS[S.type]); }
+
+/* ---------- Start ---------- */
+TL.initChrome(); setType("isochor");
+let fr = 0;
+TL.loop((dt, t) => { tA = t; lab.redraw(); if (++fr % 3 === 0) { dia.redraw(); bars.redraw(); render(); } });
+</script>
+</body>
+</html>
