@@ -1,0 +1,46 @@
+KI verstehen – interaktive Lern-App
+===================================
+
+Inhalt dieses Ordners
+---------------------
+index.html   Die komplette App (Programmcode, Gestaltung und Schriften sind enthalten).
+media/       Bilder und Erklärclips. Dieser Ordner muss immer neben der index.html liegen.
+
+Die App braucht keine Internetverbindung, kein Konto und keinen Server.
+Fortschritt und Antworten werden nur im jeweiligen Browser gespeichert.
+
+
+1. Direkt am Computer öffnen
+----------------------------
+- Den ZIP-Ordner zuerst vollständig entpacken (nicht aus der ZIP-Datei heraus öffnen).
+- Doppelklick auf index.html. Die App öffnet sich im Standardbrowser.
+- Empfohlen: aktuelle Versionen von Edge, Chrome, Firefox oder Safari.
+- Hinweis: Beim direkten Öffnen kann das Rauschen-Element in Kapitel 6 (Seite 2)
+  je nach Browser kein Rauschen anzeigen. Alles andere funktioniert.
+
+
+2. Auf einen Webspace hochladen (empfohlen für die Weitergabe)
+---------------------------------------------------------------
+Dann ist die App über eine normale Internetadresse erreichbar, auch am Handy und Tablet.
+
+- index.html und den Ordner media gemeinsam in dasselbe Verzeichnis hochladen.
+- Die Ordnerstruktur nicht verändern und keine Dateien umbenennen.
+- Geeignet ist jeder einfache Webspace, z. B. die eigene Homepage, Netlify
+  (Ordner per Drag-and-drop auf app.netlify.com/drop ziehen) oder GitHub Pages.
+- Danach die Adresse der index.html weitergeben.
+
+
+3. Zwischenstand auf ein anderes Gerät mitnehmen
+------------------------------------------------
+- Unten auf jeder Seite: „Zwischenstand speichern“. Es wird eine kleine .json-Datei
+  heruntergeladen (Windows/Mac: Download-Ordner, Android: Downloads,
+  iPhone/iPad: Dateien-App > Downloads).
+- Die Datei auf das andere Gerät bringen (z. B. per Mail, Messenger, Cloud oder USB-Stick).
+- Dort die App öffnen und „Zwischenstand einlesen“ wählen.
+  Die App springt genau an die gespeicherte Stelle.
+- Die Datei wird nirgendwohin hochgeladen.
+
+
+4. Fortschritt löschen
+----------------------
+Ganz unten auf jeder Seite: „Fortschritt zurücksetzen“.
