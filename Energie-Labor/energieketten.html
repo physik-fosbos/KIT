@@ -1,0 +1,995 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Energieketten-Baukasten · Energie-Labor</title>
+<style>
+/* Energie-Labor – gemeinsames Layout für alle Simulationen (Design wie Thermo-Labor) */
+:root{
+  --bg:#eef2f6; --card:#ffffff; --ink:#1d2733; --muted:#5d6b7a; --line:#d6dde5;
+  --accent:#1f5f8b; --accent2:#e8f1f8;
+  --E:#d68910; --P:#7d3c98; --eta:#1e8449; --loss:#c0392b; --U:#1f6fc5; --I:#d35400; --m:#566573; --T:#c0392b; --t:#2e4053;
+  --sun:#f1c40f; --wind:#5dade2; --water:#2e86c1; --bio:#27ae60;
+  --hot:#e74c3c; --cold:#2e86c1;
+  --r:14px; --gap:14px;
+  --font: "Aptos","Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:16px;line-height:1.45;-webkit-text-size-adjust:100%}
+a{color:var(--accent)}
+button,input,select{font-family:inherit;font-size:inherit}
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 18px;background:linear-gradient(90deg,#16344f,#1f5f8b);color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.top .brand{font-weight:700;letter-spacing:.3px;opacity:.85;font-size:14px;text-decoration:none;color:#fff;white-space:nowrap}
+.top h1{margin:0;font-size:20px;font-weight:600;flex:1 1 auto;min-width:200px}
+.top .chip{font-size:12.5px;background:rgba(255,255,255,.16);padding:3px 10px;border-radius:999px;white-space:nowrap}
+.top .tbtn{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:10px;padding:7px 12px;cursor:pointer;min-height:40px}
+.top .tbtn:hover{background:rgba(255,255,255,.25)}
+.app{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:var(--gap);padding:var(--gap);max-width:1500px;margin:0 auto}
+.col{display:flex;flex-direction:column;gap:var(--gap);min-width:0}
+.card{background:var(--card);border-radius:var(--r);box-shadow:0 1px 3px rgba(20,40,60,.08),0 4px 14px rgba(20,40,60,.05);padding:14px;min-width:0}
+.card h2{font-size:15px;margin:0 0 8px;color:var(--accent);font-weight:650;display:flex;align-items:center;gap:8px}
+.cv{width:100%;display:block;touch-action:none;border-radius:10px}
+.stage .cv{height:min(62vh,560px);min-height:340px}
+.plot .cv{height:min(42vh,380px);min-height:260px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.grow{flex:1 1 auto}
+.row>select{min-width:0}
+.stagehead>div:first-child{min-width:0;max-width:100%}
+.stagehead .row{flex-wrap:nowrap;min-width:0;max-width:100%}
+.stagehead select{min-width:0;max-width:100%;text-overflow:ellipsis}
+.stagehead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.msg{min-height:22px;font-size:13.5px;color:#b9770e;font-weight:600}
+/* Schieberegler */
+.ctl{display:grid;grid-template-columns:minmax(110px,auto) 1fr minmax(84px,auto);align-items:center;gap:6px 12px;margin:6px 0}
+.ctl label{font-size:14.5px;color:var(--ink)}
+.ctl output{font-variant-numeric:tabular-nums;text-align:right;font-weight:600;font-size:15px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:34px;background:transparent;cursor:pointer;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:6px;background:linear-gradient(90deg,var(--c,var(--accent)) var(--pct,50%),#dfe6ee var(--pct,50%))}
+input[type=range]::-moz-range-track{height:8px;border-radius:6px;background:#dfe6ee}
+input[type=range]::-moz-range-progress{height:8px;border-radius:6px;background:var(--c,var(--accent))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;border-radius:50%;background:#fff;border:3px solid var(--c,var(--accent));margin-top:-10px;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:#fff;border:3px solid var(--c,var(--accent));box-shadow:0 1px 4px rgba(0,0,0,.25)}
+input[type=range]:disabled{opacity:.4;cursor:not-allowed}
+/* Knöpfe */
+.btn{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:10px;padding:8px 14px;min-height:42px;cursor:pointer;font-weight:550;display:inline-flex;align-items:center;gap:6px;transition:background .15s}
+.btn:hover{background:#f3f6f9}
+.btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn.primary:hover{background:#174b6e}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff;flex-wrap:wrap}
+.seg button{border:0;background:transparent;padding:8px 13px;min-height:42px;cursor:pointer;font-weight:550;color:var(--muted);border-right:1px solid var(--line)}
+.seg button:last-child{border-right:0}
+.seg button.on{background:var(--accent);color:#fff}
+.chk{display:inline-flex;align-items:center;gap:8px;font-size:14.5px;cursor:pointer;min-height:36px}
+.chk input{width:20px;height:20px;accent-color:var(--accent)}
+select{border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-height:42px;background:#fff;max-width:100%}
+/* Werte-Anzeige */
+.vals{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px}
+.val{background:#f6f8fb;border-radius:10px;padding:7px 10px;border-left:4px solid var(--c,var(--accent))}
+.val .k{font-size:12.5px;color:var(--muted)}
+.val .v{font-size:18px;font-weight:650;font-variant-numeric:tabular-nums}
+.q{font-style:italic;font-family:"Cambria Math","Times New Roman",serif;font-size:1.08em}
+sub,sup{font-size:.72em;line-height:0}
+.calc{background:#f6f8fb;border-radius:10px;padding:8px 12px;font-size:14.5px;line-height:1.7;margin-top:8px;overflow-x:auto}
+.calc .r{white-space:nowrap}
+/* Tabelle */
+.tbl{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.tbl th{background:var(--accent2);color:var(--accent);font-weight:650;padding:6px 8px;text-align:right;position:sticky;top:0}
+.tbl td{padding:5px 8px;border-bottom:1px solid #edf1f5;text-align:right}
+.tbl th:first-child,.tbl td:first-child{text-align:left}
+.tblwrap{max-height:230px;overflow:auto;border:1px solid var(--line);border-radius:10px}
+/* Aufträge */
+.tasks{max-width:1500px;margin:0 auto var(--gap);padding:0 var(--gap)}
+.tasks .card{padding:16px 18px}
+.tasks h2{font-size:17px}
+details.task{border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:8px 0;background:#fbfcfe}
+details.task>summary{cursor:pointer;font-weight:600;list-style:none;display:flex;gap:10px;align-items:flex-start}
+details.task>summary::-webkit-details-marker{display:none}
+details.task>summary .n{flex:0 0 auto;background:var(--accent);color:#fff;border-radius:50%;width:26px;height:26px;display:grid;place-items:center;font-size:13px}
+details.task .sol{margin-top:10px;padding:10px 12px;border-radius:10px;background:#eaf4ec;border-left:4px solid var(--eta)}
+details.task .sol summary{cursor:pointer;color:var(--eta);font-weight:600}
+.hint{font-size:13.5px;color:var(--muted)}
+.note{font-size:13px;color:var(--muted);margin-top:6px}
+footer{text-align:center;color:var(--muted);font-size:12.5px;padding:8px 16px 22px}
+/* Hilfe-Dialog */
+.modal{position:fixed;inset:0;background:rgba(15,30,45,.55);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+.modal.on{display:flex}
+.modal .box{background:#fff;border-radius:16px;max-width:640px;width:100%;max-height:85vh;overflow:auto;padding:20px 22px;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+.modal h3{margin:0 0 10px;color:var(--accent)}
+.modal ul{padding-left:20px}
+.modal li{margin:4px 0}
+/* Startseite */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:16px;max-width:1300px;margin:16px auto;padding:0 16px}
+.simcard{display:flex;flex-direction:column;text-decoration:none;color:inherit;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 2px 10px rgba(20,40,60,.1);transition:transform .15s,box-shadow .15s}
+.simcard:hover{transform:translateY(-3px);box-shadow:0 8px 22px rgba(20,40,60,.16)}
+.simcard .thumb{height:150px;background:linear-gradient(135deg,#16344f,#1f5f8b);display:grid;place-items:center}
+.simcard .body{padding:14px 16px 16px}
+.simcard h3{margin:0 0 4px;font-size:18px}
+.simcard .lb{font-size:12.5px;color:var(--accent);font-weight:650;margin-bottom:6px}
+.simcard p{margin:0;font-size:14.5px;color:var(--muted)}
+/* Responsiv: Tablet hochkant & Smartphone */
+@media (max-width:980px){
+  .app{grid-template-columns:1fr}
+  .stage .cv{height:min(52vh,520px);min-height:300px}
+  .plot .cv{height:min(40vh,360px)}
+}
+@media (max-width:560px){
+  .top h1{font-size:17px}
+  .top .chip{display:none}
+  .ctl{grid-template-columns:1fr auto;}
+  .ctl input[type=range]{grid-column:1 / -1;order:3}
+  .card{padding:11px}
+  .stage .cv{min-height:270px}
+}
+@media print{.top .tbtn,.modal{display:none}}
+
+</style>
+<style>
+  .stage .cv{height:min(60vh,540px)}
+  .stg{display:grid;grid-template-columns:30px minmax(0,1.3fr) minmax(0,1fr) 78px 34px;gap:6px 8px;align-items:center;margin:5px 0}
+  .stg .nr{width:26px;height:26px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-size:13px;font-weight:700}
+  .stg select{width:100%}
+  .stg output{text-align:right;white-space:nowrap;font-weight:650;font-variant-numeric:tabular-nums}
+  .stg .del{border:1px solid var(--line);background:#fff;border-radius:8px;min-height:36px;cursor:pointer}
+  .legend{display:flex;gap:12px;flex-wrap:wrap;font-size:13px;margin-top:6px;color:var(--muted)}
+  .legend i{width:13px;height:13px;border-radius:3px;display:inline-block;vertical-align:-2px;margin-right:4px}
+  @media (max-width:560px){ .stg{grid-template-columns:26px 1fr 54px 30px} .stg input{grid-column:2 / -1;order:5} }
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="index.html">⚡ Energie-Labor</a>
+  <h1>Energieketten-Baukasten</h1>
+  <span class="chip">Arbeitsheft 4.1 · 4.3 · 4.4 · KIT 12 LB 4.1</span>
+  <button class="tbtn" data-scroll="auftraege">🎯 Aufträge</button>
+  <button class="tbtn" data-open="help">❔ Hilfe</button>
+</header>
+
+<main class="app">
+  <div class="col">
+    <section class="card stage">
+      <div class="stagehead">
+        <div id="presetBox"></div>
+        <div id="unitSeg"></div>
+      </div>
+      <canvas class="cv" id="sankey" aria-label="Energieflussdiagramm (Sankey-Diagramm) der Energiekette"></canvas>
+      <div class="legend" id="legend"></div>
+    </section>
+    <section class="card">
+      <h2>⚙️ Energiewandler der Kette</h2>
+      <div id="stages"></div>
+      <div class="row" style="margin-top:8px">
+        <button class="btn" id="add">➕ Wandler anfügen</button>
+        <div class="grow"></div>
+      </div>
+      <div id="ezu"></div>
+    </section>
+  </div>
+  <div class="col">
+    <section class="card plot">
+      <h2>📊 Wirkungsgradkette</h2>
+      <canvas class="cv" id="bars" aria-label="Energie nach jeder Stufe der Kette"></canvas>
+      <div id="vals" style="margin-top:8px"></div>
+      <div class="calc" id="calc"></div>
+    </section>
+    <section class="card">
+      <h2>💶 Effizienz bewerten: alter gegen neuen Motor</h2>
+      <div class="hint">Ein Gerät mit gleicher Nutzleistung wird durch ein effizienteres ersetzt (Arbeitsheft 4.4.3).</div>
+      <div id="effCtl"></div>
+      <div id="effVals" style="margin-top:6px"></div>
+      <div class="calc" id="effCalc"></div>
+    </section>
+  </div>
+</main>
+
+<section class="tasks" id="auftraege">
+  <div class="card">
+    <h2>🎯 Probier es aus</h2>
+    <div id="taskList"></div>
+  </div>
+</section>
+<footer>Energie-Labor · Simulationen zu den Arbeitsheften „Energietechnik“ und „Regenerative Energie“ (KIT 12, LB 4.1/4.2, FOS/BOS Bayern) · Wirkungsgrade sind typische Richtwerte</footer>
+
+<div class="modal" id="help"><div class="box">
+  <h3>❔ So funktioniert der Energieketten-Baukasten</h3>
+  <ul>
+    <li>Wähle oben eine <b>Beispielkette</b> oder baue mit „Wandler anfügen“ eine eigene Kette aus bis zu sechs Energiewandlern.</li>
+    <li>Für jeden Wandler kannst du den <b>Wirkungsgrad</b> <span class="q">η</span> mit dem Regler verändern.</li>
+    <li>Das <b>Energieflussdiagramm</b> (Sankey-Diagramm) zeigt die Energie als Pfeile: Die Breite ist proportional zur Energie. An jedem Wandler zweigt der nicht genutzte Teil als gebogener Pfeil ab (meist Wärme an die Umgebung). Die Pfeilbreiten nach einem Wandler ergeben zusammen wieder die zugeführte Breite – Energie geht nicht verloren.</li>
+    <li>Die Farbe des Hauptpfeils zeigt die <b>Energieform</b> zwischen den Wandlern.</li>
+    <li>Rechts siehst du die Energie nach jeder Stufe und den Gesamtwirkungsgrad <span class="q">η</span><sub>ges</sub> = <span class="q">η</span><sub>1</sub>·<span class="q">η</span><sub>2</sub>·…</li>
+    <li>Unten rechts vergleichst du einen alten mit einem neuen Motor: Energie, Kosten, CO₂ und Amortisationszeit.</li>
+  </ul>
+  <button class="btn primary" data-close>Verstanden</button>
+</div></div>
+
+<script>
+/* Energie-Labor – gemeinsame Hilfsfunktionen (Zeichnen, Diagramme, Bedienelemente); Aufbau wie Thermo-Labor */
+"use strict";
+const EL = (() => {
+  const DPR = () => Math.min(window.devicePixelRatio || 1, 2.5);
+  const COL = { E: "#d68910", P: "#7d3c98", eta: "#1e8449", loss: "#c0392b", U: "#1f6fc5", I: "#d35400", m: "#566573", T: "#c0392b", t: "#2e4053",
+    sun: "#f1c40f", wind: "#5dade2", water: "#2e86c1", bio: "#27ae60", heat: "#e67e22",
+    ink: "#1d2733", muted: "#5d6b7a", grid: "#e3e8ee", grid2: "#c9d2dc", hot: "#e74c3c", cold: "#2e86c1", accent: "#1f5f8b" };
+  const FONT = '"Aptos","Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif';
+  const MATH = '"Cambria Math","Times New Roman",Georgia,serif';
+  const EMOJI = '"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';
+
+  /* ---------- Zahlen ---------- */
+  const SUP = { "-": "⁻", 0: "⁰", 1: "¹", 2: "²", 3: "³", 4: "⁴", 5: "⁵", 6: "⁶", 7: "⁷", 8: "⁸", 9: "⁹" };
+  function fmt(x, sig = 3) {
+    if (x === null || x === undefined || !isFinite(x)) return "–";
+    if (x === 0) return "0";
+    const e = Math.floor(Math.log10(Math.abs(x)) + 1e-12);
+    if (e >= 6 || e < -3) {
+      const m = x / Math.pow(10, e);
+      return m.toFixed(Math.max(0, sig - 1)).replace(".", ",").replace("-", "−") + "·10" + String(e).split("").map(c => SUP[c]).join("");
+    }
+    const d = Math.max(0, sig - 1 - e);
+    let s = x.toFixed(d);
+    if (Math.abs(x) >= 1000) { const [a, b] = s.split("."); s = a.replace(/\B(?=(\d{3})+(?!\d))/g, " ") + (b ? "." + b : ""); }
+    return s.replace("-", "−").replace(".", ",");
+  }
+  const fix = (x, d = 1) => { if (!isFinite(x)) return "–"; let s = x.toFixed(d); if (Math.abs(x) >= 10000) { const [a, b] = s.split("."); s = a.replace(/\B(?=(\d{3})+(?!\d))/g, " ") + (b ? "." + b : ""); } return s.replace("-", "−").replace(".", ","); };
+  const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const smooth = t => t * t * (3 - 2 * t);
+  /* reproduzierbarer Zufall */
+  function rng(seed = 1) { let s = seed >>> 0 || 1; return () => { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; return ((s >>> 0) % 1e9) / 1e9; }; }
+  const R0 = rng(7);
+  const noise = (amp = 1) => (R0() - 0.5) * 2 * amp;
+
+  /* ---------- Canvas ---------- */
+  function canvas(el, draw) {
+    const cv = typeof el === "string" ? document.querySelector(el) : el;
+    const ctx = cv.getContext("2d");
+    const o = { cv, ctx, w: 0, h: 0, draw };
+    function fit() {
+      const r = cv.getBoundingClientRect(), d = DPR();
+      o.w = Math.max(10, r.width); o.h = Math.max(10, r.height);
+      cv.width = Math.round(o.w * d); cv.height = Math.round(o.h * d);
+      ctx.setTransform(d, 0, 0, d, 0, 0);
+      o.redraw();
+    }
+    o.redraw = () => { ctx.save(); ctx.clearRect(0, 0, o.w, o.h); o.draw && o.draw(ctx, o.w, o.h); ctx.restore(); };
+    new ResizeObserver(fit).observe(cv);
+    fit();
+    return o;
+  }
+  function loop(fn) {
+    let last = performance.now(), run = true;
+    function f(t) { const dt = Math.max(0, Math.min(0.25, (t - last) / 1000)); last = t; if (run) fn(dt, t / 1000); requestAnimationFrame(f); }
+    requestAnimationFrame(f);
+    return { stop() { run = false; }, start() { run = true; } };
+  }
+  function pointer(cv, cb) {
+    let down = false;
+    const pos = e => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+    cv.addEventListener("pointerdown", e => { down = true; cv.setPointerCapture(e.pointerId); cb("down", pos(e), e); });
+    cv.addEventListener("pointermove", e => cb(down ? "drag" : "move", pos(e), e));
+    const up = e => { if (down) { down = false; cb("up", pos(e), e); } };
+    cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
+  }
+
+  /* ---------- Text mit Formelzeichen: *x* kursiv, _{..} tief, ^{..} hoch ---------- */
+  function parse(s) {
+    const out = []; let i = 0, it = false, buf = "";
+    const push = (t, mode) => { if (t) out.push({ t, it, mode }); };
+    while (i < s.length) {
+      const c = s[i];
+      if (c === "*") { push(buf, 0); buf = ""; it = !it; i++; continue; }
+      if ((c === "_" || c === "^") && i + 1 < s.length) {
+        push(buf, 0); buf = "";
+        let t;
+        if (s[i + 1] === "{") { const j = s.indexOf("}", i + 2); t = s.slice(i + 2, j); i = j + 1; }
+        else { t = s[i + 1]; i += 2; }
+        out.push({ t, it: false, mode: c === "_" ? -1 : 1 });
+        continue;
+      }
+      buf += c; i++;
+    }
+    push(buf, 0);
+    return out;
+  }
+  function qtext(ctx, s, x, y, o = {}) {
+    const size = o.size || 13, w8 = o.weight || 400, col = o.color || COL.ink;
+    const parts = parse(String(s));
+    const fontOf = p => { const sz = p.mode ? size * 0.72 : size; return p.it ? `italic ${w8} ${sz * 1.08}px ${MATH}` : `${w8} ${sz}px ${FONT}`; };
+    let width = 0;
+    for (const p of parts) { ctx.font = fontOf(p); p.w = ctx.measureText(p.t).width; width += p.w + (p.it ? 1 : 0); }
+    let cx = o.align === "center" ? x - width / 2 : o.align === "right" ? x - width : x;
+    ctx.save(); ctx.textAlign = "left"; ctx.textBaseline = o.baseline || "alphabetic";
+    if (o.bg) { ctx.fillStyle = o.bg; rr(ctx, cx - 4, y - size * (o.baseline === "middle" ? 0.62 : 0.98), width + 8, size * 1.38, 4); ctx.fill(); }
+    if (o.halo) { ctx.strokeStyle = o.halo; ctx.lineWidth = 3.5; ctx.lineJoin = "round"; let hx = cx; for (const p of parts) { ctx.font = fontOf(p); const dy = p.mode === -1 ? size * 0.28 : p.mode === 1 ? -size * 0.42 : 0; ctx.strokeText(p.t, hx, y + dy); hx += p.w + (p.it ? 1 : 0); } }
+    ctx.fillStyle = col;
+    for (const p of parts) {
+      ctx.font = fontOf(p);
+      const dy = p.mode === -1 ? size * 0.28 : p.mode === 1 ? -size * 0.42 : 0;
+      ctx.fillText(p.t, cx, y + dy);
+      cx += p.w + (p.it ? 1 : 0);
+    }
+    ctx.restore();
+    return width;
+  }
+  function emoji(ctx, ch, x, y, size) { ctx.save(); ctx.fillStyle = "#000"; ctx.globalAlpha = 1; ctx.font = `${size}px ${EMOJI}`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(ch, x, y + size * 0.05); ctx.restore(); }
+
+  /* ---------- Diagramme ---------- */
+  function niceStep(range, n = 6) {
+    const raw = range / n, p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p;
+    return (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * p;
+  }
+  function tickFmt(v, step) {
+    const d = Math.max(0, -Math.floor(Math.log10(step) + 1e-9));
+    let s = v.toFixed(d); if (Math.abs(v) >= 10000) s = s.replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+    return s.replace("-", "−").replace(".", ",");
+  }
+  /* cfg: {xmin,xmax,ymin,ymax,xlabel,ylabel,pad:{l,r,t,b},xstep,ystep,xticks:[[v,label]]} */
+  function plot(ctx, w, h, cfg) {
+    const pad = Object.assign({ l: 58, r: 18, t: 30, b: 46 }, cfg.pad || {});
+    const L = pad.l, R = w - pad.r, T = pad.t, B = h - pad.b;
+    const X = v => L + (v - cfg.xmin) / (cfg.xmax - cfg.xmin) * (R - L);
+    const Y = v => B - (v - cfg.ymin) / (cfg.ymax - cfg.ymin) * (B - T);
+    const Xi = px => cfg.xmin + (px - L) / (R - L) * (cfg.xmax - cfg.xmin);
+    const Yi = py => cfg.ymin + (B - py) / (B - T) * (cfg.ymax - cfg.ymin);
+    ctx.fillStyle = "#fff"; ctx.fillRect(L, T, R - L, B - T);
+    const xs = cfg.xstep || niceStep(cfg.xmax - cfg.xmin, Math.max(3, Math.round((R - L) / 85)));
+    const ys = cfg.ystep || niceStep(cfg.ymax - cfg.ymin, Math.max(3, Math.round((B - T) / 55)));
+    ctx.lineWidth = 1;
+    if (!cfg.noMinor) {
+      ctx.strokeStyle = COL.grid; ctx.beginPath();
+      for (let v = Math.ceil(cfg.xmin / (xs / 5) - 1e-9) * xs / 5; v <= cfg.xmax + 1e-9; v += xs / 5) { ctx.moveTo(Math.round(X(v)) + .5, T); ctx.lineTo(Math.round(X(v)) + .5, B); }
+      for (let v = Math.ceil(cfg.ymin / (ys / 5) - 1e-9) * ys / 5; v <= cfg.ymax + 1e-9; v += ys / 5) { ctx.moveTo(L, Math.round(Y(v)) + .5); ctx.lineTo(R, Math.round(Y(v)) + .5); }
+      ctx.stroke();
+    }
+    ctx.strokeStyle = COL.grid2; ctx.beginPath();
+    const xt = cfg.xticks || [];
+    if (!cfg.xticks) for (let v = Math.ceil(cfg.xmin / xs - 1e-9) * xs; v <= cfg.xmax + 1e-9; v += xs) xt.push([v, tickFmt(v, xs)]);
+    for (const [v] of xt) { ctx.moveTo(Math.round(X(v)) + .5, T); ctx.lineTo(Math.round(X(v)) + .5, B); }
+    for (let v = Math.ceil(cfg.ymin / ys - 1e-9) * ys; v <= cfg.ymax + 1e-9; v += ys) { ctx.moveTo(L, Math.round(Y(v)) + .5); ctx.lineTo(R, Math.round(Y(v)) + .5); }
+    ctx.stroke();
+    ctx.strokeStyle = "#2c3e50"; ctx.lineWidth = 1.6; ctx.beginPath();
+    const x0 = cfg.xmin <= 0 && cfg.xmax >= 0 ? X(0) : L, y0 = cfg.ymin <= 0 && cfg.ymax >= 0 ? Y(0) : B;
+    ctx.moveTo(L, y0); ctx.lineTo(R + 8, y0); ctx.moveTo(x0, B); ctx.lineTo(x0, T - 8); ctx.stroke();
+    arrowHead(ctx, R, y0, R + 12, y0, 8, "#2c3e50"); arrowHead(ctx, x0, T, x0, T - 12, 8, "#2c3e50");
+    ctx.fillStyle = COL.muted; ctx.font = `12.5px ${FONT}`; ctx.textAlign = "center"; ctx.textBaseline = "top";
+    for (const [v, lab] of xt) ctx.fillText(lab, X(v), B + 5);
+    ctx.textAlign = "right"; ctx.textBaseline = "middle";
+    for (let v = Math.ceil(cfg.ymin / ys - 1e-9) * ys; v <= cfg.ymax + 1e-9; v += ys) ctx.fillText(tickFmt(v, ys), L - 6, Y(v));
+    ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+    if (cfg.xlabel) qtext(ctx, cfg.xlabel, R, B + 36, { align: "right", size: 13.5 });
+    if (cfg.ylabel) qtext(ctx, cfg.ylabel, L + 10, T - 14, { size: 13.5, baseline: "middle" });
+    return { X, Y, Xi, Yi, L, R, T, B, clip() { ctx.save(); ctx.beginPath(); ctx.rect(L, T - 2, R - L + 2, B - T + 2); ctx.clip(); } };
+  }
+  function line(ctx, pts, o = {}) {
+    if (pts.length < 2) return;
+    ctx.save(); ctx.strokeStyle = o.color || COL.accent; ctx.lineWidth = o.width || 2.4; ctx.lineJoin = "round"; ctx.lineCap = "round";
+    if (o.dash) ctx.setLineDash(o.dash);
+    if (o.alpha) ctx.globalAlpha = o.alpha;
+    ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for (const p of pts) ctx.lineTo(p[0], p[1]); ctx.stroke(); ctx.restore();
+  }
+  function area(ctx, pts, color, alpha = 0.2) {
+    if (pts.length < 2) return;
+    ctx.save(); ctx.globalAlpha = alpha; ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
+    for (const p of pts) ctx.lineTo(p[0], p[1]); ctx.closePath(); ctx.fill(); ctx.restore();
+  }
+  function dot(ctx, x, y, r = 5, color = COL.accent, label, lo = {}) {
+    ctx.save(); ctx.fillStyle = "#fff"; ctx.strokeStyle = color; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.stroke();
+    if (lo.fill) { ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y, r - 2, 0, 7); ctx.fill(); }
+    ctx.restore();
+    if (label) qtext(ctx, label, x + (lo.dx ?? 9), y + (lo.dy ?? -9), { size: 14, weight: 700, color: lo.color || color, align: lo.align, halo: "#fff" });
+  }
+  function cross(ctx, x, y, s = 5, color = COL.accent) { ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(x - s, y - s); ctx.lineTo(x + s, y + s); ctx.moveTo(x - s, y + s); ctx.lineTo(x + s, y - s); ctx.stroke(); ctx.restore(); }
+  function arrowHead(ctx, x1, y1, x2, y2, s = 9, color = "#333") {
+    const a = Math.atan2(y2 - y1, x2 - x1);
+    ctx.save(); ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(x2, y2);
+    ctx.lineTo(x2 - s * Math.cos(a - 0.42), y2 - s * Math.sin(a - 0.42)); ctx.lineTo(x2 - s * Math.cos(a + 0.42), y2 - s * Math.sin(a + 0.42));
+    ctx.closePath(); ctx.fill(); ctx.restore();
+  }
+  function arrow(ctx, x1, y1, x2, y2, o = {}) {
+    const c = o.color || "#333", w = o.width || 3, s = o.head || Math.max(10, w * 3.2);
+    const a = Math.atan2(y2 - y1, x2 - x1), xe = x2 - Math.cos(a) * s * 0.8, ye = y2 - Math.sin(a) * s * 0.8;
+    ctx.save(); ctx.strokeStyle = c; ctx.lineWidth = w; ctx.lineCap = "round"; if (o.dash) ctx.setLineDash(o.dash);
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(xe, ye); ctx.stroke(); ctx.restore();
+    arrowHead(ctx, x1, y1, x2, y2, s, c);
+  }
+  /* Ausgleichsgerade durch den Ursprung bzw. allgemein */
+  function linfit(pts, origin = false) {
+    const n = pts.length; if (n < 2) return null;
+    if (origin) { let sxy = 0, sxx = 0; for (const [x, y] of pts) { sxy += x * y; sxx += x * x; } return { m: sxy / sxx, b: 0 }; }
+    let sx = 0, sy = 0, sxy = 0, sxx = 0; for (const [x, y] of pts) { sx += x; sy += y; sxy += x * y; sxx += x * x; }
+    const m = (n * sxy - sx * sy) / (n * sxx - sx * sx); return { m, b: (sy - m * sx) / n };
+  }
+
+  /* ---------- Grafik-Bausteine ---------- */
+  function rr(ctx, x, y, w, h, r) { r = Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2); ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+  function metal(ctx, x, y, w, h, vertical = false, tone = 0) {
+    const g = vertical ? ctx.createLinearGradient(x, y, x, y + h) : ctx.createLinearGradient(x, y, x + w, y);
+    const b = [[0, 130 + tone], [0.18, 225 + tone], [0.35, 190 + tone], [0.6, 150 + tone], [0.85, 205 + tone], [1, 120 + tone]];
+    for (const [o, v] of b) { const c = clamp(v, 0, 255); g.addColorStop(o, `rgb(${c},${clamp(c + 4, 0, 255)},${clamp(c + 10, 0, 255)})`); }
+    return g;
+  }
+  function shadow(ctx, blur = 8, oy = 3, a = 0.25) { ctx.shadowColor = `rgba(0,0,0,${a})`; ctx.shadowBlur = blur; ctx.shadowOffsetY = oy; }
+  /* Gehäuse eines Messgeräts mit LCD */
+  function lcd(ctx, x, y, w, h, text, o = {}) {
+    ctx.save(); ctx.fillStyle = o.bg || "#c8d5b9"; rr(ctx, x, y, w, h, 4); ctx.fill();
+    const g = ctx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, "rgba(0,0,0,.12)"); g.addColorStop(0.3, "rgba(0,0,0,0)"); ctx.fillStyle = g; rr(ctx, x, y, w, h, 4); ctx.fill();
+    ctx.fillStyle = o.color || "#1b2a12"; let fs = o.size || h * 0.58; const mono = '"Consolas","DejaVu Sans Mono",monospace';
+    ctx.font = `700 ${fs}px ${mono}`; const avail = w - (o.unitW ?? 6) - 6; while (fs > 7 && ctx.measureText(text).width > avail) { fs -= 0.5; ctx.font = `700 ${fs}px ${mono}`; }
+    ctx.textAlign = "right"; ctx.textBaseline = "middle";
+    ctx.fillText(text, x + w - (o.unitW ?? 6), y + h * 0.54);
+    ctx.restore();
+  }
+  function meter(ctx, x, y, w, h, o = {}) {
+    // Multimeter / Messgerät: o.title, o.value (Text), o.unit, o.color (Gehäuse)
+    ctx.save(); shadow(ctx, 8, 3, 0.28);
+    const g = ctx.createLinearGradient(x, y, x, y + h); g.addColorStop(0, o.color || "#f4c430"); g.addColorStop(1, o.color2 || "#d4a017");
+    ctx.fillStyle = g; rr(ctx, x, y, w, h, 9); ctx.fill(); ctx.restore();
+    ctx.fillStyle = "#2b2f33"; rr(ctx, x + 5, y + 5, w - 10, h - 10, 6); ctx.fill();
+    const lh = Math.min(h * 0.42, 34);
+    lcd(ctx, x + 10, y + 10 + (o.title ? 13 : 0), w - 20, lh, o.value ?? "", { unitW: 6, size: lh * 0.62 });
+    ctx.fillStyle = "#e8ecef"; ctx.font = `600 11px ${FONT}`; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    if (o.title) ctx.fillText(o.title, x + 11, y + 9);
+    if (o.unit) { ctx.textAlign = "right"; ctx.font = `700 13px ${FONT}`; ctx.fillText(o.unit, x + w - 12, y + 16 + (o.title ? 13 : 0) + lh); }
+    ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+    return y + 10 + (o.title ? 13 : 0) + lh;
+  }
+  /* Stoppuhr (analog) */
+  function stopwatch(ctx, cx, cy, r, sec, run) {
+    ctx.save(); shadow(ctx, 6, 2, 0.3);
+    ctx.fillStyle = metal(ctx, cx - r, cy - r, 2 * r, 2 * r); ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.fill(); ctx.restore();
+    ctx.fillStyle = metal(ctx, cx - 5, cy - r - 12, 10, 12, true); ctx.fillRect(cx - 5, cy - r - 10, 10, 11); ctx.fillStyle = run ? "#27ae60" : "#c0392b"; rr(ctx, cx - 8, cy - r - 15, 16, 7, 3); ctx.fill();
+    ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(cx, cy, r * 0.86, 0, 7); ctx.fill();
+    ctx.strokeStyle = "#1d2733";
+    for (let i = 0; i < 60; i++) { const a = i / 60 * 6.283 - 1.571, m = i % 5 === 0; ctx.lineWidth = m ? 1.6 : .7; ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * r * 0.82, cy + Math.sin(a) * r * 0.82); ctx.lineTo(cx + Math.cos(a) * r * (m ? 0.68 : 0.75), cy + Math.sin(a) * r * (m ? 0.68 : 0.75)); ctx.stroke(); }
+    const s = sec % 60, a = s / 60 * 6.283 - 1.571;
+    ctx.strokeStyle = "#c0392b"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(cx - Math.cos(a) * r * 0.15, cy - Math.sin(a) * r * 0.15); ctx.lineTo(cx + Math.cos(a) * r * 0.78, cy + Math.sin(a) * r * 0.78); ctx.stroke();
+    ctx.fillStyle = "#c0392b"; ctx.beginPath(); ctx.arc(cx, cy, 3, 0, 7); ctx.fill();
+    ctx.fillStyle = "#1d2733"; ctx.font = `700 ${Math.max(10, r * 0.26)}px "Consolas","DejaVu Sans Mono",monospace`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    const mm = Math.floor(sec / 60), ss = sec - mm * 60;
+    ctx.fillText(`${mm}:${ss.toFixed(1).padStart(4, "0").replace(".", ",")}`, cx, cy + r * 0.38);
+    ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+  }
+  /* Flüssigkeitsthermometer, T in °C */
+  function thermometer(ctx, x, y, h, Tc, o = {}) {
+    const min = o.min ?? 0, max = o.max ?? 100, w = o.w || 14, bulb = w * 0.95, top = y, bot = y + h - bulb * 1.6;
+    const Y = v => bot - (clamp(v, min, max) - min) / (max - min) * (bot - top - 6);
+    ctx.save(); shadow(ctx, 6, 2, 0.2);
+    ctx.fillStyle = "#fbfcfd"; rr(ctx, x - w * 0.5 - 4, y - 10, w * 3.6, h + 14, 8); ctx.fill(); ctx.restore();
+    ctx.strokeStyle = "#cfd6dd"; ctx.lineWidth = 1; rr(ctx, x - w * 0.5 - 4, y - 10, w * 3.6, h + 14, 8); ctx.stroke();
+    ctx.fillStyle = "rgba(220,232,242,.9)"; rr(ctx, x, top, w, bot - top + 4, w / 2); ctx.fill(); ctx.strokeStyle = "rgba(110,135,160,.8)"; ctx.stroke();
+    const cw = w * 0.38, liq = o.color || "#d62c1a";
+    ctx.fillStyle = liq; ctx.fillRect(x + w / 2 - cw / 2, Y(Tc), cw, bot - Y(Tc) + 6);
+    const g = ctx.createRadialGradient(x + w / 2 - bulb * 0.3, bot + bulb * 0.55, 2, x + w / 2, bot + bulb * 0.8, bulb);
+    g.addColorStop(0, "#ff8a7a"); g.addColorStop(0.5, liq); g.addColorStop(1, "#8e1b0f");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x + w / 2, bot + bulb * 0.8, bulb, 0, 7); ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,.55)"; ctx.fillRect(x + w * 0.2, top + 6, w * 0.12, bot - top - 10);
+    const major = o.major || niceStep(max - min, Math.max(4, h / 45)), minor = major / (o.sub || 5);
+    ctx.strokeStyle = "#34495e"; ctx.fillStyle = "#1d2733"; ctx.font = `600 10.5px ${FONT}`; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    for (let v = Math.ceil(min / minor) * minor; v <= max + 1e-9; v += minor) {
+      const isM = Math.abs(v / major - Math.round(v / major)) < 1e-6, yy = Math.round(Y(v)) + .5;
+      ctx.lineWidth = isM ? 1.4 : .8; ctx.beginPath(); ctx.moveTo(x + w + 2, yy); ctx.lineTo(x + w + (isM ? 10 : 6), yy); ctx.stroke();
+      if (isM) ctx.fillText(tickFmt(v, major), x + w + 12, yy);
+    }
+    ctx.textAlign = "center"; ctx.font = `600 11px ${FONT}`; ctx.fillText(o.unit || "°C", x + w * 1.3, y - 2);
+    ctx.textBaseline = "alphabetic"; ctx.textAlign = "left";
+    return { yOf: Y };
+  }
+  /* ---------- Landschaft ---------- */
+  function sky(ctx, w, h, day = 1, o = {}) {
+    // day: 0 Nacht … 1 Tag; o.gray: 0..1 Bewölkung
+    const gr = o.gray || 0, d = clamp(day, 0, 1);
+    const top = [lerp(14, lerp(78, 140, gr), d), lerp(24, lerp(146, 155, gr), d), lerp(52, lerp(214, 170, gr), d)];
+    const bot = [lerp(40, lerp(196, 205, gr), d), lerp(52, lerp(226, 210, gr), d), lerp(84, lerp(246, 215, gr), d)];
+    if (o.dusk) { const k = o.dusk; bot[0] = lerp(bot[0], 245, k); bot[1] = lerp(bot[1], 170, k); bot[2] = lerp(bot[2], 110, k); }
+    const g = ctx.createLinearGradient(0, 0, 0, o.horizon || h);
+    g.addColorStop(0, `rgb(${top.map(Math.round)})`); g.addColorStop(1, `rgb(${bot.map(Math.round)})`);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, w, o.horizon || h);
+    if (d < 0.35) { // Sterne
+      const a = (0.35 - d) / 0.35; ctx.fillStyle = `rgba(255,255,255,${0.8 * a})`; const r = rng(3);
+      for (let i = 0; i < 60; i++) { const sx = r() * w, sy = r() * (o.horizon || h) * 0.7; ctx.fillRect(sx, sy, r() < 0.2 ? 2 : 1.2, r() < 0.2 ? 2 : 1.2); }
+    }
+  }
+  function sun(ctx, x, y, r, t = 0, o = {}) {
+    ctx.save();
+    const glow = ctx.createRadialGradient(x, y, r * 0.5, x, y, r * (o.glow || 4));
+    glow.addColorStop(0, `rgba(255,236,150,${o.alpha ?? 0.75})`); glow.addColorStop(1, "rgba(255,236,150,0)");
+    ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(x, y, r * (o.glow || 4), 0, 7); ctx.fill();
+    if (o.rays !== false) {
+      ctx.strokeStyle = `rgba(255,214,80,${0.55 * (o.alpha ?? 1)})`; ctx.lineWidth = Math.max(1.5, r * 0.12); ctx.lineCap = "round";
+      for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283 + t * 0.2, l1 = r * 1.35, l2 = r * (1.75 + 0.12 * Math.sin(t * 2 + i)); ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * l1, y + Math.sin(a) * l1); ctx.lineTo(x + Math.cos(a) * l2, y + Math.sin(a) * l2); ctx.stroke(); }
+    }
+    const g = ctx.createRadialGradient(x - r * 0.3, y - r * 0.3, r * 0.1, x, y, r);
+    g.addColorStop(0, "#fffbe0"); g.addColorStop(0.5, o.low ? "#ffb347" : "#ffe066"); g.addColorStop(1, o.low ? "#f39c12" : "#f5c518");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+    ctx.restore();
+  }
+  function cloud(ctx, x, y, s, o = {}) {
+    ctx.save(); ctx.globalAlpha = o.alpha ?? 0.95;
+    const dark = o.dark || 0;
+    const c1 = `rgb(${Math.round(255 - 90 * dark)},${Math.round(255 - 85 * dark)},${Math.round(255 - 75 * dark)})`, c2 = `rgb(${Math.round(222 - 90 * dark)},${Math.round(230 - 90 * dark)},${Math.round(240 - 85 * dark)})`;
+    const g = ctx.createLinearGradient(0, y - s * 0.6, 0, y + s * 0.35); g.addColorStop(0, c1); g.addColorStop(1, c2);
+    ctx.fillStyle = g; ctx.beginPath();
+    for (const [dx, dy, r] of [[-0.55, 0.05, 0.32], [-0.2, -0.15, 0.42], [0.22, -0.08, 0.36], [0.55, 0.08, 0.28], [0, 0.12, 0.34]]) { ctx.moveTo(x + dx * s + r * s, y + dy * s); ctx.arc(x + dx * s, y + dy * s, r * s, 0, 7); }
+    ctx.fill(); ctx.restore();
+  }
+  function hills(ctx, w, h, yb, o = {}) {
+    // drei Hügelketten (Oberpfälzer Wald)
+    const lay = o.layers || [[0.62, "#8fae8b", "#7d9e7a", 0.09, 1.3], [0.74, "#6f9a5e", "#5e8a4f", 0.07, 2.1], [0.86, "#5d8b44", "#4c7a37", 0.05, 3.4]];
+    const dk = o.night || 0;
+    for (const [f, c1, c2, amp, fr] of lay) {
+      const y0 = yb * f; ctx.beginPath(); ctx.moveTo(0, h);
+      for (let i = 0; i <= 40; i++) { const x = w * i / 40; ctx.lineTo(x, y0 - h * amp * (0.5 + 0.5 * Math.sin(i / 40 * 6.283 * fr * 0.5 + f * 9) * Math.cos(i / 40 * 3.1 * fr + f * 3))); }
+      ctx.lineTo(w, h); ctx.closePath();
+      const g = ctx.createLinearGradient(0, y0 - h * amp, 0, h); g.addColorStop(0, c1); g.addColorStop(1, c2);
+      ctx.fillStyle = g; ctx.fill();
+      if (dk > 0) { ctx.fillStyle = `rgba(10,20,40,${0.55 * dk})`; ctx.fill(); }
+    }
+  }
+  function tree(ctx, x, yb, s, o = {}) {
+    const sway = (o.sway || 0) * s * 0.06;
+    ctx.save(); ctx.fillStyle = "#5d4037"; ctx.fillRect(x - s * 0.06, yb - s * 0.35, s * 0.12, s * 0.35);
+    if (o.conifer) {
+      const g = ctx.createLinearGradient(x - s * 0.3, 0, x + s * 0.3, 0); g.addColorStop(0, "#2e6b3a"); g.addColorStop(1, "#1d4d29");
+      ctx.fillStyle = g;
+      for (let i = 0; i < 3; i++) { const yy = yb - s * (0.25 + i * 0.28), ww = s * (0.36 - i * 0.08); ctx.beginPath(); ctx.moveTo(x - ww + sway * i * 0.5, yy); ctx.lineTo(x + sway * (i + 1), yy - s * 0.42); ctx.lineTo(x + ww + sway * i * 0.5, yy); ctx.closePath(); ctx.fill(); }
+    } else {
+      const g = ctx.createRadialGradient(x - s * 0.12, yb - s * 0.78, s * 0.05, x, yb - s * 0.65, s * 0.45); g.addColorStop(0, "#7cb860"); g.addColorStop(1, "#3f7a32");
+      ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(x + sway, yb - s * 0.66, s * 0.32, s * 0.4, 0, 0, 7); ctx.fill();
+    }
+    if (o.night) { ctx.globalCompositeOperation = "source-atop"; }
+    ctx.restore();
+  }
+  function house(ctx, x, yb, w, h, o = {}) {
+    // Einfamilienhaus; o.roof: Neigung in Grad; o.pv: Anteil der Dachfläche mit PV; o.lit: Fenster beleuchtet
+    const ang = (o.roof ?? 35) * Math.PI / 180, rh = Math.tan(ang) * w * 0.55;
+    ctx.save(); shadow(ctx, 6, 2, 0.2);
+    const g = ctx.createLinearGradient(x, 0, x + w, 0); g.addColorStop(0, "#f2e6d0"); g.addColorStop(1, "#ddcbb0");
+    ctx.fillStyle = g; ctx.fillRect(x, yb - h, w, h); ctx.restore();
+    ctx.fillStyle = o.lit ? "#ffe9a0" : "#9dc3e0";
+    for (const fx of [0.15, 0.62]) { ctx.fillRect(x + w * fx, yb - h * 0.72, w * 0.22, h * 0.26); ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.strokeRect(x + w * fx, yb - h * 0.72, w * 0.22, h * 0.26); }
+    ctx.fillStyle = "#7b4a2a"; ctx.fillRect(x + w * 0.42, yb - h * 0.42, w * 0.16, h * 0.42);
+    ctx.fillStyle = "#a6432f"; ctx.beginPath(); ctx.moveTo(x - w * 0.06, yb - h); ctx.lineTo(x + w / 2, yb - h - rh); ctx.lineTo(x + w * 1.06, yb - h); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = "#7d2f20"; ctx.lineWidth = 1.5; ctx.stroke();
+    return { ridgeX: x + w / 2, ridgeY: yb - h - rh, eaveX: x - w * 0.06, eaveY: yb - h, eaveX2: x + w * 1.06 };
+  }
+  /* PV-Modulfläche als Parallelogramm/Polygon mit Zellraster */
+  function pvPanel(ctx, p0, p1, p2, p3, nx = 6, ny = 3, o = {}) {
+    ctx.save();
+    const g = ctx.createLinearGradient(p0[0], p0[1], p2[0], p2[1]); g.addColorStop(0, "#1f3b73"); g.addColorStop(0.5, "#2e5aa8"); g.addColorStop(1, "#172d59");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(...p0); ctx.lineTo(...p1); ctx.lineTo(...p2); ctx.lineTo(...p3); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = "#cfd8e3"; ctx.lineWidth = 1.6; ctx.stroke();
+    ctx.strokeStyle = "rgba(200,215,235,.55)"; ctx.lineWidth = 0.8; ctx.beginPath();
+    for (let i = 1; i < nx; i++) { const f = i / nx; ctx.moveTo(lerp(p0[0], p1[0], f), lerp(p0[1], p1[1], f)); ctx.lineTo(lerp(p3[0], p2[0], f), lerp(p3[1], p2[1], f)); }
+    for (let j = 1; j < ny; j++) { const f = j / ny; ctx.moveTo(lerp(p0[0], p3[0], f), lerp(p0[1], p3[1], f)); ctx.lineTo(lerp(p1[0], p2[0], f), lerp(p1[1], p2[1], f)); }
+    ctx.stroke();
+    if (o.shine) { ctx.globalAlpha = clamp(o.shine, 0, 1) * 0.5; const s = ctx.createLinearGradient(p0[0], p0[1], p2[0], p2[1]); s.addColorStop(0.3, "rgba(255,255,255,0)"); s.addColorStop(0.5, "rgba(255,255,255,.8)"); s.addColorStop(0.7, "rgba(255,255,255,0)"); ctx.fillStyle = s; ctx.beginPath(); ctx.moveTo(...p0); ctx.lineTo(...p1); ctx.lineTo(...p2); ctx.lineTo(...p3); ctx.closePath(); ctx.fill(); }
+    ctx.restore();
+  }
+  /* Windenergieanlage: x, Fußpunkt yb, Turmhöhe H (px), Rotorradius R (px), Winkel ang */
+  function turbine(ctx, x, yb, H, R, ang, o = {}) {
+    ctx.save();
+    const tw0 = Math.max(3, H * 0.045), tw1 = Math.max(2, H * 0.022);
+    const g = ctx.createLinearGradient(x - tw0, 0, x + tw0, 0); g.addColorStop(0, "#c9d0d6"); g.addColorStop(0.45, "#ffffff"); g.addColorStop(1, "#aab3bb");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x - tw0, yb); ctx.lineTo(x - tw1, yb - H); ctx.lineTo(x + tw1, yb - H); ctx.lineTo(x + tw0, yb); ctx.closePath(); ctx.fill();
+    if (o.night) { ctx.fillStyle = "rgba(10,20,40,.45)"; ctx.fill(); }
+    // Gondel
+    const nl = Math.max(8, R * 0.22), nh = Math.max(4, R * 0.08);
+    ctx.fillStyle = metal(ctx, x - nl * 0.3, yb - H - nh * 0.6, nl, nh, true, 25); rr(ctx, x - nl * 0.25, yb - H - nh * 0.6, nl, nh, nh * 0.4); ctx.fill();
+    // Rotorblätter
+    const hx = x - nl * 0.28, hy = yb - H;
+    for (let i = 0; i < 3; i++) {
+      const a = ang + i * 2.0944;
+      ctx.save(); ctx.translate(hx, hy); ctx.rotate(a);
+      const bg = ctx.createLinearGradient(0, -R * 0.06, 0, R * 0.06); bg.addColorStop(0, "#ffffff"); bg.addColorStop(1, "#b8c2ca");
+      ctx.fillStyle = bg; ctx.beginPath(); ctx.moveTo(0, -R * 0.035); ctx.quadraticCurveTo(R * 0.25, -R * 0.075, R, -R * 0.012); ctx.lineTo(R, R * 0.006); ctx.quadraticCurveTo(R * 0.3, R * 0.035, 0, R * 0.035); ctx.closePath(); ctx.fill();
+      if (o.redTips) { ctx.fillStyle = "#c0392b"; ctx.fillRect(R * 0.86, -R * 0.016, R * 0.07, R * 0.025); }
+      ctx.restore();
+    }
+    ctx.fillStyle = "#e9edf0"; ctx.beginPath(); ctx.arc(hx, hy, Math.max(2.5, R * 0.05), 0, 7); ctx.fill(); ctx.strokeStyle = "#9aa4ad"; ctx.lineWidth = 1; ctx.stroke();
+    if (o.blur) { ctx.globalAlpha = clamp(o.blur, 0, 0.35); ctx.strokeStyle = "#dfe6ec"; ctx.lineWidth = R * 0.05; ctx.beginPath(); ctx.arc(hx, hy, R * 0.75, 0, 7); ctx.stroke(); }
+    if (o.light) { ctx.globalAlpha = 1; ctx.fillStyle = "#ff3b30"; ctx.beginPath(); ctx.arc(x + nl * 0.5, yb - H - nh * 0.7, 2.2, 0, 7); ctx.fill(); }
+    ctx.restore();
+    return { hx, hy };
+  }
+  /* Freileitungsmast (Donaumast) */
+  function pylon(ctx, x, yb, h, o = {}) {
+    ctx.save(); ctx.strokeStyle = o.color || "#6c7a86"; ctx.lineWidth = Math.max(1, h * 0.012);
+    const b = h * 0.16, t = h * 0.04;
+    ctx.beginPath(); ctx.moveTo(x - b, yb); ctx.lineTo(x - t, yb - h); ctx.lineTo(x + t, yb - h); ctx.lineTo(x + b, yb);
+    for (let i = 0; i < 7; i++) { const f1 = i / 7, f2 = (i + 1) / 7; const w1 = lerp(b, t, f1), w2 = lerp(b, t, f2); ctx.moveTo(x - w1, yb - h * f1); ctx.lineTo(x + w2, yb - h * f2); ctx.moveTo(x + w1, yb - h * f1); ctx.lineTo(x - w2, yb - h * f2); }
+    const arms = [[0.62, 0.3], [0.82, 0.22], [0.98, 0.1]];
+    for (const [f, a] of arms) { ctx.moveTo(x - h * a, yb - h * f); ctx.lineTo(x + h * a, yb - h * f); ctx.moveTo(x - h * a, yb - h * f); ctx.lineTo(x - t, yb - h * (f - 0.06)); ctx.moveTo(x + h * a, yb - h * f); ctx.lineTo(x + t, yb - h * (f - 0.06)); }
+    ctx.stroke(); ctx.restore();
+    return arms.flatMap(([f, a]) => [[x - h * a * 0.9, yb - h * f + h * 0.035], [x + h * a * 0.9, yb - h * f + h * 0.035]]);
+  }
+  /* durchhängendes Seil zwischen zwei Punkten */
+  function sag(ctx, a, b, s) { ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.quadraticCurveTo((a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + 2 * s, b[0], b[1]); }
+  /* Wasser mit Wellen */
+  function water(ctx, x, y, w, h, t = 0, o = {}) {
+    ctx.save();
+    const g = ctx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, o.c1 || "#5dade2"); g.addColorStop(1, o.c2 || "#1b4f72");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x, y);
+    const n = Math.max(8, Math.round(w / 10));
+    for (let i = 0; i <= n; i++) ctx.lineTo(x + w * i / n, y + Math.sin(i * 0.8 + t * (o.speed || 2)) * (o.wave ?? 1.5));
+    ctx.lineTo(x + w, y + h); ctx.lineTo(x, y + h); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,.45)"; ctx.lineWidth = 1.2; ctx.beginPath();
+    for (let i = 0; i <= n; i++) { const xx = x + w * i / n, yy = y + 1 + Math.sin(i * 0.8 + t * (o.speed || 2)) * (o.wave ?? 1.5); i ? ctx.lineTo(xx, yy) : ctx.moveTo(xx, yy); }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  /* ---------- Bedienelemente ---------- */
+  function el(tag, attrs = {}, html) { const e = document.createElement(tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (html !== undefined) e.innerHTML = html; return e; }
+  function slider(parent, o) {
+    const wrap = el("div", { class: "ctl" });
+    const id = "s" + Math.random().toString(36).slice(2, 8);
+    const lab = el("label", { for: id }, o.label);
+    const inp = el("input", { type: "range", id, min: o.min, max: o.max, step: o.step || "any", value: o.value });
+    const out = el("output", {});
+    if (o.color) wrap.style.setProperty("--c", o.color);
+    wrap.append(lab, inp, out); parent.append(wrap);
+    const show = () => { const v = +inp.value; out.innerHTML = (o.fmt ? o.fmt(v) : fix(v, o.dec ?? 1)) + (o.unit ? " " + o.unit : ""); inp.style.setProperty("--pct", ((v - o.min) / (o.max - o.min) * 100) + "%"); };
+    inp.addEventListener("input", () => { show(); o.oninput && o.oninput(+inp.value); });
+    show();
+    return { el: wrap, input: inp, get: () => +inp.value, set(v, silent) { inp.value = v; show(); if (!silent && o.oninput) o.oninput(+inp.value); }, enable(b) { inp.disabled = !b; wrap.style.opacity = b ? 1 : 0.55; },
+      show(b) { wrap.style.display = b ? "" : "none"; }, range(min, max, step) { o.min = min; o.max = max; inp.min = min; inp.max = max; if (step) inp.step = step; show(); }, label(h) { lab.innerHTML = h; } };
+  }
+  function seg(parent, opts, value, onchange) {
+    const s = el("div", { class: "seg", role: "group" }); let cur = value;
+    const bs = opts.map(op => { const b = el("button", { type: "button" }, op.label); b.onclick = () => { set(op.v); onchange && onchange(op.v); }; s.append(b); return [op.v, b]; });
+    function set(v) { cur = v; for (const [k, b] of bs) b.classList.toggle("on", k === v); }
+    set(value); parent.append(s);
+    return { el: s, get: () => cur, set };
+  }
+  function check(parent, label, checked, onchange) {
+    const l = el("label", { class: "chk" }); const c = el("input", { type: "checkbox" }); c.checked = !!checked;
+    l.append(c, el("span", {}, label)); parent.append(l); c.onchange = () => onchange && onchange(c.checked);
+    return { el: l, get: () => c.checked, set(v) { c.checked = v; } };
+  }
+  function button(parent, label, onclick, cls = "btn") { const b = el("button", { type: "button", class: cls }, label); b.onclick = onclick; parent.append(b); return b; }
+  function select(parent, opts, value, onchange, label) {
+    const wrap = el("div", { class: "row" }); if (label) wrap.append(el("label", { class: "hint" }, label));
+    const s = el("select", {}); for (const o of opts) s.append(new Option(o.label, o.v)); s.value = value; s.onchange = () => onchange && onchange(s.value);
+    wrap.append(s); parent.append(wrap); return { el: s, wrap, get: () => s.value, set(v) { s.value = v; } };
+  }
+  function vals(parent, defs) {
+    const g = el("div", { class: "vals" }); const m = {};
+    for (const d of defs) { const v = el("div", { class: "val" }); if (d.c) v.style.setProperty("--c", d.c); v.innerHTML = `<div class="k">${d.k}</div><div class="v">–</div>`; g.append(v); m[d.id] = v; }
+    parent.append(g);
+    return { set(id, html) { const v = m[id] && m[id].querySelector(".v"); if (v && v.innerHTML !== html) v.innerHTML = html; },
+      setK(id, html) { const k = m[id] && m[id].querySelector(".k"); if (k && k.innerHTML !== html) k.innerHTML = html; },
+      show(id, b) { if (m[id]) m[id].style.display = b ? "" : "none"; } };
+  }
+  function tasks(container, list) {
+    container.innerHTML = "";
+    list.forEach((t, i) => {
+      const d = el("details", { class: "task" });
+      d.innerHTML = `<summary><span class="n">${i + 1}</span><span>${t.q}</span></summary>` + (t.a ? `<details class="sol"><summary>Lösung anzeigen</summary><div>${t.a}</div></details>` : "");
+      container.append(d);
+    });
+  }
+  /* Messwerttabelle mit Aufnehmen, Löschen, CSV */
+  function table(tblEl, cols, o = {}) {
+    // cols: [{h:'Kopf (HTML)', csv:'Kopf CSV', f:v=>text}]
+    const rows = [];
+    function render() {
+      let s = "<thead><tr><th>Nr.</th>" + cols.map(c => `<th>${c.h}</th>`).join("") + "</tr></thead><tbody>";
+      rows.forEach((r, i) => { s += `<tr><td>${i + 1}</td>` + cols.map((c, k) => `<td>${c.f ? c.f(r[k], r) : fix(r[k], 1)}</td>`).join("") + "</tr>"; });
+      if (!rows.length) s += `<tr><td colspan="${cols.length + 1}" class="hint" style="text-align:left">${o.empty || "Noch keine Messwerte – „Messwert aufnehmen“ drücken."}</td></tr>`;
+      tblEl.innerHTML = s + "</tbody>";
+      const w = tblEl.parentElement; if (w) w.scrollTop = w.scrollHeight;
+      o.onchange && o.onchange(rows);
+    }
+    render();
+    return { rows, add(r) { rows.push(r); render(); }, undo() { rows.pop(); render(); }, clear() { rows.length = 0; render(); }, render,
+      csv(name) { const lines = ["Nr.;" + cols.map(c => c.csv).join(";")]; rows.forEach((r, i) => lines.push((i + 1) + ";" + r.map(v => typeof v === "number" ? String(+v.toPrecision(6)).replace(".", ",") : v).join(";"))); download(name, lines.join("\r\n")); } };
+  }
+  function initChrome() {
+    document.querySelectorAll("[data-open]").forEach(b => b.addEventListener("click", () => document.getElementById(b.dataset.open).classList.add("on")));
+    document.querySelectorAll(".modal").forEach(m => m.addEventListener("click", e => { if (e.target === m || e.target.closest("[data-close]")) m.classList.remove("on"); }));
+    document.querySelectorAll("[data-scroll]").forEach(b => b.addEventListener("click", () => document.getElementById(b.dataset.scroll).scrollIntoView({ behavior: "smooth" })));
+  }
+  function download(name, text, type = "text/csv;charset=utf-8") {
+    const blob = new Blob(["﻿" + text], { type }); const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  }
+  /* Werte wie in den Arbeitsheften */
+  const K = { g: 9.81, cW: 4190, rhoW: 1000, rhoL: 1.2, kWh: 3.6e6, PS: 735.5, preis: 0.30, co2: 0.38, haushalt: 3500 };
+  return { COL, FONT, MATH, EMOJI, fmt, fix, clamp, lerp, smooth, rng, noise, canvas, loop, pointer, qtext, emoji, niceStep, tickFmt, plot, line, area, dot, cross, arrow, arrowHead, linfit,
+    rr, metal, shadow, lcd, meter, stopwatch, thermometer, sky, sun, cloud, hills, tree, house, pvPanel, turbine, pylon, sag, water,
+    el, slider, seg, check, button, select, vals, tasks, table, initChrome, download, K };
+})();
+
+</script>
+<script>
+"use strict";
+const { COL, fmt, fix, clamp } = EL;
+/* Energieformen */
+const FORM = {
+  chem: { n: "chemische Energie", c: "#8d6e63" }, el: { n: "elektrische Energie", c: "#2e86c1" }, mech: { n: "Bewegungsenergie", c: "#7d3c98" },
+  str: { n: "Strahlungsenergie", c: "#f5b041" }, licht: { n: "Licht", c: "#f4d03f" }, therm: { n: "innere Energie (Wärme)", c: "#e67e22" },
+  pot: { n: "Lageenergie", c: "#16a085" }, wind: { n: "Bewegungsenergie (Wind)", c: "#5dade2" }, h2: { n: "chemische Energie (H₂)", c: "#48c9b0" } };
+/* Energiewandler: Name, Symbol, typischer Wirkungsgrad, Eingangs- und Ausgangsform */
+const W = {
+  kohle: { n: "Kohlekraftwerk", e: "🏭", eta: 0.38, i: "chem", o: "el" },
+  gud: { n: "Gaskraftwerk (GuD)", e: "🏭", eta: 0.60, i: "chem", o: "el" },
+  kkw: { n: "Kernkraftwerk", e: "⚛️", eta: 0.33, i: "chem", o: "el" },
+  wkw: { n: "Wasserkraftwerk", e: "💧", eta: 0.85, i: "pot", o: "el" },
+  wea: { n: "Windenergieanlage", e: "🌬️", eta: 0.42, i: "wind", o: "el" },
+  pv: { n: "Solarmodul", e: "☀️", eta: 0.21, i: "str", o: "el" },
+  bhkw: { n: "Biogas-BHKW (Strom)", e: "🌽", eta: 0.40, i: "chem", o: "el" },
+  netz: { n: "Stromnetz", e: "🔌", eta: 0.94, i: "el", o: "el" },
+  wr: { n: "Wechselrichter", e: "🔁", eta: 0.97, i: "el", o: "el" },
+  trafo: { n: "Transformator", e: "⚡", eta: 0.98, i: "el", o: "el" },
+  akku: { n: "Akku (laden/entladen)", e: "🔋", eta: 0.90, i: "el", o: "el" },
+  elyse: { n: "Elektrolyseur", e: "🧪", eta: 0.70, i: "el", o: "h2" },
+  bz: { n: "Brennstoffzelle", e: "🧪", eta: 0.50, i: "h2", o: "el" },
+  motor: { n: "Elektromotor", e: "⚙️", eta: 0.90, i: "el", o: "mech" },
+  benzin: { n: "Benzinmotor", e: "🚗", eta: 0.25, i: "chem", o: "mech" },
+  raff: { n: "Raffinerie, Transport", e: "⛽", eta: 0.85, i: "chem", o: "chem" },
+  getr: { n: "Getriebe", e: "⚙️", eta: 0.97, i: "mech", o: "mech" },
+  gen: { n: "Generator", e: "🌀", eta: 0.95, i: "mech", o: "el" },
+  pumpe: { n: "Pumpe", e: "💦", eta: 0.75, i: "mech", o: "pot" },
+  led: { n: "LED-Lampe", e: "💡", eta: 0.35, i: "el", o: "licht" },
+  gluehl: { n: "Glühlampe", e: "💡", eta: 0.05, i: "el", o: "licht" },
+  kocher: { n: "Wasserkocher", e: "♨️", eta: 0.85, i: "el", o: "therm" },
+  kessel: { n: "Gas-Heizkessel", e: "🔥", eta: 0.92, i: "chem", o: "therm" } };
+const PRESETS = {
+  led: { n: "Strom aus Kohle für eine LED-Lampe", s: [["kohle", .38], ["netz", .94], ["led", .35]] },
+  gluehl: { n: "Strom aus Kohle für eine Glühlampe", s: [["kohle", .38], ["netz", .94], ["gluehl", .05]] },
+  eauto: { n: "Elektroauto mit Kohlestrom", s: [["kohle", .38], ["netz", .94], ["akku", .90], ["motor", .90]] },
+  benzin: { n: "Benzinauto", s: [["raff", .85], ["benzin", .25]] },
+  solar: { n: "Elektroauto mit Solarstrom vom Dach", s: [["pv", .21], ["wr", .97], ["akku", .90], ["motor", .90]] },
+  h2: { n: "Wasserstoffauto mit Windstrom", s: [["wea", .42], ["elyse", .70], ["bz", .50], ["motor", .90]] },
+  kocher: { n: "Wasserkocher am Gaskraftwerk", s: [["gud", .60], ["netz", .94], ["kocher", .85]] },
+  pumpe: { n: "Pumpe am Stromnetz (Wasser hochpumpen)", s: [["netz", .94], ["motor", .90], ["pumpe", .75]] },
+  eigen: { n: "Eigene Kette …", s: null } };
+const S = { preset: "led", stages: [], Ezu: 100, unit: "kWh", parts: [] };
+const MAXN = 6;
+
+/* ---------- Bedienelemente ---------- */
+const presetSel = EL.select(document.getElementById("presetBox"), Object.entries(PRESETS).map(([v, p]) => ({ v, label: p.n })), S.preset, v => loadPreset(v));
+const unitSeg = EL.seg(document.getElementById("unitSeg"), [{ v: "kWh", label: "kWh" }, { v: "%", label: "Prozent" }], S.unit, v => { S.unit = v; update(); });
+const stEl = document.getElementById("stages");
+const sE = EL.slider(document.getElementById("ezu"), { label: '<span class="q">E</span><sub>zu</sub> zugeführt', min: 10, max: 1000, step: 10, value: S.Ezu, unit: "kWh", dec: 0, color: COL.E, oninput: v => { S.Ezu = v; update(); } });
+document.getElementById("add").onclick = () => { if (S.stages.length >= MAXN) return; const last = S.stages[S.stages.length - 1]; const k = last && W[last.k].o === "el" ? "motor" : "netz"; S.stages.push({ k, eta: W[k].eta }); presetSel.set("eigen"); S.preset = "eigen"; renderStages(); update(); };
+function loadPreset(v) {
+  S.preset = v;
+  if (PRESETS[v].s) S.stages = PRESETS[v].s.map(([k, eta]) => ({ k, eta }));
+  renderStages(); update();
+}
+function renderStages() {
+  stEl.innerHTML = "";
+  S.stages.forEach((st, i) => {
+    const row = EL.el("div", { class: "stg" });
+    const nr = EL.el("span", { class: "nr" }, i + 1);
+    const sel = EL.el("select", { "aria-label": "Energiewandler " + (i + 1) });
+    for (const k in W) sel.append(new Option(W[k].e + " " + W[k].n, k));
+    sel.value = st.k;
+    const inp = EL.el("input", { type: "range", min: 0.01, max: 0.99, step: 0.01, value: st.eta, "aria-label": "Wirkungsgrad" });
+    const out = EL.el("output", {}, "");
+    const del = EL.el("button", { class: "del", type: "button", title: "Wandler entfernen" }, "✕");
+    const show = () => { out.innerHTML = '<span class="q">η</span> = ' + fix(st.eta, 2); inp.style.setProperty("--pct", ((st.eta - 0.01) / 0.98 * 100) + "%"); inp.style.setProperty("--c", COL.eta); };
+    sel.onchange = () => { st.k = sel.value; st.eta = W[st.k].eta; inp.value = st.eta; show(); markEigen(); update(); };
+    inp.oninput = () => { st.eta = +inp.value; show(); markEigen(); update(); };
+    del.onclick = () => { if (S.stages.length <= 1) return; S.stages.splice(i, 1); markEigen(); renderStages(); update(); };
+    show(); row.append(nr, sel, inp, out, del); stEl.append(row);
+  });
+  document.getElementById("add").disabled = S.stages.length >= MAXN;
+}
+function markEigen() { if (S.preset !== "eigen") { const p = PRESETS[S.preset].s; const same = p && p.length === S.stages.length && p.every(([k, e], i) => S.stages[i].k === k && Math.abs(S.stages[i].eta - e) < 1e-9); if (!same) { S.preset = "eigen"; presetSel.set("eigen"); } } }
+
+/* ---------- Rechnung ---------- */
+function chain() {
+  const E = [S.Ezu]; for (const st of S.stages) E.push(E[E.length - 1] * st.eta);
+  const etaG = S.stages.reduce((a, s) => a * s.eta, 1);
+  return { E, etaG };
+}
+const vEl = EL.vals(document.getElementById("vals"), [
+  { id: "eta", k: 'Gesamtwirkungsgrad <span class="q">η</span><sub>ges</sub>', c: COL.eta },
+  { id: "nutz", k: 'Nutzenergie <span class="q">E</span><sub>nutz</sub>', c: COL.E },
+  { id: "verl", k: "nicht genutzt (meist Wärme)", c: COL.loss },
+  { id: "fakt", k: "Einsatz je 1 kWh Nutzenergie", c: COL.m }]);
+const eStr = (x, d) => S.unit === "%" ? fix(x / S.Ezu * 100, d ?? 1) + " %" : fmt(x, 3) + " kWh";
+function update() {
+  const { E, etaG } = chain();
+  vEl.set("eta", fix(etaG * 100, 1) + " %");
+  vEl.set("nutz", eStr(E[E.length - 1]));
+  vEl.set("verl", eStr(S.Ezu - E[E.length - 1]));
+  vEl.set("fakt", fmt(1 / etaG, 3) + " kWh");
+  const prod = S.stages.map(s => fix(s.eta, 2)).join(" · ");
+  document.getElementById("calc").innerHTML =
+    `<span class="r"><span class="q">η</span><sub>ges</sub> = ${S.stages.map((s, i) => `<span class="q">η</span><sub>${i + 1}</sub>`).join(" · ")} = ${prod} = <b>${fix(etaG, 3)}</b></span><br>` +
+    `<span class="r"><span class="q">E</span><sub>nutz</sub> = <span class="q">η</span><sub>ges</sub> · <span class="q">E</span><sub>zu</sub> = ${fix(etaG, 3)} · ${fmt(S.Ezu, 3)} kWh = <b>${fmt(E[E.length - 1], 3)} kWh</b></span>`;
+  // Legende der Energieformen
+  const forms = [W[S.stages[0].k].i, ...S.stages.map(s => W[s.k].o)].filter((v, i, a) => a.indexOf(v) === i);
+  document.getElementById("legend").innerHTML = forms.map(f => `<span><i style="background:${FORM[f].c}"></i>${FORM[f].n}</span>`).join("") + `<span><i style="background:linear-gradient(90deg,#f39c12,#c0392b)"></i>nicht genutzte Energie (Wärme)</span>`;
+  sk.redraw(); bars.redraw();
+}
+
+/* ---------- Sankey-Diagramm ---------- */
+let geo = null, T = 0;
+function layout(w, h) {
+  const n = S.stages.length, L = Math.min(150, w * 0.17), R = Math.min(150, w * 0.18);
+  const sp = (w - L - R) / n;              // Abstand der Knoten
+  const H0 = clamp(Math.min(h * 0.34, sp * 0.62), 26, 150); // Breite des Eingangspfeils
+  const top = clamp(h * 0.30, 112, 170), nodeW = clamp(sp * 0.16, 14, 26);
+  const { E } = chain();
+  const th = E.map(e => H0 * e / S.Ezu);
+  const nodes = S.stages.map((s, i) => ({ x: L + sp * (i + 0.5) - nodeW / 2, w: nodeW, tin: th[i], tout: th[i + 1] }));
+  return { L, R, sp, H0, top, nodeW, th, nodes, n, w, h, x0: 14, xEnd: w - 16, bottom: h - 18 };
+}
+/* Punkt auf dem Verlustpfeil i: s = Weglänge, f = Lage quer (0 außen … 1 innen) */
+function lossGeom(i) {
+  const g = geo, nd = g.nodes[i], thk = nd.tin - nd.tout, a = g.top + nd.tout, x0 = nd.x + nd.w;
+  const ri = clamp(g.sp * 0.08, 6, 22), yEnd = g.h - 66;
+  return { thk, a, b: a + thk, x0, ri, yEnd, len1: Math.PI / 2 * (ri + thk / 2), len2: Math.max(0, yEnd - (a + thk + ri)) };
+}
+function lossPoint(i, s, f) {
+  const L = lossGeom(i), r = L.ri + L.thk * (1 - f), cx = L.x0, cy = L.b + L.ri;
+  const a1 = Math.PI / 2 * (r) , arcLen = Math.PI / 2 * r;
+  if (s < arcLen) { const ang = -Math.PI / 2 + s / r; return [cx + Math.cos(ang) * r, cy + Math.sin(ang) * r]; }
+  return [cx + r, cy + (s - arcLen)];
+}
+function drawSankey(ctx, w, h) {
+  if (!S.stages.length) return;
+  geo = layout(w, h); const g = geo, { E, etaG } = chain();
+  const bg = ctx.createLinearGradient(0, 0, 0, h); bg.addColorStop(0, "#fbfcfe"); bg.addColorStop(1, "#eef3f8");
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+  // Verlustpfeile (unter dem Hauptpfeil)
+  g.nodes.forEach((nd, i) => {
+    const L = lossGeom(i); if (L.thk < 0.4) return;
+    const gr = ctx.createLinearGradient(0, L.a, 0, L.yEnd); gr.addColorStop(0, "#f39c12"); gr.addColorStop(1, "#c0392b");
+    ctx.fillStyle = gr; ctx.beginPath();
+    const cx = L.x0, cy = L.b + L.ri, ro = L.ri + L.thk;
+    ctx.moveTo(cx, L.a); ctx.arc(cx, cy, ro, -Math.PI / 2, 0); ctx.lineTo(cx + ro, L.yEnd);
+    ctx.lineTo(cx + L.ri, L.yEnd); ctx.lineTo(cx + L.ri, cy); ctx.arc(cx, cy, L.ri, 0, -Math.PI / 2, true); ctx.closePath(); ctx.fill();
+    // Pfeilspitze
+    const head = Math.max(8, L.thk * 0.45), mx = cx + L.ri + L.thk / 2;
+    ctx.beginPath(); ctx.moveTo(cx + L.ri - head * 0.5, L.yEnd); ctx.lineTo(cx + ro + head * 0.5, L.yEnd); ctx.lineTo(mx, L.yEnd + Math.max(12, head * 0.9)); ctx.closePath(); ctx.fillStyle = "#c0392b"; ctx.fill();
+    // Wärmewellen
+    ctx.save(); ctx.strokeStyle = "rgba(231,76,60,.5)"; ctx.lineWidth = 1.6;
+    for (let k = -1; k <= 1; k++) { ctx.beginPath(); for (let y = 0; y < 11; y++) { const xx = mx + k * 9 + Math.sin(y * 0.6 + T * 5 + k) * 2.2, yy = L.yEnd + Math.max(12, head * 0.9) + 6 + y; y ? ctx.lineTo(xx, yy) : ctx.moveTo(xx, yy); } ctx.stroke(); }
+    ctx.restore();
+    const stag = g.sp < 120 && i % 2 === 1 ? -15 : 0;
+    EL.qtext(ctx, eStr(E[i] - E[i + 1], 0), mx, h - 4 + stag, { align: "center", size: g.sp < 120 ? 11 : 12.5, weight: 700, color: "#a93226" });
+  });
+  // Hauptpfeil Segmente
+  const formIn = W[S.stages[0].k].i;
+  const seg = (xa, xb, thk, form) => { const c = FORM[form].c; const gr = ctx.createLinearGradient(0, g.top, 0, g.top + thk); gr.addColorStop(0, shade(c, 25)); gr.addColorStop(1, shade(c, -15)); ctx.fillStyle = gr; ctx.fillRect(xa, g.top, xb - xa, thk); };
+  seg(g.x0, g.nodes[0].x, g.th[0], formIn);
+  g.nodes.forEach((nd, i) => { const xb = i < g.n - 1 ? g.nodes[i + 1].x : g.xEnd - Math.max(14, g.th[g.n] * 0.6); seg(nd.x + nd.w, xb, nd.tout, W[S.stages[i].k].o); });
+  // Ausgangspfeilspitze
+  const lastT = g.th[g.n], xa = g.xEnd - Math.max(14, lastT * 0.6), outC = FORM[W[S.stages[g.n - 1].k].o].c;
+  ctx.fillStyle = shade(outC, -5); ctx.beginPath(); ctx.moveTo(xa, g.top - Math.max(5, lastT * 0.25)); ctx.lineTo(g.xEnd, g.top + lastT / 2); ctx.lineTo(xa, g.top + lastT + Math.max(5, lastT * 0.25)); ctx.closePath(); ctx.fill();
+  // Energiepakete
+  ctx.save(); ctx.fillStyle = "rgba(255,255,255,.75)";
+  for (const p of S.parts) { const q = partPos(p); if (q) { ctx.beginPath(); ctx.arc(q[0], q[1], 2.2, 0, 7); ctx.fill(); } }
+  ctx.restore();
+  // Knoten (Wandler)
+  g.nodes.forEach((nd, i) => {
+    const st = S.stages[i], wd = W[st.k];
+    ctx.save(); EL.shadow(ctx, 5, 2, 0.3); ctx.fillStyle = "#2c3e50"; EL.rr(ctx, nd.x, g.top - 4, nd.w, nd.tin + 8, 4); ctx.fill(); ctx.restore();
+    ctx.fillStyle = "rgba(255,255,255,.18)"; ctx.fillRect(nd.x + 3, g.top - 2, 3, nd.tin + 4);
+    // Beschriftung oberhalb
+    const cx = nd.x + nd.w / 2, r = clamp(g.sp * 0.17, 15, 24), cy = g.top - r - 30;
+    ctx.save(); EL.shadow(ctx, 5, 2, 0.2); ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.fill(); ctx.restore();
+    ctx.strokeStyle = COL.accent; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.stroke();
+    EL.emoji(ctx, wd.e, cx, cy, r * 1.15);
+    const lab = wd.n.length > 16 && g.sp < 150 ? wd.n.split(/[ (]/)[0] : wd.n;
+    EL.qtext(ctx, lab, cx, cy - r - 8 - (g.sp < 130 && i % 2 === 1 ? 14 : 0), { align: "center", size: g.sp < 110 ? 10.5 : 12.5, weight: 650 });
+    EL.qtext(ctx, "*η* = " + fix(st.eta, 2), cx, g.top - 10, { align: "center", size: 12.5, weight: 700, color: COL.eta, bg: "rgba(255,255,255,.85)" });
+  });
+  // Ein- und Ausgang
+  EL.qtext(ctx, "*E*_{zu}", g.x0 + 4, g.top + g.th[0] + 20, { size: 15, weight: 700, color: shade(FORM[formIn].c, -30) });
+  EL.qtext(ctx, eStr(S.Ezu, 0), g.x0 + 4, g.top + g.th[0] + 38, { size: 13, weight: 650 });
+  const ex = g.xEnd - 4, ey = g.top + lastT + 26;
+  EL.qtext(ctx, "*E*_{nutz}", ex, ey, { align: "right", size: 15, weight: 700, color: shade(outC, -30) });
+  EL.qtext(ctx, eStr(E[g.n], 1), ex, ey + 18, { align: "right", size: 13, weight: 650 });
+  EL.qtext(ctx, FORM[W[S.stages[g.n - 1].k].o].n, ex, ey + 35, { align: "right", size: 12, color: COL.muted });
+}
+function shade(hex, p) { const n = parseInt(hex.slice(1), 16); let r = n >> 16, g = n >> 8 & 255, b = n & 255; const f = p / 100; const t = f < 0 ? 0 : 255, a = Math.abs(f); r = Math.round((t - r) * a + r); g = Math.round((t - g) * a + g); b = Math.round((t - b) * a + b); return `rgb(${r},${g},${b})`; }
+
+/* Energiepakete: laufen im Hauptpfeil; an jedem Wandler zweigt der Anteil (1−η) in den Verlustpfeil ab */
+function partPos(p) {
+  const g = geo; if (!g) return null;
+  if (p.k === "m") {
+    const i = p.seg; const xa = i === 0 ? g.x0 : g.nodes[i - 1].x + g.nodes[i - 1].w, thk = g.th[i];
+    return [xa + p.s, g.top + 2 + p.f * Math.max(0, thk - 4)];
+  }
+  const L = lossGeom(p.seg); if (p.s > L.len1 * 1.6 + L.len2) return null;
+  return lossPoint(p.seg, p.s, p.f);
+}
+function stepParts(dt) {
+  const g = geo; if (!g) return;
+  if (S.parts.length < 260 && Math.random() < dt * 90) S.parts.push({ k: "m", seg: 0, s: 0, f: Math.random() });
+  const v = 150 * dt;
+  for (const p of S.parts) {
+    p.s += v;
+    if (p.k === "m") {
+      const i = p.seg, xa = i === 0 ? g.x0 : g.nodes[i - 1].x + g.nodes[i - 1].w;
+      const xb = i < g.n ? g.nodes[i].x : g.xEnd;
+      if (xa + p.s >= xb) {
+        if (i >= g.n) { p.dead = true; continue; }
+        const eta = S.stages[i].eta;
+        if (p.f > eta) { // in den Verlustpfeil (unterer Teil des Bandes)
+          p.k = "l"; p.f = (p.f - eta) / (1 - eta); p.s = 0;
+        } else { p.seg = i + 1; p.s = 0; p.f = p.f / eta; }
+      }
+    } else {
+      const L = lossGeom(p.seg); if (p.s > Math.PI / 2 * (L.ri + L.thk) + L.len2 + 4) p.dead = true;
+    }
+  }
+  S.parts = S.parts.filter(p => !p.dead);
+}
+
+/* ---------- Balkendiagramm ---------- */
+function drawBars(ctx, w, h) {
+  if (!S.stages.length) return;
+  const { E } = chain(), n = S.stages.length;
+  const isP = S.unit === "%", f = isP ? 100 / S.Ezu : 1, ymax = EL.niceStep(S.Ezu * f * 1.15, 4) * Math.ceil(S.Ezu * f * 1.15 / EL.niceStep(S.Ezu * f * 1.15, 4));
+  const ticks = [[0, "zu"]]; for (let i = 1; i <= n; i++) ticks.push([i, "nach " + i]);
+  const P = EL.plot(ctx, w, h, { xmin: -0.6, xmax: n + 0.6, ymin: 0, ymax, xlabel: "", ylabel: isP ? "*E* in %" : "*E* in kWh", xticks: ticks, noMinor: true, pad: { b: 40 } });
+  const bw = Math.min(46, (P.R - P.L) / (n + 1) * 0.55);
+  for (let i = 0; i <= n; i++) {
+    const x = P.X(i), y = P.Y(E[i] * f), c = i === 0 ? FORM[W[S.stages[0].k].i].c : FORM[W[S.stages[i - 1].k].o].c;
+    const gr = ctx.createLinearGradient(x - bw / 2, 0, x + bw / 2, 0); gr.addColorStop(0, shade(c, -10)); gr.addColorStop(0.4, shade(c, 30)); gr.addColorStop(1, shade(c, -20));
+    ctx.fillStyle = gr; EL.rr(ctx, x - bw / 2, y, bw, P.Y(0) - y, 3); ctx.fill();
+    if (i > 0) { // Verlust als gestrichelter Kasten
+      const y0 = P.Y(E[i - 1] * f); ctx.save(); ctx.setLineDash([4, 3]); ctx.strokeStyle = COL.loss; ctx.lineWidth = 1.5; ctx.fillStyle = "rgba(231,76,60,.12)";
+      ctx.fillRect(x - bw / 2, y0, bw, y - y0); ctx.strokeRect(x - bw / 2, y0, bw, y - y0); ctx.restore();
+      ctx.strokeStyle = "#95a5a6"; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(P.X(i - 1) + bw / 2, y0); ctx.lineTo(x - bw / 2, y0); ctx.stroke(); ctx.setLineDash([]);
+    }
+    EL.qtext(ctx, isP ? fix(E[i] * f, 1) : fmt(E[i], 3), x, y - 6, { align: "center", size: 12, weight: 700 });
+  }
+}
+
+/* ---------- Effizienzvergleich ---------- */
+const EF = { Pab: 11, h: 4000, e1: 0.88, e2: 0.95, mehr: 1500, preis: 0.20, co2: 0.38 };
+const effCtl = document.getElementById("effCtl");
+const eS = [
+  EL.slider(effCtl, { label: '<span class="q">P</span><sub>ab</sub> (Nutzleistung)', min: 0.5, max: 50, step: 0.5, value: EF.Pab, unit: "kW", dec: 1, color: COL.P, oninput: v => { EF.Pab = v; eff(); } }),
+  EL.slider(effCtl, { label: "Betriebsstunden pro Jahr", min: 100, max: 8760, step: 100, value: EF.h, unit: "h", fmt: v => fmt(v, 4), color: COL.t, oninput: v => { EF.h = v; eff(); } }),
+  EL.slider(effCtl, { label: '<span class="q">η</span> alt', min: 0.5, max: 0.99, step: 0.01, value: EF.e1, dec: 2, color: COL.loss, oninput: v => { EF.e1 = v; eff(); } }),
+  EL.slider(effCtl, { label: '<span class="q">η</span> neu', min: 0.5, max: 0.99, step: 0.01, value: EF.e2, dec: 2, color: COL.eta, oninput: v => { EF.e2 = v; eff(); } }),
+  EL.slider(effCtl, { label: "Mehrpreis neu", min: 0, max: 10000, step: 100, value: EF.mehr, unit: "€", fmt: v => fmt(v, 4), color: COL.m, oninput: v => { EF.mehr = v; eff(); } }),
+  EL.slider(effCtl, { label: "Strompreis", min: 0.10, max: 0.50, step: 0.01, value: EF.preis, unit: "€/kWh", dec: 2, color: COL.E, oninput: v => { EF.preis = v; eff(); } }),
+  EL.slider(effCtl, { label: "CO₂ je kWh Strom", min: 0, max: 1.0, step: 0.01, value: EF.co2, unit: "kg", dec: 2, color: COL.m, oninput: v => { EF.co2 = v; eff(); } })];
+const effV = EL.vals(document.getElementById("effVals"), [
+  { id: "spar", k: "Einsparung pro Jahr", c: COL.E }, { id: "eur", k: "Kosten gespart pro Jahr", c: COL.eta },
+  { id: "co2", k: "CO₂ gespart pro Jahr", c: COL.m }, { id: "amort", k: "Amortisationszeit", c: COL.accent }]);
+function eff() {
+  const Enutz = EF.Pab * EF.h, E1 = Enutz / EF.e1, E2 = Enutz / EF.e2, d = E1 - E2;
+  effV.set("spar", fmt(d, 3) + " kWh"); effV.set("eur", fmt(d * EF.preis, 3) + " €"); effV.set("co2", fmt(d * EF.co2, 3) + " kg");
+  effV.set("amort", d > 0 ? fmt(EF.mehr / (d * EF.preis), 2) + " Jahre" : "–");
+  document.getElementById("effCalc").innerHTML =
+    `<span class="r"><span class="q">E</span><sub>nutz</sub> = ${fmt(EF.Pab, 3)} kW · ${fmt(EF.h, 4)} h = ${fmt(Enutz, 3)} kWh</span><br>` +
+    `<span class="r"><span class="q">E</span><sub>zu,alt</sub> = ${fmt(Enutz, 3)} kWh : ${fix(EF.e1, 2)} = ${fmt(E1, 3)} kWh; &nbsp; <span class="q">E</span><sub>zu,neu</sub> = ${fmt(Enutz, 3)} kWh : ${fix(EF.e2, 2)} = ${fmt(E2, 3)} kWh</span><br>` +
+    (d > 0 ? `<span class="r">Amortisationszeit = ${fmt(EF.mehr, 4)} € : ${fmt(d * EF.preis, 3)} €/a = <b>${fmt(EF.mehr / (d * EF.preis), 2)} a</b></span>` : `<span class="r">Der neue Motor spart keine Energie.</span>`);
+}
+
+/* ---------- Aufträge ---------- */
+EL.tasks(document.getElementById("taskList"), [
+  { q: "Wähle „Strom aus Kohle für eine LED-Lampe“. Wie groß ist der Gesamtwirkungsgrad? Wie viel Energie aus Kohle ist für 1 kWh Licht nötig?",
+    a: "<span class='q'>η</span><sub>ges</sub> = 0,38 · 0,94 · 0,35 = 0,125 ≈ 13 %. Für 1 kWh Licht werden 1 kWh : 0,125 = 8,0 kWh chemische Energie der Kohle benötigt (Anzeige „Einsatz je 1 kWh Nutzenergie“)." },
+  { q: "Ersetze die LED-Lampe durch eine Glühlampe (Beispielkette „Glühlampe“). Um welchen Faktor steigt der Energieeinsatz für dasselbe Licht?",
+    a: "<span class='q'>η</span><sub>ges</sub> = 0,38 · 0,94 · 0,05 = 0,018. Für 1 kWh Licht braucht man jetzt 56 kWh statt 8 kWh – das 7-Fache (0,35 : 0,05 = 7). Der schlechteste Wandler bestimmt den Gesamtwirkungsgrad am stärksten." },
+  { q: "Vergleiche „Elektroauto mit Kohlestrom“ mit dem „Benzinauto“. Welches Fahrzeug nutzt die eingesetzte Primärenergie besser? Wie ändert sich das Ergebnis mit Solarstrom vom Dach?",
+    a: "Elektroauto mit Kohlestrom: 0,38 · 0,94 · 0,90 · 0,90 ≈ 0,29; Benzinauto: 0,85 · 0,25 ≈ 0,21. Das Elektroauto ist auch mit Kohlestrom etwas effizienter. Mit Solarstrom ist <span class='q'>η</span><sub>ges</sub> ≈ 0,16 kleiner, die Sonnenenergie kostet aber keinen Brennstoff und verursacht beim Betrieb kein CO₂ – ein kleiner Wirkungsgrad bedeutet hier nur eine größere Modulfläche." },
+  { q: "Wähle „Wasserstoffauto mit Windstrom“. Welcher Wandler verursacht die größten Verluste? Ersetze Elektrolyseur und Brennstoffzelle durch einen Akku und vergleiche.",
+    a: "Mit Wasserstoff: 0,42 · 0,70 · 0,50 · 0,90 ≈ 0,13; die größten Verluste entstehen in der Windenergieanlage (58 % des Windes werden nicht genutzt), danach in der Brennstoffzelle. Mit Akku: 0,42 · 0,90 · 0,90 ≈ 0,34 – fast dreimal so viel Bewegungsenergie aus demselben Wind." },
+  { q: "Prüfe im Sankey-Diagramm an einem Wandler: Wie hängen die Breiten von zu- und abgehenden Pfeilen zusammen? Welches physikalische Gesetz steckt dahinter?",
+    a: "Die Breite des zugehenden Pfeils ist gleich der Summe der Breiten von Nutzpfeil und Verlustpfeil. Das ist der Energieerhaltungssatz: Energie geht nicht verloren, sie wird nur umgewandelt – der nicht genutzte Teil wird meist als Wärme an die Umgebung abgegeben (Energieentwertung)." },
+  { q: "Effizienzvergleich mit den Startwerten (Beispiel aus dem Heft): Berechne die jährliche Einsparung, die Kostenersparnis und die Amortisationszeit. Ab welchem Strompreis lohnt sich der neue Motor schon nach einem Jahr?",
+    a: "<span class='q'>E</span><sub>nutz</sub> = 11 kW · 4 000 h = 44 000 kWh; <span class='q'>E</span><sub>zu,alt</sub> = 50 000 kWh, <span class='q'>E</span><sub>zu,neu</sub> = 46 316 kWh; Einsparung 3 684 kWh ≈ 3,7 MWh, also 737 € und 1,4 t CO₂ pro Jahr; Amortisation 1 500 € : 737 €/a ≈ 2,0 Jahre. Nach einem Jahr: Strompreis ≥ 1 500 € : 3 684 kWh ≈ 0,41 €/kWh." }]);
+
+/* ---------- Start ---------- */
+const sk = EL.canvas("#sankey", drawSankey);
+const bars = EL.canvas("#bars", drawBars);
+EL.initChrome();
+loadPreset(S.preset); eff();
+EL.loop(dt => { T += dt; stepParts(dt); sk.redraw(); });
+</script>
+</body>
+</html>

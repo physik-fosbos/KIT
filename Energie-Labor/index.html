@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Energie-Labor · Simulationen zur Energietechnik und zu regenerativen Energien</title>
+<style>
+/* Energie-Labor – gemeinsames Layout für alle Simulationen (Design wie Thermo-Labor) */
+:root{
+  --bg:#eef2f6; --card:#ffffff; --ink:#1d2733; --muted:#5d6b7a; --line:#d6dde5;
+  --accent:#1f5f8b; --accent2:#e8f1f8;
+  --E:#d68910; --P:#7d3c98; --eta:#1e8449; --loss:#c0392b; --U:#1f6fc5; --I:#d35400; --m:#566573; --T:#c0392b; --t:#2e4053;
+  --sun:#f1c40f; --wind:#5dade2; --water:#2e86c1; --bio:#27ae60;
+  --hot:#e74c3c; --cold:#2e86c1;
+  --r:14px; --gap:14px;
+  --font: "Aptos","Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:16px;line-height:1.45;-webkit-text-size-adjust:100%}
+a{color:var(--accent)}
+button,input,select{font-family:inherit;font-size:inherit}
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 18px;background:linear-gradient(90deg,#16344f,#1f5f8b);color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.top .brand{font-weight:700;letter-spacing:.3px;opacity:.85;font-size:14px;text-decoration:none;color:#fff;white-space:nowrap}
+.top h1{margin:0;font-size:20px;font-weight:600;flex:1 1 auto;min-width:200px}
+.top .chip{font-size:12.5px;background:rgba(255,255,255,.16);padding:3px 10px;border-radius:999px;white-space:nowrap}
+.top .tbtn{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:10px;padding:7px 12px;cursor:pointer;min-height:40px}
+.top .tbtn:hover{background:rgba(255,255,255,.25)}
+.app{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:var(--gap);padding:var(--gap);max-width:1500px;margin:0 auto}
+.col{display:flex;flex-direction:column;gap:var(--gap);min-width:0}
+.card{background:var(--card);border-radius:var(--r);box-shadow:0 1px 3px rgba(20,40,60,.08),0 4px 14px rgba(20,40,60,.05);padding:14px;min-width:0}
+.card h2{font-size:15px;margin:0 0 8px;color:var(--accent);font-weight:650;display:flex;align-items:center;gap:8px}
+.cv{width:100%;display:block;touch-action:none;border-radius:10px}
+.stage .cv{height:min(62vh,560px);min-height:340px}
+.plot .cv{height:min(42vh,380px);min-height:260px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.grow{flex:1 1 auto}
+.row>select{min-width:0}
+.stagehead>div:first-child{min-width:0;max-width:100%}
+.stagehead .row{flex-wrap:nowrap;min-width:0;max-width:100%}
+.stagehead select{min-width:0;max-width:100%;text-overflow:ellipsis}
+.stagehead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.msg{min-height:22px;font-size:13.5px;color:#b9770e;font-weight:600}
+/* Schieberegler */
+.ctl{display:grid;grid-template-columns:minmax(110px,auto) 1fr minmax(84px,auto);align-items:center;gap:6px 12px;margin:6px 0}
+.ctl label{font-size:14.5px;color:var(--ink)}
+.ctl output{font-variant-numeric:tabular-nums;text-align:right;font-weight:600;font-size:15px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:34px;background:transparent;cursor:pointer;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:6px;background:linear-gradient(90deg,var(--c,var(--accent)) var(--pct,50%),#dfe6ee var(--pct,50%))}
+input[type=range]::-moz-range-track{height:8px;border-radius:6px;background:#dfe6ee}
+input[type=range]::-moz-range-progress{height:8px;border-radius:6px;background:var(--c,var(--accent))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;border-radius:50%;background:#fff;border:3px solid var(--c,var(--accent));margin-top:-10px;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:#fff;border:3px solid var(--c,var(--accent));box-shadow:0 1px 4px rgba(0,0,0,.25)}
+input[type=range]:disabled{opacity:.4;cursor:not-allowed}
+/* Knöpfe */
+.btn{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:10px;padding:8px 14px;min-height:42px;cursor:pointer;font-weight:550;display:inline-flex;align-items:center;gap:6px;transition:background .15s}
+.btn:hover{background:#f3f6f9}
+.btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn.primary:hover{background:#174b6e}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff;flex-wrap:wrap}
+.seg button{border:0;background:transparent;padding:8px 13px;min-height:42px;cursor:pointer;font-weight:550;color:var(--muted);border-right:1px solid var(--line)}
+.seg button:last-child{border-right:0}
+.seg button.on{background:var(--accent);color:#fff}
+.chk{display:inline-flex;align-items:center;gap:8px;font-size:14.5px;cursor:pointer;min-height:36px}
+.chk input{width:20px;height:20px;accent-color:var(--accent)}
+select{border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-height:42px;background:#fff;max-width:100%}
+/* Werte-Anzeige */
+.vals{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px}
+.val{background:#f6f8fb;border-radius:10px;padding:7px 10px;border-left:4px solid var(--c,var(--accent))}
+.val .k{font-size:12.5px;color:var(--muted)}
+.val .v{font-size:18px;font-weight:650;font-variant-numeric:tabular-nums}
+.q{font-style:italic;font-family:"Cambria Math","Times New Roman",serif;font-size:1.08em}
+sub,sup{font-size:.72em;line-height:0}
+.calc{background:#f6f8fb;border-radius:10px;padding:8px 12px;font-size:14.5px;line-height:1.7;margin-top:8px;overflow-x:auto}
+.calc .r{white-space:nowrap}
+/* Tabelle */
+.tbl{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.tbl th{background:var(--accent2);color:var(--accent);font-weight:650;padding:6px 8px;text-align:right;position:sticky;top:0}
+.tbl td{padding:5px 8px;border-bottom:1px solid #edf1f5;text-align:right}
+.tbl th:first-child,.tbl td:first-child{text-align:left}
+.tblwrap{max-height:230px;overflow:auto;border:1px solid var(--line);border-radius:10px}
+/* Aufträge */
+.tasks{max-width:1500px;margin:0 auto var(--gap);padding:0 var(--gap)}
+.tasks .card{padding:16px 18px}
+.tasks h2{font-size:17px}
+details.task{border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:8px 0;background:#fbfcfe}
+details.task>summary{cursor:pointer;font-weight:600;list-style:none;display:flex;gap:10px;align-items:flex-start}
+details.task>summary::-webkit-details-marker{display:none}
+details.task>summary .n{flex:0 0 auto;background:var(--accent);color:#fff;border-radius:50%;width:26px;height:26px;display:grid;place-items:center;font-size:13px}
+details.task .sol{margin-top:10px;padding:10px 12px;border-radius:10px;background:#eaf4ec;border-left:4px solid var(--eta)}
+details.task .sol summary{cursor:pointer;color:var(--eta);font-weight:600}
+.hint{font-size:13.5px;color:var(--muted)}
+.note{font-size:13px;color:var(--muted);margin-top:6px}
+footer{text-align:center;color:var(--muted);font-size:12.5px;padding:8px 16px 22px}
+/* Hilfe-Dialog */
+.modal{position:fixed;inset:0;background:rgba(15,30,45,.55);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+.modal.on{display:flex}
+.modal .box{background:#fff;border-radius:16px;max-width:640px;width:100%;max-height:85vh;overflow:auto;padding:20px 22px;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+.modal h3{margin:0 0 10px;color:var(--accent)}
+.modal ul{padding-left:20px}
+.modal li{margin:4px 0}
+/* Startseite */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:16px;max-width:1300px;margin:16px auto;padding:0 16px}
+.simcard{display:flex;flex-direction:column;text-decoration:none;color:inherit;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 2px 10px rgba(20,40,60,.1);transition:transform .15s,box-shadow .15s}
+.simcard:hover{transform:translateY(-3px);box-shadow:0 8px 22px rgba(20,40,60,.16)}
+.simcard .thumb{height:150px;background:linear-gradient(135deg,#16344f,#1f5f8b);display:grid;place-items:center}
+.simcard .body{padding:14px 16px 16px}
+.simcard h3{margin:0 0 4px;font-size:18px}
+.simcard .lb{font-size:12.5px;color:var(--accent);font-weight:650;margin-bottom:6px}
+.simcard p{margin:0;font-size:14.5px;color:var(--muted)}
+/* Responsiv: Tablet hochkant & Smartphone */
+@media (max-width:980px){
+  .app{grid-template-columns:1fr}
+  .stage .cv{height:min(52vh,520px);min-height:300px}
+  .plot .cv{height:min(40vh,360px)}
+}
+@media (max-width:560px){
+  .top h1{font-size:17px}
+  .top .chip{display:none}
+  .ctl{grid-template-columns:1fr auto;}
+  .ctl input[type=range]{grid-column:1 / -1;order:3}
+  .card{padding:11px}
+  .stage .cv{min-height:270px}
+}
+@media print{.top .tbtn,.modal{display:none}}
+
+</style>
+<style>
+  .hero{max-width:1300px;margin:18px auto 0;padding:0 16px}
+  .hero .card{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+  .hero h2{font-size:22px;color:var(--ink);margin:0 0 4px}
+  .hero p{margin:4px 0;color:var(--muted)}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13.5px;margin-top:8px}
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+  .legend i{width:14px;height:14px;border-radius:4px;display:inline-block}
+  .thumb svg{width:100%;height:100%}
+  .sec{max-width:1300px;margin:22px auto 0;padding:0 16px;font-size:15px;font-weight:700;color:var(--accent)}
+</style>
+</head>
+<body>
+<header class="top">
+  <span class="brand">⚡ Energie-Labor</span>
+  <h1>Interaktive Simulationen zu Energietechnik und regenerativen Energien</h1>
+  <span class="chip">KIT 12 · LB 4.1 / 4.2 · FOS/BOS Bayern</span>
+  <a class="tbtn" href="../" style="text-decoration:none">← Alle Selbstlernkurse</a>
+</header>
+<div class="hero"><div class="card">
+  <div style="flex:1 1 420px">
+    <h2>Probieren, beobachten, verstehen</h2>
+    <p>Die Simulationen ergänzen die Arbeitshefte „Energietechnik“ und „Regenerative Energie“. Stelle selbst Werte ein und beobachte sofort, was passiert – von der Energiekette über das Experiment bis zur Stromversorgung der ganzen Oberpfalz. Zu jeder Simulation gibt es Forschungsaufträge mit Lösungen.</p>
+    <div class="legend">
+      <span><i style="background:var(--E)"></i>Energie <span class="q">E</span></span><span><i style="background:var(--P)"></i>Leistung <span class="q">P</span></span>
+      <span><i style="background:var(--eta)"></i>Wirkungsgrad <span class="q">η</span></span><span><i style="background:var(--loss)"></i>Verluste</span>
+    </div>
+  </div>
+  <div class="hint" style="flex:1 1 260px">Funktioniert im Browser auf PC, Tablet und Smartphone – ohne Installation und ohne Internetverbindung. Formeln und Werte wie in den Arbeitsheften.</div>
+</div></div>
+
+<div class="sec">Energietechnik (LB 4.1)</div>
+<div class="cards">
+  <a class="simcard" href="energieketten.html"><div class="thumb"><svg viewBox="0 0 300 150"><rect x="20" y="40" width="60" height="44" fill="#a1887f"/><rect x="80" y="36" width="10" height="52" rx="2" fill="#1d2733"/><rect x="90" y="40" width="80" height="17" fill="#5dade2"/><rect x="170" y="36" width="10" height="26" rx="2" fill="#1d2733"/><rect x="180" y="40" width="80" height="12" fill="#f4d03f"/><polygon points="260,34 280,46 260,58" fill="#f4d03f"/><path d="M90 57 h20 a14 14 0 0 1 14 14 V120" stroke="#e67e22" stroke-width="27" fill="none"/><polygon points="96,118 152,118 124,138" fill="#c0392b"/><path d="M180 52 h8 a8 8 0 0 1 8 8 V122" stroke="#e67e22" stroke-width="5" fill="none"/></svg></div>
+    <div class="body"><div class="lb">Heft 4.1 · 4.3 · 4.4 · Energieketten, Wirkungsgrad</div><h3>Energieketten-Baukasten</h3><p>Energiewandler zu Ketten verbinden, Wirkungsgrade einstellen und das Sankey-Diagramm wachsen sehen. Gesamtwirkungsgrad, Kosten, CO₂ und Amortisation eines effizienten Motors.</p></div></a>
+  <a class="simcard" href="leistung.html"><div class="thumb"><svg viewBox="0 0 300 150"><path d="M40 130 h30 v-12 h20 v-12 h20 v-12 h20 v-12 h20 v-12 h20 v-12 h20 v-12 h40" stroke="#bdc3c7" stroke-width="6" fill="none"/><circle cx="150" cy="58" r="8" fill="#f6d7b8"/><path d="M150 66 l-4 22 m4 -22 l10 12 m-14 10 l-10 14 m10 -14 l12 10" stroke="#e74c3c" stroke-width="5" stroke-linecap="round"/><circle cx="245" cy="45" r="22" fill="#fff" stroke="#bdc3c7" stroke-width="5"/><path d="M245 45 l12 -8" stroke="#c0392b" stroke-width="3"/><path d="M30 130 V40" stroke="#5dade2" stroke-width="3"/><polygon points="24,48 30,36 36,48" fill="#5dade2"/></svg></div>
+    <div class="body"><div class="lb">Heft 4.2 · Arbeit, Energie, Leistung</div><h3>Wie viel Watt bist du?</h3><p>Treppenlauf mit Stoppuhr: Hubarbeit und Leistung berechnen, mit Geräten vergleichen und im <span class="q">P</span>-<span class="q">t</span>-Diagramm Energie als Fläche erkennen.</p></div></a>
+  <a class="simcard" href="wasserkocher.html"><div class="thumb"><svg viewBox="0 0 300 150"><rect x="20" y="132" width="260" height="18" fill="#8d6e63"/><path d="M110 128 L118 52 Q150 44 182 52 L190 128 Z" fill="#dfe6e9"/><rect x="140" y="64" width="18" height="52" rx="8" fill="#e8f1f8"/><rect x="140" y="86" width="18" height="30" rx="6" fill="#e74c3c" opacity=".7"/><path d="M188 62 q30 4 30 30 q0 26 -30 28" stroke="#2c3e50" stroke-width="10" fill="none"/><rect x="104" y="126" width="92" height="8" rx="3" fill="#37474f"/><rect x="34" y="60" width="44" height="58" rx="8" fill="#fff"/><rect x="40" y="68" width="32" height="14" fill="#c8d5b9"/><circle cx="96" cy="32" r="10" fill="#fff" opacity=".6"/><circle cx="108" cy="20" r="13" fill="#fff" opacity=".45"/><rect x="222" y="40" width="50" height="30" rx="6" fill="#37474f"/><rect x="228" y="46" width="38" height="16" fill="#b9d7c9"/></svg></div>
+    <div class="body"><div class="lb">Heft 4.3 · E 4.3-1 · Wirkungsgrad</div><h3>Wasserkocher-Labor</h3><p>Das Experiment aus dem Heft: Energiemessgerät, Thermometer und Stoppuhr. Temperaturverlauf, Wirkungsgrad – und der Vergleich mit Topf, Kochplatte und Induktion.</p></div></a>
+  <a class="simcard" href="hochspannung.html"><div class="thumb"><svg viewBox="0 0 300 150"><rect x="0" y="118" width="300" height="32" fill="#6c9b4b"/><g stroke="#bdc3c7" stroke-width="3" fill="none"><path d="M70 120 L80 40 L90 120 M62 60 h36 M66 78 h28"/><path d="M190 120 L200 40 L210 120 M182 60 h36 M186 78 h28"/></g><path d="M20 62 Q80 76 140 62 Q200 76 280 62" stroke="#f39c12" stroke-width="4" fill="none"/><path d="M20 80 Q80 94 140 80 Q200 94 280 80" stroke="#e74c3c" stroke-width="4" fill="none" opacity=".8"/><text x="150" y="30" font-size="20" fill="#fff" text-anchor="middle" font-family="sans-serif" font-weight="700">380 kV</text></svg></div>
+    <div class="body"><div class="lb">Heft 4.5.3 · M 4.5-3 · Energietransport</div><h3>Hochspannungs-Labor</h3><p>Strom vom Kraftwerk in die Stadt: Spannung, Leitungslänge und Querschnitt wählen. Warum <span class="q">P</span><sub>V</sub> = <span class="q">I</span>²·<span class="q">R</span> Hochspannung nötig macht.</p></div></a>
+</div>
+
+<div class="sec">Regenerative Energie (LB 4.2)</div>
+<div class="cards">
+  <a class="simcard" href="solar.html"><div class="thumb"><svg viewBox="0 0 300 150"><circle cx="240" cy="36" r="18" fill="#f5c518"/><g stroke="#ffd966" stroke-width="3"><path d="M240 8 v8 M240 56 v8 M212 36 h8 M260 36 h8"/></g><path d="M30 120 Q150 10 270 120" stroke="#ffe39a" stroke-width="2" stroke-dasharray="4 5" fill="none"/><rect x="0" y="120" width="300" height="30" fill="#6c9b4b"/><rect x="100" y="88" width="100" height="34" fill="#efe3cc"/><polygon points="92,90 116,58 184,58 208,90" fill="#2e5aa8" stroke="#cfd8e3" stroke-width="2"/><path d="M128 58 L120 90 M150 58 V90 M172 58 L180 90" stroke="#cfd8e3"/></svg></div>
+    <div class="body"><div class="lb">Heft 4.6 · E 4.6-1 · Sonnenenergie</div><h3>Solar-Labor</h3><p>Experiment mit drehbarer Solarzelle (cos-Gesetz) und eine PV-Anlage in Weiden: Sonnenstand, Dachneigung, Ausrichtung, Tages- und Jahresertrag.</p></div></a>
+  <a class="simcard" href="wind.html"><div class="thumb"><svg viewBox="0 0 300 150"><rect x="0" y="122" width="300" height="28" fill="#6c9b4b"/><polygon points="146,124 150,54 154,124" fill="#ecf0f1"/><g fill="#fff"><path d="M150 54 L150 8 L156 12 Z"/><path d="M150 54 L190 76 L184 82 Z"/><path d="M150 54 L110 76 L112 68 Z"/></g><circle cx="150" cy="54" r="5" fill="#bdc3c7"/><g stroke="#aed6f1" stroke-width="3" stroke-dasharray="14 10"><path d="M10 40 H90"/><path d="M10 60 H90"/><path d="M10 80 H90"/></g><polygon points="236,124 239,84 242,124" fill="#ecf0f1"/><g fill="#fff"><path d="M239 84 L239 58 L243 60 Z"/><path d="M239 84 L262 96 L258 100 Z"/><path d="M239 84 L216 96 L218 92 Z"/></g></svg></div>
+    <div class="body"><div class="lb">Heft 4.7 · E 4.7-1 · Windenergie</div><h3>Windkraft-Labor</h3><p>Gebläse-Experiment (<span class="q">P</span> ~ <span class="q">v</span>³) und eine moderne Windenergieanlage: Rotorgröße, Betz-Grenze, Kennlinie, Windverteilung, Jahresertrag und Volllaststunden.</p></div></a>
+  <a class="simcard" href="wasserkraft.html"><div class="thumb"><svg viewBox="0 0 300 150"><path d="M0 150 V44 L100 34 Q150 40 200 112 L300 114 V150 Z" fill="#7a6a52"/><rect x="18" y="46" width="76" height="24" fill="#3a3229"/><rect x="18" y="52" width="76" height="18" fill="#2e86c1"/><path d="M94 66 L190 120" stroke="#85929e" stroke-width="7"/><rect x="186" y="104" width="26" height="18" fill="#d5dbdb"/><rect x="212" y="116" width="88" height="34" fill="#2e86c1"/><circle cx="199" cy="113" r="6" fill="#566573"/></svg></div>
+    <div class="body"><div class="lb">Heft 4.8 · E 4.8-1 · 4.9 · Wasserkraft und Speicher</div><h3>Wasserkraft- und Pumpspeicher-Labor</h3><p>Modellturbine im Experiment, Laufwasserkraftwerk mit Fallhöhe und Volumenstrom und das Pumpspeicherkraftwerk Reisach im Zeitraffer.</p></div></a>
+  <a class="simcard" href="versorgung.html"><div class="thumb"><svg viewBox="0 0 300 150"><path d="M20 130 H285 M20 130 V14" stroke="#fff" stroke-width="2"/><path d="M20 130 L20 112 L280 112 L280 130 Z" fill="#27ae60"/><path d="M20 112 C60 104 80 96 110 108 C140 118 170 90 200 100 C230 110 250 92 280 100 L280 112 L20 112 Z" fill="#85c1e9"/><path d="M60 108 Q80 30 100 108 Z M150 100 Q170 40 190 100 Z" fill="#f4d03f"/><path d="M20 84 Q50 70 80 82 T140 82 T200 80 T280 82" stroke="#1d2733" stroke-width="3" fill="none"/><path d="M20 84 Q50 70 80 82 T140 82 T200 80 T280 82" stroke="#fff" stroke-width="1.4" fill="none"/></svg></div>
+    <div class="body"><div class="lb">Heft 4.9 · 4.10 · Versorgungssicherheit</div><h3>Versorgungsplaner Oberpfalz</h3><p>Photovoltaik, Wind, Biogas, Speicher und Lastverschiebung ausbauen und prüfen: Reicht der Strom in der Jahresbilanz – und in jeder Stunde einer Dunkelflaute?</p></div></a>
+</div>
+<footer>Energie-Labor · erstellt für den KIT-Unterricht an der FOS/BOS (Ausbildungsrichtung Technik) · Modellrechnungen; Werte und Formeln wie in den Arbeitsheften</footer>
+<script>/* keine Skripte nötig */</script>
+</body>
+</html>

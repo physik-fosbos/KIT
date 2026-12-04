@@ -1,0 +1,978 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Solar-Labor · Energie-Labor</title>
+<style>
+/* Energie-Labor – gemeinsames Layout für alle Simulationen (Design wie Thermo-Labor) */
+:root{
+  --bg:#eef2f6; --card:#ffffff; --ink:#1d2733; --muted:#5d6b7a; --line:#d6dde5;
+  --accent:#1f5f8b; --accent2:#e8f1f8;
+  --E:#d68910; --P:#7d3c98; --eta:#1e8449; --loss:#c0392b; --U:#1f6fc5; --I:#d35400; --m:#566573; --T:#c0392b; --t:#2e4053;
+  --sun:#f1c40f; --wind:#5dade2; --water:#2e86c1; --bio:#27ae60;
+  --hot:#e74c3c; --cold:#2e86c1;
+  --r:14px; --gap:14px;
+  --font: "Aptos","Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:16px;line-height:1.45;-webkit-text-size-adjust:100%}
+a{color:var(--accent)}
+button,input,select{font-family:inherit;font-size:inherit}
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 18px;background:linear-gradient(90deg,#16344f,#1f5f8b);color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.top .brand{font-weight:700;letter-spacing:.3px;opacity:.85;font-size:14px;text-decoration:none;color:#fff;white-space:nowrap}
+.top h1{margin:0;font-size:20px;font-weight:600;flex:1 1 auto;min-width:200px}
+.top .chip{font-size:12.5px;background:rgba(255,255,255,.16);padding:3px 10px;border-radius:999px;white-space:nowrap}
+.top .tbtn{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:10px;padding:7px 12px;cursor:pointer;min-height:40px}
+.top .tbtn:hover{background:rgba(255,255,255,.25)}
+.app{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:var(--gap);padding:var(--gap);max-width:1500px;margin:0 auto}
+.col{display:flex;flex-direction:column;gap:var(--gap);min-width:0}
+.card{background:var(--card);border-radius:var(--r);box-shadow:0 1px 3px rgba(20,40,60,.08),0 4px 14px rgba(20,40,60,.05);padding:14px;min-width:0}
+.card h2{font-size:15px;margin:0 0 8px;color:var(--accent);font-weight:650;display:flex;align-items:center;gap:8px}
+.cv{width:100%;display:block;touch-action:none;border-radius:10px}
+.stage .cv{height:min(62vh,560px);min-height:340px}
+.plot .cv{height:min(42vh,380px);min-height:260px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.grow{flex:1 1 auto}
+.row>select{min-width:0}
+.stagehead>div:first-child{min-width:0;max-width:100%}
+.stagehead .row{flex-wrap:nowrap;min-width:0;max-width:100%}
+.stagehead select{min-width:0;max-width:100%;text-overflow:ellipsis}
+.stagehead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.msg{min-height:22px;font-size:13.5px;color:#b9770e;font-weight:600}
+/* Schieberegler */
+.ctl{display:grid;grid-template-columns:minmax(110px,auto) 1fr minmax(84px,auto);align-items:center;gap:6px 12px;margin:6px 0}
+.ctl label{font-size:14.5px;color:var(--ink)}
+.ctl output{font-variant-numeric:tabular-nums;text-align:right;font-weight:600;font-size:15px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:34px;background:transparent;cursor:pointer;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:6px;background:linear-gradient(90deg,var(--c,var(--accent)) var(--pct,50%),#dfe6ee var(--pct,50%))}
+input[type=range]::-moz-range-track{height:8px;border-radius:6px;background:#dfe6ee}
+input[type=range]::-moz-range-progress{height:8px;border-radius:6px;background:var(--c,var(--accent))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;border-radius:50%;background:#fff;border:3px solid var(--c,var(--accent));margin-top:-10px;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:#fff;border:3px solid var(--c,var(--accent));box-shadow:0 1px 4px rgba(0,0,0,.25)}
+input[type=range]:disabled{opacity:.4;cursor:not-allowed}
+/* Knöpfe */
+.btn{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:10px;padding:8px 14px;min-height:42px;cursor:pointer;font-weight:550;display:inline-flex;align-items:center;gap:6px;transition:background .15s}
+.btn:hover{background:#f3f6f9}
+.btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn.primary:hover{background:#174b6e}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff;flex-wrap:wrap}
+.seg button{border:0;background:transparent;padding:8px 13px;min-height:42px;cursor:pointer;font-weight:550;color:var(--muted);border-right:1px solid var(--line)}
+.seg button:last-child{border-right:0}
+.seg button.on{background:var(--accent);color:#fff}
+.chk{display:inline-flex;align-items:center;gap:8px;font-size:14.5px;cursor:pointer;min-height:36px}
+.chk input{width:20px;height:20px;accent-color:var(--accent)}
+select{border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-height:42px;background:#fff;max-width:100%}
+/* Werte-Anzeige */
+.vals{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px}
+.val{background:#f6f8fb;border-radius:10px;padding:7px 10px;border-left:4px solid var(--c,var(--accent))}
+.val .k{font-size:12.5px;color:var(--muted)}
+.val .v{font-size:18px;font-weight:650;font-variant-numeric:tabular-nums}
+.q{font-style:italic;font-family:"Cambria Math","Times New Roman",serif;font-size:1.08em}
+sub,sup{font-size:.72em;line-height:0}
+.calc{background:#f6f8fb;border-radius:10px;padding:8px 12px;font-size:14.5px;line-height:1.7;margin-top:8px;overflow-x:auto}
+.calc .r{white-space:nowrap}
+/* Tabelle */
+.tbl{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.tbl th{background:var(--accent2);color:var(--accent);font-weight:650;padding:6px 8px;text-align:right;position:sticky;top:0}
+.tbl td{padding:5px 8px;border-bottom:1px solid #edf1f5;text-align:right}
+.tbl th:first-child,.tbl td:first-child{text-align:left}
+.tblwrap{max-height:230px;overflow:auto;border:1px solid var(--line);border-radius:10px}
+/* Aufträge */
+.tasks{max-width:1500px;margin:0 auto var(--gap);padding:0 var(--gap)}
+.tasks .card{padding:16px 18px}
+.tasks h2{font-size:17px}
+details.task{border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:8px 0;background:#fbfcfe}
+details.task>summary{cursor:pointer;font-weight:600;list-style:none;display:flex;gap:10px;align-items:flex-start}
+details.task>summary::-webkit-details-marker{display:none}
+details.task>summary .n{flex:0 0 auto;background:var(--accent);color:#fff;border-radius:50%;width:26px;height:26px;display:grid;place-items:center;font-size:13px}
+details.task .sol{margin-top:10px;padding:10px 12px;border-radius:10px;background:#eaf4ec;border-left:4px solid var(--eta)}
+details.task .sol summary{cursor:pointer;color:var(--eta);font-weight:600}
+.hint{font-size:13.5px;color:var(--muted)}
+.note{font-size:13px;color:var(--muted);margin-top:6px}
+footer{text-align:center;color:var(--muted);font-size:12.5px;padding:8px 16px 22px}
+/* Hilfe-Dialog */
+.modal{position:fixed;inset:0;background:rgba(15,30,45,.55);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+.modal.on{display:flex}
+.modal .box{background:#fff;border-radius:16px;max-width:640px;width:100%;max-height:85vh;overflow:auto;padding:20px 22px;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+.modal h3{margin:0 0 10px;color:var(--accent)}
+.modal ul{padding-left:20px}
+.modal li{margin:4px 0}
+/* Startseite */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:16px;max-width:1300px;margin:16px auto;padding:0 16px}
+.simcard{display:flex;flex-direction:column;text-decoration:none;color:inherit;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 2px 10px rgba(20,40,60,.1);transition:transform .15s,box-shadow .15s}
+.simcard:hover{transform:translateY(-3px);box-shadow:0 8px 22px rgba(20,40,60,.16)}
+.simcard .thumb{height:150px;background:linear-gradient(135deg,#16344f,#1f5f8b);display:grid;place-items:center}
+.simcard .body{padding:14px 16px 16px}
+.simcard h3{margin:0 0 4px;font-size:18px}
+.simcard .lb{font-size:12.5px;color:var(--accent);font-weight:650;margin-bottom:6px}
+.simcard p{margin:0;font-size:14.5px;color:var(--muted)}
+/* Responsiv: Tablet hochkant & Smartphone */
+@media (max-width:980px){
+  .app{grid-template-columns:1fr}
+  .stage .cv{height:min(52vh,520px);min-height:300px}
+  .plot .cv{height:min(40vh,360px)}
+}
+@media (max-width:560px){
+  .top h1{font-size:17px}
+  .top .chip{display:none}
+  .ctl{grid-template-columns:1fr auto;}
+  .ctl input[type=range]{grid-column:1 / -1;order:3}
+  .card{padding:11px}
+  .stage .cv{min-height:270px}
+}
+@media print{.top .tbtn,.modal{display:none}}
+
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="index.html">⚡ Energie-Labor</a>
+  <h1>Solar-Labor</h1>
+  <span class="chip">Arbeitsheft 4.6 · E 4.6-1 · KIT 12 LB 4.2</span>
+  <button class="tbtn" data-scroll="auftraege">🎯 Aufträge</button>
+  <button class="tbtn" data-open="help">❔ Hilfe</button>
+</header>
+
+<main class="app">
+  <div class="col">
+    <section class="card stage">
+      <div class="stagehead">
+        <div id="modeSeg"></div>
+        <div class="row" id="playBox"></div>
+      </div>
+      <canvas class="cv" id="lab" aria-label="Solarzelle im Experiment bzw. Photovoltaikanlage auf einem Hausdach"></canvas>
+    </section>
+    <section class="card">
+      <h2>⚙️ Einstellungen</h2>
+      <div id="ctlExp"></div>
+      <div id="ctlRoof"></div>
+    </section>
+  </div>
+  <div class="col">
+    <section class="card plot">
+      <div class="row" style="justify-content:space-between;margin-bottom:6px"><div id="diaSeg"></div><div class="row" id="diaOpt"></div></div>
+      <canvas class="cv" id="dia" aria-label="Diagramm"></canvas>
+      <div class="note" id="diaNote"></div>
+    </section>
+    <section class="card">
+      <h2>📋 Messwerte</h2>
+      <div id="vals"></div>
+      <div class="calc" id="calc"></div>
+      <div id="tblBox">
+        <div class="row" style="margin:10px 0">
+          <button class="btn primary" id="rec">➕ Messwert aufnehmen</button>
+          <button class="btn" id="undo">↶ Letzten löschen</button>
+          <button class="btn" id="clr">🗑 Tabelle leeren</button>
+          <button class="btn" id="csv">⬇ CSV</button>
+        </div>
+        <div class="tblwrap"><table class="tbl" id="tbl"></table></div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<section class="tasks" id="auftraege">
+  <div class="card">
+    <h2>🎯 Probier es aus</h2>
+    <div id="taskList"></div>
+  </div>
+</section>
+<footer>Energie-Labor · Simulationen zu den Arbeitsheften „Energietechnik“ und „Regenerative Energie“ (KIT 12, LB 4.1/4.2, FOS/BOS Bayern) · Sonnenstand für Weiden i. d. OPf. (49,7° N, 12,2° O), Uhrzeit in MEZ · Einstrahlung: Modell mit typischer Bewölkung, Systemverluste 15 %</footer>
+
+<div class="modal" id="help"><div class="box">
+  <h3>❔ So funktioniert das Solar-Labor</h3>
+  <ul>
+    <li><b>Experiment E 4.6-1:</b> Eine Lampe beleuchtet eine drehbare Solarzelle. Verändere den Winkel <span class="q">α</span> zwischen Lichtstrahl und Flächennormale und nimm Messwerte auf. Der gelb markierte Streifen zeigt, wie viel vom Lichtbündel die Zelle trifft.</li>
+    <li><b>PV-Anlage in Weiden:</b> Stelle Datum, Uhrzeit, Dachneigung, Ausrichtung, Modulfläche und Bewölkung ein. Die Sonne bewegt sich auf ihrer Tagesbahn; mit ▶ läuft der Tag im Zeitraffer.</li>
+    <li>Die Leistung ist <span class="q">P</span><sub>el</sub> = <span class="q">η</span>·0,85·<span class="q">G</span>·<span class="q">A</span> (<span class="q">G</span>: Bestrahlungsstärke auf dem Modul, 0,85: Verluste von Wechselrichter, Leitungen, Wärme). Die Nennleistung ist <span class="q">P</span><sub>peak</sub> = <span class="q">η</span>·1,0 kW/m²·<span class="q">A</span>.</li>
+    <li>Die Einblendungen zeigen die Seitenansicht (Neigung und Sonnenhöhe) und die Draufsicht (Himmelsrichtungen).</li>
+  </ul>
+  <button class="btn primary" data-close>Verstanden</button>
+</div></div>
+
+<script>
+/* Energie-Labor – gemeinsame Hilfsfunktionen (Zeichnen, Diagramme, Bedienelemente); Aufbau wie Thermo-Labor */
+"use strict";
+const EL = (() => {
+  const DPR = () => Math.min(window.devicePixelRatio || 1, 2.5);
+  const COL = { E: "#d68910", P: "#7d3c98", eta: "#1e8449", loss: "#c0392b", U: "#1f6fc5", I: "#d35400", m: "#566573", T: "#c0392b", t: "#2e4053",
+    sun: "#f1c40f", wind: "#5dade2", water: "#2e86c1", bio: "#27ae60", heat: "#e67e22",
+    ink: "#1d2733", muted: "#5d6b7a", grid: "#e3e8ee", grid2: "#c9d2dc", hot: "#e74c3c", cold: "#2e86c1", accent: "#1f5f8b" };
+  const FONT = '"Aptos","Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif';
+  const MATH = '"Cambria Math","Times New Roman",Georgia,serif';
+  const EMOJI = '"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';
+
+  /* ---------- Zahlen ---------- */
+  const SUP = { "-": "⁻", 0: "⁰", 1: "¹", 2: "²", 3: "³", 4: "⁴", 5: "⁵", 6: "⁶", 7: "⁷", 8: "⁸", 9: "⁹" };
+  function fmt(x, sig = 3) {
+    if (x === null || x === undefined || !isFinite(x)) return "–";
+    if (x === 0) return "0";
+    const e = Math.floor(Math.log10(Math.abs(x)) + 1e-12);
+    if (e >= 6 || e < -3) {
+      const m = x / Math.pow(10, e);
+      return m.toFixed(Math.max(0, sig - 1)).replace(".", ",").replace("-", "−") + "·10" + String(e).split("").map(c => SUP[c]).join("");
+    }
+    const d = Math.max(0, sig - 1 - e);
+    let s = x.toFixed(d);
+    if (Math.abs(x) >= 1000) { const [a, b] = s.split("."); s = a.replace(/\B(?=(\d{3})+(?!\d))/g, " ") + (b ? "." + b : ""); }
+    return s.replace("-", "−").replace(".", ",");
+  }
+  const fix = (x, d = 1) => { if (!isFinite(x)) return "–"; let s = x.toFixed(d); if (Math.abs(x) >= 10000) { const [a, b] = s.split("."); s = a.replace(/\B(?=(\d{3})+(?!\d))/g, " ") + (b ? "." + b : ""); } return s.replace("-", "−").replace(".", ","); };
+  const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const smooth = t => t * t * (3 - 2 * t);
+  /* reproduzierbarer Zufall */
+  function rng(seed = 1) { let s = seed >>> 0 || 1; return () => { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; return ((s >>> 0) % 1e9) / 1e9; }; }
+  const R0 = rng(7);
+  const noise = (amp = 1) => (R0() - 0.5) * 2 * amp;
+
+  /* ---------- Canvas ---------- */
+  function canvas(el, draw) {
+    const cv = typeof el === "string" ? document.querySelector(el) : el;
+    const ctx = cv.getContext("2d");
+    const o = { cv, ctx, w: 0, h: 0, draw };
+    function fit() {
+      const r = cv.getBoundingClientRect(), d = DPR();
+      o.w = Math.max(10, r.width); o.h = Math.max(10, r.height);
+      cv.width = Math.round(o.w * d); cv.height = Math.round(o.h * d);
+      ctx.setTransform(d, 0, 0, d, 0, 0);
+      o.redraw();
+    }
+    o.redraw = () => { ctx.save(); ctx.clearRect(0, 0, o.w, o.h); o.draw && o.draw(ctx, o.w, o.h); ctx.restore(); };
+    new ResizeObserver(fit).observe(cv);
+    fit();
+    return o;
+  }
+  function loop(fn) {
+    let last = performance.now(), run = true;
+    function f(t) { const dt = Math.max(0, Math.min(0.25, (t - last) / 1000)); last = t; if (run) fn(dt, t / 1000); requestAnimationFrame(f); }
+    requestAnimationFrame(f);
+    return { stop() { run = false; }, start() { run = true; } };
+  }
+  function pointer(cv, cb) {
+    let down = false;
+    const pos = e => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+    cv.addEventListener("pointerdown", e => { down = true; cv.setPointerCapture(e.pointerId); cb("down", pos(e), e); });
+    cv.addEventListener("pointermove", e => cb(down ? "drag" : "move", pos(e), e));
+    const up = e => { if (down) { down = false; cb("up", pos(e), e); } };
+    cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
+  }
+
+  /* ---------- Text mit Formelzeichen: *x* kursiv, _{..} tief, ^{..} hoch ---------- */
+  function parse(s) {
+    const out = []; let i = 0, it = false, buf = "";
+    const push = (t, mode) => { if (t) out.push({ t, it, mode }); };
+    while (i < s.length) {
+      const c = s[i];
+      if (c === "*") { push(buf, 0); buf = ""; it = !it; i++; continue; }
+      if ((c === "_" || c === "^") && i + 1 < s.length) {
+        push(buf, 0); buf = "";
+        let t;
+        if (s[i + 1] === "{") { const j = s.indexOf("}", i + 2); t = s.slice(i + 2, j); i = j + 1; }
+        else { t = s[i + 1]; i += 2; }
+        out.push({ t, it: false, mode: c === "_" ? -1 : 1 });
+        continue;
+      }
+      buf += c; i++;
+    }
+    push(buf, 0);
+    return out;
+  }
+  function qtext(ctx, s, x, y, o = {}) {
+    const size = o.size || 13, w8 = o.weight || 400, col = o.color || COL.ink;
+    const parts = parse(String(s));
+    const fontOf = p => { const sz = p.mode ? size * 0.72 : size; return p.it ? `italic ${w8} ${sz * 1.08}px ${MATH}` : `${w8} ${sz}px ${FONT}`; };
+    let width = 0;
+    for (const p of parts) { ctx.font = fontOf(p); p.w = ctx.measureText(p.t).width; width += p.w + (p.it ? 1 : 0); }
+    let cx = o.align === "center" ? x - width / 2 : o.align === "right" ? x - width : x;
+    ctx.save(); ctx.textAlign = "left"; ctx.textBaseline = o.baseline || "alphabetic";
+    if (o.bg) { ctx.fillStyle = o.bg; rr(ctx, cx - 4, y - size * (o.baseline === "middle" ? 0.62 : 0.98), width + 8, size * 1.38, 4); ctx.fill(); }
+    if (o.halo) { ctx.strokeStyle = o.halo; ctx.lineWidth = 3.5; ctx.lineJoin = "round"; let hx = cx; for (const p of parts) { ctx.font = fontOf(p); const dy = p.mode === -1 ? size * 0.28 : p.mode === 1 ? -size * 0.42 : 0; ctx.strokeText(p.t, hx, y + dy); hx += p.w + (p.it ? 1 : 0); } }
+    ctx.fillStyle = col;
+    for (const p of parts) {
+      ctx.font = fontOf(p);
+      const dy = p.mode === -1 ? size * 0.28 : p.mode === 1 ? -size * 0.42 : 0;
+      ctx.fillText(p.t, cx, y + dy);
+      cx += p.w + (p.it ? 1 : 0);
+    }
+    ctx.restore();
+    return width;
+  }
+  function emoji(ctx, ch, x, y, size) { ctx.save(); ctx.fillStyle = "#000"; ctx.globalAlpha = 1; ctx.font = `${size}px ${EMOJI}`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(ch, x, y + size * 0.05); ctx.restore(); }
+
+  /* ---------- Diagramme ---------- */
+  function niceStep(range, n = 6) {
+    const raw = range / n, p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p;
+    return (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * p;
+  }
+  function tickFmt(v, step) {
+    const d = Math.max(0, -Math.floor(Math.log10(step) + 1e-9));
+    let s = v.toFixed(d); if (Math.abs(v) >= 10000) s = s.replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+    return s.replace("-", "−").replace(".", ",");
+  }
+  /* cfg: {xmin,xmax,ymin,ymax,xlabel,ylabel,pad:{l,r,t,b},xstep,ystep,xticks:[[v,label]]} */
+  function plot(ctx, w, h, cfg) {
+    const pad = Object.assign({ l: 58, r: 18, t: 30, b: 46 }, cfg.pad || {});
+    const L = pad.l, R = w - pad.r, T = pad.t, B = h - pad.b;
+    const X = v => L + (v - cfg.xmin) / (cfg.xmax - cfg.xmin) * (R - L);
+    const Y = v => B - (v - cfg.ymin) / (cfg.ymax - cfg.ymin) * (B - T);
+    const Xi = px => cfg.xmin + (px - L) / (R - L) * (cfg.xmax - cfg.xmin);
+    const Yi = py => cfg.ymin + (B - py) / (B - T) * (cfg.ymax - cfg.ymin);
+    ctx.fillStyle = "#fff"; ctx.fillRect(L, T, R - L, B - T);
+    const xs = cfg.xstep || niceStep(cfg.xmax - cfg.xmin, Math.max(3, Math.round((R - L) / 85)));
+    const ys = cfg.ystep || niceStep(cfg.ymax - cfg.ymin, Math.max(3, Math.round((B - T) / 55)));
+    ctx.lineWidth = 1;
+    if (!cfg.noMinor) {
+      ctx.strokeStyle = COL.grid; ctx.beginPath();
+      for (let v = Math.ceil(cfg.xmin / (xs / 5) - 1e-9) * xs / 5; v <= cfg.xmax + 1e-9; v += xs / 5) { ctx.moveTo(Math.round(X(v)) + .5, T); ctx.lineTo(Math.round(X(v)) + .5, B); }
+      for (let v = Math.ceil(cfg.ymin / (ys / 5) - 1e-9) * ys / 5; v <= cfg.ymax + 1e-9; v += ys / 5) { ctx.moveTo(L, Math.round(Y(v)) + .5); ctx.lineTo(R, Math.round(Y(v)) + .5); }
+      ctx.stroke();
+    }
+    ctx.strokeStyle = COL.grid2; ctx.beginPath();
+    const xt = cfg.xticks || [];
+    if (!cfg.xticks) for (let v = Math.ceil(cfg.xmin / xs - 1e-9) * xs; v <= cfg.xmax + 1e-9; v += xs) xt.push([v, tickFmt(v, xs)]);
+    for (const [v] of xt) { ctx.moveTo(Math.round(X(v)) + .5, T); ctx.lineTo(Math.round(X(v)) + .5, B); }
+    for (let v = Math.ceil(cfg.ymin / ys - 1e-9) * ys; v <= cfg.ymax + 1e-9; v += ys) { ctx.moveTo(L, Math.round(Y(v)) + .5); ctx.lineTo(R, Math.round(Y(v)) + .5); }
+    ctx.stroke();
+    ctx.strokeStyle = "#2c3e50"; ctx.lineWidth = 1.6; ctx.beginPath();
+    const x0 = cfg.xmin <= 0 && cfg.xmax >= 0 ? X(0) : L, y0 = cfg.ymin <= 0 && cfg.ymax >= 0 ? Y(0) : B;
+    ctx.moveTo(L, y0); ctx.lineTo(R + 8, y0); ctx.moveTo(x0, B); ctx.lineTo(x0, T - 8); ctx.stroke();
+    arrowHead(ctx, R, y0, R + 12, y0, 8, "#2c3e50"); arrowHead(ctx, x0, T, x0, T - 12, 8, "#2c3e50");
+    ctx.fillStyle = COL.muted; ctx.font = `12.5px ${FONT}`; ctx.textAlign = "center"; ctx.textBaseline = "top";
+    for (const [v, lab] of xt) ctx.fillText(lab, X(v), B + 5);
+    ctx.textAlign = "right"; ctx.textBaseline = "middle";
+    for (let v = Math.ceil(cfg.ymin / ys - 1e-9) * ys; v <= cfg.ymax + 1e-9; v += ys) ctx.fillText(tickFmt(v, ys), L - 6, Y(v));
+    ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+    if (cfg.xlabel) qtext(ctx, cfg.xlabel, R, B + 36, { align: "right", size: 13.5 });
+    if (cfg.ylabel) qtext(ctx, cfg.ylabel, L + 10, T - 14, { size: 13.5, baseline: "middle" });
+    return { X, Y, Xi, Yi, L, R, T, B, clip() { ctx.save(); ctx.beginPath(); ctx.rect(L, T - 2, R - L + 2, B - T + 2); ctx.clip(); } };
+  }
+  function line(ctx, pts, o = {}) {
+    if (pts.length < 2) return;
+    ctx.save(); ctx.strokeStyle = o.color || COL.accent; ctx.lineWidth = o.width || 2.4; ctx.lineJoin = "round"; ctx.lineCap = "round";
+    if (o.dash) ctx.setLineDash(o.dash);
+    if (o.alpha) ctx.globalAlpha = o.alpha;
+    ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for (const p of pts) ctx.lineTo(p[0], p[1]); ctx.stroke(); ctx.restore();
+  }
+  function area(ctx, pts, color, alpha = 0.2) {
+    if (pts.length < 2) return;
+    ctx.save(); ctx.globalAlpha = alpha; ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
+    for (const p of pts) ctx.lineTo(p[0], p[1]); ctx.closePath(); ctx.fill(); ctx.restore();
+  }
+  function dot(ctx, x, y, r = 5, color = COL.accent, label, lo = {}) {
+    ctx.save(); ctx.fillStyle = "#fff"; ctx.strokeStyle = color; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.stroke();
+    if (lo.fill) { ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y, r - 2, 0, 7); ctx.fill(); }
+    ctx.restore();
+    if (label) qtext(ctx, label, x + (lo.dx ?? 9), y + (lo.dy ?? -9), { size: 14, weight: 700, color: lo.color || color, align: lo.align, halo: "#fff" });
+  }
+  function cross(ctx, x, y, s = 5, color = COL.accent) { ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(x - s, y - s); ctx.lineTo(x + s, y + s); ctx.moveTo(x - s, y + s); ctx.lineTo(x + s, y - s); ctx.stroke(); ctx.restore(); }
+  function arrowHead(ctx, x1, y1, x2, y2, s = 9, color = "#333") {
+    const a = Math.atan2(y2 - y1, x2 - x1);
+    ctx.save(); ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(x2, y2);
+    ctx.lineTo(x2 - s * Math.cos(a - 0.42), y2 - s * Math.sin(a - 0.42)); ctx.lineTo(x2 - s * Math.cos(a + 0.42), y2 - s * Math.sin(a + 0.42));
+    ctx.closePath(); ctx.fill(); ctx.restore();
+  }
+  function arrow(ctx, x1, y1, x2, y2, o = {}) {
+    const c = o.color || "#333", w = o.width || 3, s = o.head || Math.max(10, w * 3.2);
+    const a = Math.atan2(y2 - y1, x2 - x1), xe = x2 - Math.cos(a) * s * 0.8, ye = y2 - Math.sin(a) * s * 0.8;
+    ctx.save(); ctx.strokeStyle = c; ctx.lineWidth = w; ctx.lineCap = "round"; if (o.dash) ctx.setLineDash(o.dash);
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(xe, ye); ctx.stroke(); ctx.restore();
+    arrowHead(ctx, x1, y1, x2, y2, s, c);
+  }
+  /* Ausgleichsgerade durch den Ursprung bzw. allgemein */
+  function linfit(pts, origin = false) {
+    const n = pts.length; if (n < 2) return null;
+    if (origin) { let sxy = 0, sxx = 0; for (const [x, y] of pts) { sxy += x * y; sxx += x * x; } return { m: sxy / sxx, b: 0 }; }
+    let sx = 0, sy = 0, sxy = 0, sxx = 0; for (const [x, y] of pts) { sx += x; sy += y; sxy += x * y; sxx += x * x; }
+    const m = (n * sxy - sx * sy) / (n * sxx - sx * sx); return { m, b: (sy - m * sx) / n };
+  }
+
+  /* ---------- Grafik-Bausteine ---------- */
+  function rr(ctx, x, y, w, h, r) { r = Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2); ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+  function metal(ctx, x, y, w, h, vertical = false, tone = 0) {
+    const g = vertical ? ctx.createLinearGradient(x, y, x, y + h) : ctx.createLinearGradient(x, y, x + w, y);
+    const b = [[0, 130 + tone], [0.18, 225 + tone], [0.35, 190 + tone], [0.6, 150 + tone], [0.85, 205 + tone], [1, 120 + tone]];
+    for (const [o, v] of b) { const c = clamp(v, 0, 255); g.addColorStop(o, `rgb(${c},${clamp(c + 4, 0, 255)},${clamp(c + 10, 0, 255)})`); }
+    return g;
+  }
+  function shadow(ctx, blur = 8, oy = 3, a = 0.25) { ctx.shadowColor = `rgba(0,0,0,${a})`; ctx.shadowBlur = blur; ctx.shadowOffsetY = oy; }
+  /* Gehäuse eines Messgeräts mit LCD */
+  function lcd(ctx, x, y, w, h, text, o = {}) {
+    ctx.save(); ctx.fillStyle = o.bg || "#c8d5b9"; rr(ctx, x, y, w, h, 4); ctx.fill();
+    const g = ctx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, "rgba(0,0,0,.12)"); g.addColorStop(0.3, "rgba(0,0,0,0)"); ctx.fillStyle = g; rr(ctx, x, y, w, h, 4); ctx.fill();
+    ctx.fillStyle = o.color || "#1b2a12"; let fs = o.size || h * 0.58; const mono = '"Consolas","DejaVu Sans Mono",monospace';
+    ctx.font = `700 ${fs}px ${mono}`; const avail = w - (o.unitW ?? 6) - 6; while (fs > 7 && ctx.measureText(text).width > avail) { fs -= 0.5; ctx.font = `700 ${fs}px ${mono}`; }
+    ctx.textAlign = "right"; ctx.textBaseline = "middle";
+    ctx.fillText(text, x + w - (o.unitW ?? 6), y + h * 0.54);
+    ctx.restore();
+  }
+  function meter(ctx, x, y, w, h, o = {}) {
+    // Multimeter / Messgerät: o.title, o.value (Text), o.unit, o.color (Gehäuse)
+    ctx.save(); shadow(ctx, 8, 3, 0.28);
+    const g = ctx.createLinearGradient(x, y, x, y + h); g.addColorStop(0, o.color || "#f4c430"); g.addColorStop(1, o.color2 || "#d4a017");
+    ctx.fillStyle = g; rr(ctx, x, y, w, h, 9); ctx.fill(); ctx.restore();
+    ctx.fillStyle = "#2b2f33"; rr(ctx, x + 5, y + 5, w - 10, h - 10, 6); ctx.fill();
+    const lh = Math.min(h * 0.42, 34);
+    lcd(ctx, x + 10, y + 10 + (o.title ? 13 : 0), w - 20, lh, o.value ?? "", { unitW: 6, size: lh * 0.62 });
+    ctx.fillStyle = "#e8ecef"; ctx.font = `600 11px ${FONT}`; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    if (o.title) ctx.fillText(o.title, x + 11, y + 9);
+    if (o.unit) { ctx.textAlign = "right"; ctx.font = `700 13px ${FONT}`; ctx.fillText(o.unit, x + w - 12, y + 16 + (o.title ? 13 : 0) + lh); }
+    ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+    return y + 10 + (o.title ? 13 : 0) + lh;
+  }
+  /* Stoppuhr (analog) */
+  function stopwatch(ctx, cx, cy, r, sec, run) {
+    ctx.save(); shadow(ctx, 6, 2, 0.3);
+    ctx.fillStyle = metal(ctx, cx - r, cy - r, 2 * r, 2 * r); ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.fill(); ctx.restore();
+    ctx.fillStyle = metal(ctx, cx - 5, cy - r - 12, 10, 12, true); ctx.fillRect(cx - 5, cy - r - 10, 10, 11); ctx.fillStyle = run ? "#27ae60" : "#c0392b"; rr(ctx, cx - 8, cy - r - 15, 16, 7, 3); ctx.fill();
+    ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(cx, cy, r * 0.86, 0, 7); ctx.fill();
+    ctx.strokeStyle = "#1d2733";
+    for (let i = 0; i < 60; i++) { const a = i / 60 * 6.283 - 1.571, m = i % 5 === 0; ctx.lineWidth = m ? 1.6 : .7; ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * r * 0.82, cy + Math.sin(a) * r * 0.82); ctx.lineTo(cx + Math.cos(a) * r * (m ? 0.68 : 0.75), cy + Math.sin(a) * r * (m ? 0.68 : 0.75)); ctx.stroke(); }
+    const s = sec % 60, a = s / 60 * 6.283 - 1.571;
+    ctx.strokeStyle = "#c0392b"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(cx - Math.cos(a) * r * 0.15, cy - Math.sin(a) * r * 0.15); ctx.lineTo(cx + Math.cos(a) * r * 0.78, cy + Math.sin(a) * r * 0.78); ctx.stroke();
+    ctx.fillStyle = "#c0392b"; ctx.beginPath(); ctx.arc(cx, cy, 3, 0, 7); ctx.fill();
+    ctx.fillStyle = "#1d2733"; ctx.font = `700 ${Math.max(10, r * 0.26)}px "Consolas","DejaVu Sans Mono",monospace`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    const mm = Math.floor(sec / 60), ss = sec - mm * 60;
+    ctx.fillText(`${mm}:${ss.toFixed(1).padStart(4, "0").replace(".", ",")}`, cx, cy + r * 0.38);
+    ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+  }
+  /* Flüssigkeitsthermometer, T in °C */
+  function thermometer(ctx, x, y, h, Tc, o = {}) {
+    const min = o.min ?? 0, max = o.max ?? 100, w = o.w || 14, bulb = w * 0.95, top = y, bot = y + h - bulb * 1.6;
+    const Y = v => bot - (clamp(v, min, max) - min) / (max - min) * (bot - top - 6);
+    ctx.save(); shadow(ctx, 6, 2, 0.2);
+    ctx.fillStyle = "#fbfcfd"; rr(ctx, x - w * 0.5 - 4, y - 10, w * 3.6, h + 14, 8); ctx.fill(); ctx.restore();
+    ctx.strokeStyle = "#cfd6dd"; ctx.lineWidth = 1; rr(ctx, x - w * 0.5 - 4, y - 10, w * 3.6, h + 14, 8); ctx.stroke();
+    ctx.fillStyle = "rgba(220,232,242,.9)"; rr(ctx, x, top, w, bot - top + 4, w / 2); ctx.fill(); ctx.strokeStyle = "rgba(110,135,160,.8)"; ctx.stroke();
+    const cw = w * 0.38, liq = o.color || "#d62c1a";
+    ctx.fillStyle = liq; ctx.fillRect(x + w / 2 - cw / 2, Y(Tc), cw, bot - Y(Tc) + 6);
+    const g = ctx.createRadialGradient(x + w / 2 - bulb * 0.3, bot + bulb * 0.55, 2, x + w / 2, bot + bulb * 0.8, bulb);
+    g.addColorStop(0, "#ff8a7a"); g.addColorStop(0.5, liq); g.addColorStop(1, "#8e1b0f");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x + w / 2, bot + bulb * 0.8, bulb, 0, 7); ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,.55)"; ctx.fillRect(x + w * 0.2, top + 6, w * 0.12, bot - top - 10);
+    const major = o.major || niceStep(max - min, Math.max(4, h / 45)), minor = major / (o.sub || 5);
+    ctx.strokeStyle = "#34495e"; ctx.fillStyle = "#1d2733"; ctx.font = `600 10.5px ${FONT}`; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    for (let v = Math.ceil(min / minor) * minor; v <= max + 1e-9; v += minor) {
+      const isM = Math.abs(v / major - Math.round(v / major)) < 1e-6, yy = Math.round(Y(v)) + .5;
+      ctx.lineWidth = isM ? 1.4 : .8; ctx.beginPath(); ctx.moveTo(x + w + 2, yy); ctx.lineTo(x + w + (isM ? 10 : 6), yy); ctx.stroke();
+      if (isM) ctx.fillText(tickFmt(v, major), x + w + 12, yy);
+    }
+    ctx.textAlign = "center"; ctx.font = `600 11px ${FONT}`; ctx.fillText(o.unit || "°C", x + w * 1.3, y - 2);
+    ctx.textBaseline = "alphabetic"; ctx.textAlign = "left";
+    return { yOf: Y };
+  }
+  /* ---------- Landschaft ---------- */
+  function sky(ctx, w, h, day = 1, o = {}) {
+    // day: 0 Nacht … 1 Tag; o.gray: 0..1 Bewölkung
+    const gr = o.gray || 0, d = clamp(day, 0, 1);
+    const top = [lerp(14, lerp(78, 140, gr), d), lerp(24, lerp(146, 155, gr), d), lerp(52, lerp(214, 170, gr), d)];
+    const bot = [lerp(40, lerp(196, 205, gr), d), lerp(52, lerp(226, 210, gr), d), lerp(84, lerp(246, 215, gr), d)];
+    if (o.dusk) { const k = o.dusk; bot[0] = lerp(bot[0], 245, k); bot[1] = lerp(bot[1], 170, k); bot[2] = lerp(bot[2], 110, k); }
+    const g = ctx.createLinearGradient(0, 0, 0, o.horizon || h);
+    g.addColorStop(0, `rgb(${top.map(Math.round)})`); g.addColorStop(1, `rgb(${bot.map(Math.round)})`);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, w, o.horizon || h);
+    if (d < 0.35) { // Sterne
+      const a = (0.35 - d) / 0.35; ctx.fillStyle = `rgba(255,255,255,${0.8 * a})`; const r = rng(3);
+      for (let i = 0; i < 60; i++) { const sx = r() * w, sy = r() * (o.horizon || h) * 0.7; ctx.fillRect(sx, sy, r() < 0.2 ? 2 : 1.2, r() < 0.2 ? 2 : 1.2); }
+    }
+  }
+  function sun(ctx, x, y, r, t = 0, o = {}) {
+    ctx.save();
+    const glow = ctx.createRadialGradient(x, y, r * 0.5, x, y, r * (o.glow || 4));
+    glow.addColorStop(0, `rgba(255,236,150,${o.alpha ?? 0.75})`); glow.addColorStop(1, "rgba(255,236,150,0)");
+    ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(x, y, r * (o.glow || 4), 0, 7); ctx.fill();
+    if (o.rays !== false) {
+      ctx.strokeStyle = `rgba(255,214,80,${0.55 * (o.alpha ?? 1)})`; ctx.lineWidth = Math.max(1.5, r * 0.12); ctx.lineCap = "round";
+      for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283 + t * 0.2, l1 = r * 1.35, l2 = r * (1.75 + 0.12 * Math.sin(t * 2 + i)); ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * l1, y + Math.sin(a) * l1); ctx.lineTo(x + Math.cos(a) * l2, y + Math.sin(a) * l2); ctx.stroke(); }
+    }
+    const g = ctx.createRadialGradient(x - r * 0.3, y - r * 0.3, r * 0.1, x, y, r);
+    g.addColorStop(0, "#fffbe0"); g.addColorStop(0.5, o.low ? "#ffb347" : "#ffe066"); g.addColorStop(1, o.low ? "#f39c12" : "#f5c518");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+    ctx.restore();
+  }
+  function cloud(ctx, x, y, s, o = {}) {
+    ctx.save(); ctx.globalAlpha = o.alpha ?? 0.95;
+    const dark = o.dark || 0;
+    const c1 = `rgb(${Math.round(255 - 90 * dark)},${Math.round(255 - 85 * dark)},${Math.round(255 - 75 * dark)})`, c2 = `rgb(${Math.round(222 - 90 * dark)},${Math.round(230 - 90 * dark)},${Math.round(240 - 85 * dark)})`;
+    const g = ctx.createLinearGradient(0, y - s * 0.6, 0, y + s * 0.35); g.addColorStop(0, c1); g.addColorStop(1, c2);
+    ctx.fillStyle = g; ctx.beginPath();
+    for (const [dx, dy, r] of [[-0.55, 0.05, 0.32], [-0.2, -0.15, 0.42], [0.22, -0.08, 0.36], [0.55, 0.08, 0.28], [0, 0.12, 0.34]]) { ctx.moveTo(x + dx * s + r * s, y + dy * s); ctx.arc(x + dx * s, y + dy * s, r * s, 0, 7); }
+    ctx.fill(); ctx.restore();
+  }
+  function hills(ctx, w, h, yb, o = {}) {
+    // drei Hügelketten (Oberpfälzer Wald)
+    const lay = o.layers || [[0.62, "#8fae8b", "#7d9e7a", 0.09, 1.3], [0.74, "#6f9a5e", "#5e8a4f", 0.07, 2.1], [0.86, "#5d8b44", "#4c7a37", 0.05, 3.4]];
+    const dk = o.night || 0;
+    for (const [f, c1, c2, amp, fr] of lay) {
+      const y0 = yb * f; ctx.beginPath(); ctx.moveTo(0, h);
+      for (let i = 0; i <= 40; i++) { const x = w * i / 40; ctx.lineTo(x, y0 - h * amp * (0.5 + 0.5 * Math.sin(i / 40 * 6.283 * fr * 0.5 + f * 9) * Math.cos(i / 40 * 3.1 * fr + f * 3))); }
+      ctx.lineTo(w, h); ctx.closePath();
+      const g = ctx.createLinearGradient(0, y0 - h * amp, 0, h); g.addColorStop(0, c1); g.addColorStop(1, c2);
+      ctx.fillStyle = g; ctx.fill();
+      if (dk > 0) { ctx.fillStyle = `rgba(10,20,40,${0.55 * dk})`; ctx.fill(); }
+    }
+  }
+  function tree(ctx, x, yb, s, o = {}) {
+    const sway = (o.sway || 0) * s * 0.06;
+    ctx.save(); ctx.fillStyle = "#5d4037"; ctx.fillRect(x - s * 0.06, yb - s * 0.35, s * 0.12, s * 0.35);
+    if (o.conifer) {
+      const g = ctx.createLinearGradient(x - s * 0.3, 0, x + s * 0.3, 0); g.addColorStop(0, "#2e6b3a"); g.addColorStop(1, "#1d4d29");
+      ctx.fillStyle = g;
+      for (let i = 0; i < 3; i++) { const yy = yb - s * (0.25 + i * 0.28), ww = s * (0.36 - i * 0.08); ctx.beginPath(); ctx.moveTo(x - ww + sway * i * 0.5, yy); ctx.lineTo(x + sway * (i + 1), yy - s * 0.42); ctx.lineTo(x + ww + sway * i * 0.5, yy); ctx.closePath(); ctx.fill(); }
+    } else {
+      const g = ctx.createRadialGradient(x - s * 0.12, yb - s * 0.78, s * 0.05, x, yb - s * 0.65, s * 0.45); g.addColorStop(0, "#7cb860"); g.addColorStop(1, "#3f7a32");
+      ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(x + sway, yb - s * 0.66, s * 0.32, s * 0.4, 0, 0, 7); ctx.fill();
+    }
+    if (o.night) { ctx.globalCompositeOperation = "source-atop"; }
+    ctx.restore();
+  }
+  function house(ctx, x, yb, w, h, o = {}) {
+    // Einfamilienhaus; o.roof: Neigung in Grad; o.pv: Anteil der Dachfläche mit PV; o.lit: Fenster beleuchtet
+    const ang = (o.roof ?? 35) * Math.PI / 180, rh = Math.tan(ang) * w * 0.55;
+    ctx.save(); shadow(ctx, 6, 2, 0.2);
+    const g = ctx.createLinearGradient(x, 0, x + w, 0); g.addColorStop(0, "#f2e6d0"); g.addColorStop(1, "#ddcbb0");
+    ctx.fillStyle = g; ctx.fillRect(x, yb - h, w, h); ctx.restore();
+    ctx.fillStyle = o.lit ? "#ffe9a0" : "#9dc3e0";
+    for (const fx of [0.15, 0.62]) { ctx.fillRect(x + w * fx, yb - h * 0.72, w * 0.22, h * 0.26); ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.strokeRect(x + w * fx, yb - h * 0.72, w * 0.22, h * 0.26); }
+    ctx.fillStyle = "#7b4a2a"; ctx.fillRect(x + w * 0.42, yb - h * 0.42, w * 0.16, h * 0.42);
+    ctx.fillStyle = "#a6432f"; ctx.beginPath(); ctx.moveTo(x - w * 0.06, yb - h); ctx.lineTo(x + w / 2, yb - h - rh); ctx.lineTo(x + w * 1.06, yb - h); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = "#7d2f20"; ctx.lineWidth = 1.5; ctx.stroke();
+    return { ridgeX: x + w / 2, ridgeY: yb - h - rh, eaveX: x - w * 0.06, eaveY: yb - h, eaveX2: x + w * 1.06 };
+  }
+  /* PV-Modulfläche als Parallelogramm/Polygon mit Zellraster */
+  function pvPanel(ctx, p0, p1, p2, p3, nx = 6, ny = 3, o = {}) {
+    ctx.save();
+    const g = ctx.createLinearGradient(p0[0], p0[1], p2[0], p2[1]); g.addColorStop(0, "#1f3b73"); g.addColorStop(0.5, "#2e5aa8"); g.addColorStop(1, "#172d59");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(...p0); ctx.lineTo(...p1); ctx.lineTo(...p2); ctx.lineTo(...p3); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = "#cfd8e3"; ctx.lineWidth = 1.6; ctx.stroke();
+    ctx.strokeStyle = "rgba(200,215,235,.55)"; ctx.lineWidth = 0.8; ctx.beginPath();
+    for (let i = 1; i < nx; i++) { const f = i / nx; ctx.moveTo(lerp(p0[0], p1[0], f), lerp(p0[1], p1[1], f)); ctx.lineTo(lerp(p3[0], p2[0], f), lerp(p3[1], p2[1], f)); }
+    for (let j = 1; j < ny; j++) { const f = j / ny; ctx.moveTo(lerp(p0[0], p3[0], f), lerp(p0[1], p3[1], f)); ctx.lineTo(lerp(p1[0], p2[0], f), lerp(p1[1], p2[1], f)); }
+    ctx.stroke();
+    if (o.shine) { ctx.globalAlpha = clamp(o.shine, 0, 1) * 0.5; const s = ctx.createLinearGradient(p0[0], p0[1], p2[0], p2[1]); s.addColorStop(0.3, "rgba(255,255,255,0)"); s.addColorStop(0.5, "rgba(255,255,255,.8)"); s.addColorStop(0.7, "rgba(255,255,255,0)"); ctx.fillStyle = s; ctx.beginPath(); ctx.moveTo(...p0); ctx.lineTo(...p1); ctx.lineTo(...p2); ctx.lineTo(...p3); ctx.closePath(); ctx.fill(); }
+    ctx.restore();
+  }
+  /* Windenergieanlage: x, Fußpunkt yb, Turmhöhe H (px), Rotorradius R (px), Winkel ang */
+  function turbine(ctx, x, yb, H, R, ang, o = {}) {
+    ctx.save();
+    const tw0 = Math.max(3, H * 0.045), tw1 = Math.max(2, H * 0.022);
+    const g = ctx.createLinearGradient(x - tw0, 0, x + tw0, 0); g.addColorStop(0, "#c9d0d6"); g.addColorStop(0.45, "#ffffff"); g.addColorStop(1, "#aab3bb");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x - tw0, yb); ctx.lineTo(x - tw1, yb - H); ctx.lineTo(x + tw1, yb - H); ctx.lineTo(x + tw0, yb); ctx.closePath(); ctx.fill();
+    if (o.night) { ctx.fillStyle = "rgba(10,20,40,.45)"; ctx.fill(); }
+    // Gondel
+    const nl = Math.max(8, R * 0.22), nh = Math.max(4, R * 0.08);
+    ctx.fillStyle = metal(ctx, x - nl * 0.3, yb - H - nh * 0.6, nl, nh, true, 25); rr(ctx, x - nl * 0.25, yb - H - nh * 0.6, nl, nh, nh * 0.4); ctx.fill();
+    // Rotorblätter
+    const hx = x - nl * 0.28, hy = yb - H;
+    for (let i = 0; i < 3; i++) {
+      const a = ang + i * 2.0944;
+      ctx.save(); ctx.translate(hx, hy); ctx.rotate(a);
+      const bg = ctx.createLinearGradient(0, -R * 0.06, 0, R * 0.06); bg.addColorStop(0, "#ffffff"); bg.addColorStop(1, "#b8c2ca");
+      ctx.fillStyle = bg; ctx.beginPath(); ctx.moveTo(0, -R * 0.035); ctx.quadraticCurveTo(R * 0.25, -R * 0.075, R, -R * 0.012); ctx.lineTo(R, R * 0.006); ctx.quadraticCurveTo(R * 0.3, R * 0.035, 0, R * 0.035); ctx.closePath(); ctx.fill();
+      if (o.redTips) { ctx.fillStyle = "#c0392b"; ctx.fillRect(R * 0.86, -R * 0.016, R * 0.07, R * 0.025); }
+      ctx.restore();
+    }
+    ctx.fillStyle = "#e9edf0"; ctx.beginPath(); ctx.arc(hx, hy, Math.max(2.5, R * 0.05), 0, 7); ctx.fill(); ctx.strokeStyle = "#9aa4ad"; ctx.lineWidth = 1; ctx.stroke();
+    if (o.blur) { ctx.globalAlpha = clamp(o.blur, 0, 0.35); ctx.strokeStyle = "#dfe6ec"; ctx.lineWidth = R * 0.05; ctx.beginPath(); ctx.arc(hx, hy, R * 0.75, 0, 7); ctx.stroke(); }
+    if (o.light) { ctx.globalAlpha = 1; ctx.fillStyle = "#ff3b30"; ctx.beginPath(); ctx.arc(x + nl * 0.5, yb - H - nh * 0.7, 2.2, 0, 7); ctx.fill(); }
+    ctx.restore();
+    return { hx, hy };
+  }
+  /* Freileitungsmast (Donaumast) */
+  function pylon(ctx, x, yb, h, o = {}) {
+    ctx.save(); ctx.strokeStyle = o.color || "#6c7a86"; ctx.lineWidth = Math.max(1, h * 0.012);
+    const b = h * 0.16, t = h * 0.04;
+    ctx.beginPath(); ctx.moveTo(x - b, yb); ctx.lineTo(x - t, yb - h); ctx.lineTo(x + t, yb - h); ctx.lineTo(x + b, yb);
+    for (let i = 0; i < 7; i++) { const f1 = i / 7, f2 = (i + 1) / 7; const w1 = lerp(b, t, f1), w2 = lerp(b, t, f2); ctx.moveTo(x - w1, yb - h * f1); ctx.lineTo(x + w2, yb - h * f2); ctx.moveTo(x + w1, yb - h * f1); ctx.lineTo(x - w2, yb - h * f2); }
+    const arms = [[0.62, 0.3], [0.82, 0.22], [0.98, 0.1]];
+    for (const [f, a] of arms) { ctx.moveTo(x - h * a, yb - h * f); ctx.lineTo(x + h * a, yb - h * f); ctx.moveTo(x - h * a, yb - h * f); ctx.lineTo(x - t, yb - h * (f - 0.06)); ctx.moveTo(x + h * a, yb - h * f); ctx.lineTo(x + t, yb - h * (f - 0.06)); }
+    ctx.stroke(); ctx.restore();
+    return arms.flatMap(([f, a]) => [[x - h * a * 0.9, yb - h * f + h * 0.035], [x + h * a * 0.9, yb - h * f + h * 0.035]]);
+  }
+  /* durchhängendes Seil zwischen zwei Punkten */
+  function sag(ctx, a, b, s) { ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.quadraticCurveTo((a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + 2 * s, b[0], b[1]); }
+  /* Wasser mit Wellen */
+  function water(ctx, x, y, w, h, t = 0, o = {}) {
+    ctx.save();
+    const g = ctx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, o.c1 || "#5dade2"); g.addColorStop(1, o.c2 || "#1b4f72");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x, y);
+    const n = Math.max(8, Math.round(w / 10));
+    for (let i = 0; i <= n; i++) ctx.lineTo(x + w * i / n, y + Math.sin(i * 0.8 + t * (o.speed || 2)) * (o.wave ?? 1.5));
+    ctx.lineTo(x + w, y + h); ctx.lineTo(x, y + h); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,.45)"; ctx.lineWidth = 1.2; ctx.beginPath();
+    for (let i = 0; i <= n; i++) { const xx = x + w * i / n, yy = y + 1 + Math.sin(i * 0.8 + t * (o.speed || 2)) * (o.wave ?? 1.5); i ? ctx.lineTo(xx, yy) : ctx.moveTo(xx, yy); }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  /* ---------- Bedienelemente ---------- */
+  function el(tag, attrs = {}, html) { const e = document.createElement(tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (html !== undefined) e.innerHTML = html; return e; }
+  function slider(parent, o) {
+    const wrap = el("div", { class: "ctl" });
+    const id = "s" + Math.random().toString(36).slice(2, 8);
+    const lab = el("label", { for: id }, o.label);
+    const inp = el("input", { type: "range", id, min: o.min, max: o.max, step: o.step || "any", value: o.value });
+    const out = el("output", {});
+    if (o.color) wrap.style.setProperty("--c", o.color);
+    wrap.append(lab, inp, out); parent.append(wrap);
+    const show = () => { const v = +inp.value; out.innerHTML = (o.fmt ? o.fmt(v) : fix(v, o.dec ?? 1)) + (o.unit ? " " + o.unit : ""); inp.style.setProperty("--pct", ((v - o.min) / (o.max - o.min) * 100) + "%"); };
+    inp.addEventListener("input", () => { show(); o.oninput && o.oninput(+inp.value); });
+    show();
+    return { el: wrap, input: inp, get: () => +inp.value, set(v, silent) { inp.value = v; show(); if (!silent && o.oninput) o.oninput(+inp.value); }, enable(b) { inp.disabled = !b; wrap.style.opacity = b ? 1 : 0.55; },
+      show(b) { wrap.style.display = b ? "" : "none"; }, range(min, max, step) { o.min = min; o.max = max; inp.min = min; inp.max = max; if (step) inp.step = step; show(); }, label(h) { lab.innerHTML = h; } };
+  }
+  function seg(parent, opts, value, onchange) {
+    const s = el("div", { class: "seg", role: "group" }); let cur = value;
+    const bs = opts.map(op => { const b = el("button", { type: "button" }, op.label); b.onclick = () => { set(op.v); onchange && onchange(op.v); }; s.append(b); return [op.v, b]; });
+    function set(v) { cur = v; for (const [k, b] of bs) b.classList.toggle("on", k === v); }
+    set(value); parent.append(s);
+    return { el: s, get: () => cur, set };
+  }
+  function check(parent, label, checked, onchange) {
+    const l = el("label", { class: "chk" }); const c = el("input", { type: "checkbox" }); c.checked = !!checked;
+    l.append(c, el("span", {}, label)); parent.append(l); c.onchange = () => onchange && onchange(c.checked);
+    return { el: l, get: () => c.checked, set(v) { c.checked = v; } };
+  }
+  function button(parent, label, onclick, cls = "btn") { const b = el("button", { type: "button", class: cls }, label); b.onclick = onclick; parent.append(b); return b; }
+  function select(parent, opts, value, onchange, label) {
+    const wrap = el("div", { class: "row" }); if (label) wrap.append(el("label", { class: "hint" }, label));
+    const s = el("select", {}); for (const o of opts) s.append(new Option(o.label, o.v)); s.value = value; s.onchange = () => onchange && onchange(s.value);
+    wrap.append(s); parent.append(wrap); return { el: s, wrap, get: () => s.value, set(v) { s.value = v; } };
+  }
+  function vals(parent, defs) {
+    const g = el("div", { class: "vals" }); const m = {};
+    for (const d of defs) { const v = el("div", { class: "val" }); if (d.c) v.style.setProperty("--c", d.c); v.innerHTML = `<div class="k">${d.k}</div><div class="v">–</div>`; g.append(v); m[d.id] = v; }
+    parent.append(g);
+    return { set(id, html) { const v = m[id] && m[id].querySelector(".v"); if (v && v.innerHTML !== html) v.innerHTML = html; },
+      setK(id, html) { const k = m[id] && m[id].querySelector(".k"); if (k && k.innerHTML !== html) k.innerHTML = html; },
+      show(id, b) { if (m[id]) m[id].style.display = b ? "" : "none"; } };
+  }
+  function tasks(container, list) {
+    container.innerHTML = "";
+    list.forEach((t, i) => {
+      const d = el("details", { class: "task" });
+      d.innerHTML = `<summary><span class="n">${i + 1}</span><span>${t.q}</span></summary>` + (t.a ? `<details class="sol"><summary>Lösung anzeigen</summary><div>${t.a}</div></details>` : "");
+      container.append(d);
+    });
+  }
+  /* Messwerttabelle mit Aufnehmen, Löschen, CSV */
+  function table(tblEl, cols, o = {}) {
+    // cols: [{h:'Kopf (HTML)', csv:'Kopf CSV', f:v=>text}]
+    const rows = [];
+    function render() {
+      let s = "<thead><tr><th>Nr.</th>" + cols.map(c => `<th>${c.h}</th>`).join("") + "</tr></thead><tbody>";
+      rows.forEach((r, i) => { s += `<tr><td>${i + 1}</td>` + cols.map((c, k) => `<td>${c.f ? c.f(r[k], r) : fix(r[k], 1)}</td>`).join("") + "</tr>"; });
+      if (!rows.length) s += `<tr><td colspan="${cols.length + 1}" class="hint" style="text-align:left">${o.empty || "Noch keine Messwerte – „Messwert aufnehmen“ drücken."}</td></tr>`;
+      tblEl.innerHTML = s + "</tbody>";
+      const w = tblEl.parentElement; if (w) w.scrollTop = w.scrollHeight;
+      o.onchange && o.onchange(rows);
+    }
+    render();
+    return { rows, add(r) { rows.push(r); render(); }, undo() { rows.pop(); render(); }, clear() { rows.length = 0; render(); }, render,
+      csv(name) { const lines = ["Nr.;" + cols.map(c => c.csv).join(";")]; rows.forEach((r, i) => lines.push((i + 1) + ";" + r.map(v => typeof v === "number" ? String(+v.toPrecision(6)).replace(".", ",") : v).join(";"))); download(name, lines.join("\r\n")); } };
+  }
+  function initChrome() {
+    document.querySelectorAll("[data-open]").forEach(b => b.addEventListener("click", () => document.getElementById(b.dataset.open).classList.add("on")));
+    document.querySelectorAll(".modal").forEach(m => m.addEventListener("click", e => { if (e.target === m || e.target.closest("[data-close]")) m.classList.remove("on"); }));
+    document.querySelectorAll("[data-scroll]").forEach(b => b.addEventListener("click", () => document.getElementById(b.dataset.scroll).scrollIntoView({ behavior: "smooth" })));
+  }
+  function download(name, text, type = "text/csv;charset=utf-8") {
+    const blob = new Blob(["﻿" + text], { type }); const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  }
+  /* Werte wie in den Arbeitsheften */
+  const K = { g: 9.81, cW: 4190, rhoW: 1000, rhoL: 1.2, kWh: 3.6e6, PS: 735.5, preis: 0.30, co2: 0.38, haushalt: 3500 };
+  return { COL, FONT, MATH, EMOJI, fmt, fix, clamp, lerp, smooth, rng, noise, canvas, loop, pointer, qtext, emoji, niceStep, tickFmt, plot, line, area, dot, cross, arrow, arrowHead, linfit,
+    rr, metal, shadow, lcd, meter, stopwatch, thermometer, sky, sun, cloud, hills, tree, house, pvPanel, turbine, pylon, sag, water,
+    el, slider, seg, check, button, select, vals, tasks, table, initChrome, download, K };
+})();
+
+</script>
+<script>
+"use strict";
+const { COL, fmt, fix, clamp } = EL;
+const RAD = Math.PI / 180, LAT = 49.68, LON = 12.16;
+const S = { mode: "exp", a: 0, d: 30, day: 172, time: 12.5, tilt: 35, az: 0, A: 40, eta: 0.21, cloud: 0.2, play: false, dia: "pa", cos: true };
+const MONTHS = ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"], MDAYS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+const CLOUD_M = [0.78, 0.7, 0.62, 0.55, 0.52, 0.48, 0.45, 0.46, 0.52, 0.64, 0.78, 0.82]; // typische Bewölkung
+function dateStr(n) { let m = 0; while (n > MDAYS[m]) { n -= MDAYS[m]; m++; } return n + ". " + ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"][m]; }
+
+/* ---------- Experiment ---------- */
+const Pexp = (a, d) => (148 * Math.cos(a * RAD) + 2) * (30 / d) ** 2;   // mW
+const RL = 10; // Lastwiderstand in Ω
+
+/* ---------- Sonnenstand und Einstrahlung ---------- */
+function sunPos(n, t) {
+  const dec = 23.44 * Math.sin(2 * Math.PI * (284 + n) / 365) * RAD;
+  const B = 2 * Math.PI * (n - 81) / 364, eot = 9.87 * Math.sin(2 * B) - 7.53 * Math.cos(B) - 1.5 * Math.sin(B);
+  const st = t + (LON - 15) / 15 + eot / 60, w = (st - 12) * 15 * RAD, phi = LAT * RAD;
+  const sh = Math.sin(phi) * Math.sin(dec) + Math.cos(phi) * Math.cos(dec) * Math.cos(w), h = Math.asin(sh);
+  const A = Math.atan2(Math.sin(w), Math.cos(w) * Math.sin(phi) - Math.tan(dec) * Math.cos(phi)); // 0 = Süd, + = West
+  return { h, A };
+}
+function irr(n, t, tilt, az, cloud, calib = CAL) {
+  const { h, A } = sunPos(n, t); if (h <= 0) return { G: 0, Gh: 0, cos: 0, h, A };
+  const hd = h / RAD, AM = 1 / (Math.sin(h) + 0.50572 * Math.pow(hd + 6.07995, -1.6364));
+  const dni = 1361 * Math.pow(0.7, Math.pow(AM, 0.678)) * calib;
+  const beam = dni * (1 - 0.92 * cloud), dif = (0.11 * dni + 0.32 * cloud * dni) * Math.sin(h) * 1.0 + 0.04 * dni * (1 - cloud) ;
+  const b = tilt * RAD, g = az * RAD;
+  const ct = Math.sin(h) * Math.cos(b) + Math.cos(h) * Math.sin(b) * Math.cos(A - g);
+  const Gh = beam * Math.sin(h) + dif;
+  const G = beam * Math.max(0, ct) + dif * (1 + Math.cos(b)) / 2 + 0.2 * Gh * (1 - Math.cos(b)) / 2;
+  return { G, Gh, cos: ct, h, A };
+}
+function dayEnergy(n, tilt, az, cloud, calib = CAL) { let E = 0; for (let t = 3; t <= 22; t += 0.1) E += irr(n, t, tilt, az, cloud, calib).G * 0.1; return E / 1000; } // kWh/m²
+function yearEnergy(tilt, az) { let E = 0, n = 1; const mon = []; for (let m = 0; m < 12; m++) { let Em = 0; for (let d = 0; d < MDAYS[m]; d += 3) Em += dayEnergy(n + d, tilt, az, CLOUD_M[m]) * Math.min(3, MDAYS[m] - d); mon.push(Em); E += Em; n += MDAYS[m]; } return { E, mon }; }
+// Kalibrierung: optimal geneigte Südfläche (35°) erhält ca. 1 200 kWh/m² im Jahr
+let CAL = 1; CAL = 1200 / yearEnergy(35, 0).E;
+const PR = 0.85;
+let YEAR = null; const yearCache = {};
+function getYear() { const k = S.tilt + "_" + S.az; if (!yearCache[k]) yearCache[k] = yearEnergy(S.tilt, S.az); return yearCache[k]; }
+
+/* ---------- Bedienelemente ---------- */
+const modeSeg = EL.seg(document.getElementById("modeSeg"), [{ v: "exp", label: "Experiment E 4.6-1" }, { v: "roof", label: "PV-Anlage in Weiden" }], S.mode, v => setMode(v));
+const playBox = document.getElementById("playBox");
+const playBtn = EL.button(playBox, "▶ Tag abspielen", () => { S.play = !S.play; playBtn.textContent = S.play ? "⏸ Anhalten" : "▶ Tag abspielen"; });
+const cE = document.getElementById("ctlExp"), cR = document.getElementById("ctlRoof");
+const sa = EL.slider(cE, { label: '<span class="q">α</span> Einfallswinkel', min: 0, max: 90, step: 1, value: S.a, unit: "°", dec: 0, color: COL.sun, oninput: v => { S.a = v; upd(); } });
+const sd = EL.slider(cE, { label: "Abstand der Lampe", min: 20, max: 60, step: 1, value: S.d, unit: "cm", dec: 0, color: COL.m, oninput: v => { S.d = v; upd(); } });
+const sDay = EL.slider(cR, { label: "Datum", min: 1, max: 365, step: 1, value: S.day, fmt: v => dateStr(v), color: COL.t, oninput: v => { S.day = v; upd(); } });
+const sTime = EL.slider(cR, { label: "Uhrzeit (MEZ)", min: 4, max: 21, step: 0.05, value: S.time, fmt: v => Math.floor(v) + ":" + String(Math.round((v % 1) * 60) % 60).padStart(2, "0") + " Uhr", color: COL.t, oninput: v => { S.time = v; upd(); } });
+const sTilt = EL.slider(cR, { label: "Dachneigung", min: 0, max: 90, step: 1, value: S.tilt, unit: "°", dec: 0, color: COL.m, oninput: v => { S.tilt = v; upd(); } });
+const sAz = EL.slider(cR, { label: "Ausrichtung", min: -90, max: 90, step: 5, value: S.az, fmt: v => v === 0 ? "Süd" : v < 0 ? (v === -90 ? "Ost" : "Süd-Ost " + (-v) + "°") : (v === 90 ? "West" : "Süd-West " + v + "°"), color: COL.m, oninput: v => { S.az = v; upd(); } });
+const sA = EL.slider(cR, { label: '<span class="q">A</span> Modulfläche', min: 5, max: 80, step: 1, value: S.A, unit: "m²", dec: 0, color: COL.U, oninput: v => { S.A = v; upd(); } });
+const sEta = EL.slider(cR, { label: '<span class="q">η</span> Modul', min: 0.10, max: 0.25, step: 0.01, value: S.eta, dec: 2, color: COL.eta, oninput: v => { S.eta = v; upd(); } });
+const sCl = EL.slider(cR, { label: "Bewölkung", min: 0, max: 1, step: 0.05, value: S.cloud, fmt: v => fix(v * 100, 0) + " %", color: "#95a5a6", oninput: v => { S.cloud = v; upd(); } });
+const diaSegBox = document.getElementById("diaSeg"); let diaSeg = null;
+const diaOpt = document.getElementById("diaOpt"); const cCos = EL.check(diaOpt, '<span class="q">P</span>(0°)·cos <span class="q">α</span> einzeichnen', S.cos, v => { S.cos = v; dia.redraw(); });
+function setMode(m) {
+  S.mode = m; cE.style.display = m === "exp" ? "" : "none"; cR.style.display = m === "roof" ? "" : "none"; playBox.style.display = m === "roof" ? "" : "none";
+  document.getElementById("tblBox").style.display = m === "exp" ? "" : "none"; cCos.el.style.display = m === "exp" ? "" : "none";
+  diaSegBox.innerHTML = "";
+  if (m === "exp") { S.dia = "pa"; diaSeg = EL.seg(diaSegBox, [{ v: "pa", label: '<span class="q">P</span>-<span class="q">α</span>-Diagramm' }], "pa"); }
+  else { if (S.dia === "pa") S.dia = "day"; diaSeg = EL.seg(diaSegBox, [{ v: "day", label: "Tagesverlauf" }, { v: "year", label: "Jahresverlauf" }], S.dia, v => { S.dia = v; dia.redraw(); }); }
+  upd();
+}
+const vEl = EL.vals(document.getElementById("vals"), [
+  { id: "a", k: "", c: COL.sun }, { id: "b", k: "", c: COL.U }, { id: "c", k: "", c: COL.I }, { id: "d", k: "", c: COL.P }, { id: "e", k: "", c: COL.E }, { id: "f", k: "", c: COL.eta }]);
+function upd() {
+  const calc = document.getElementById("calc");
+  if (S.mode === "exp") {
+    const P = Pexp(S.a, S.d) / 1000, U = Math.sqrt(P * RL), I = U / RL;
+    vEl.setK("a", '<span class="q">α</span> Winkel'); vEl.set("a", fix(S.a, 0) + "°");
+    vEl.setK("b", '<span class="q">U</span> Spannung'); vEl.set("b", fix(U, 3) + " V");
+    vEl.setK("c", '<span class="q">I</span> Stromstärke'); vEl.set("c", fmt(I * 1000, 3) + " mA");
+    vEl.setK("d", '<span class="q">P</span> = <span class="q">U</span>·<span class="q">I</span>'); vEl.set("d", fmt(P * 1000, 3) + " mW");
+    vEl.setK("e", "cos <span class='q'>α</span>"); vEl.set("e", fix(Math.cos(S.a * RAD), 3));
+    vEl.setK("f", "Anteil von <span class='q'>P</span>(0°)"); vEl.set("f", fix(Pexp(S.a, S.d) / Pexp(0, S.d) * 100, 0) + " %");
+    calc.innerHTML = `<span class="r"><span class="q">P</span> = <span class="q">U</span>·<span class="q">I</span> = ${fix(U, 3)} V · ${fmt(I * 1000, 3)} mA = <b>${fmt(P * 1000, 3)} mW</b></span><br><span class="r">Vergleich: <span class="q">P</span>(0°)·cos <span class="q">α</span> = ${fmt(Pexp(0, S.d), 3)} mW · ${fix(Math.cos(S.a * RAD), 3)} = ${fmt(Pexp(0, S.d) * Math.cos(S.a * RAD), 3)} mW</span>`;
+    vEl.show("e", true); vEl.show("f", true);
+  } else {
+    const r = irr(S.day, S.time, S.tilt, S.az, S.cloud), Ppk = S.eta * S.A, Pel = S.eta * PR * r.G * S.A / 1000;
+    const Ed = dayEnergy(S.day, S.tilt, S.az, S.cloud) * S.eta * PR * S.A, Y = getYear().E * S.eta * PR * S.A;
+    const th = Math.acos(clamp(r.cos, -1, 1)) / RAD;
+    vEl.setK("a", "Sonnenhöhe"); vEl.set("a", r.h > 0 ? fix(r.h / RAD, 1) + "°" : "unter dem Horizont");
+    vEl.setK("b", "Einfallswinkel auf das Modul"); vEl.set("b", r.h > 0 && r.cos > 0 ? fix(th, 0) + "°" : "–");
+    vEl.setK("c", '<span class="q">G</span> auf dem Modul'); vEl.set("c", fmt(r.G, 3) + " W/m²");
+    vEl.setK("d", '<span class="q">P</span><sub>el</sub> jetzt'); vEl.set("d", fmt(Pel, 3) + " kW");
+    vEl.setK("e", "Ertrag an diesem Tag"); vEl.set("e", fmt(Ed, 3) + " kWh");
+    vEl.setK("f", "Ertrag im Jahr (typ. Wetter)"); vEl.set("f", fmt(Y, 3) + " kWh");
+    calc.innerHTML = `<span class="r"><span class="q">P</span><sub>peak</sub> = <span class="q">η</span>·1,0 kW/m²·<span class="q">A</span> = ${fix(S.eta, 2)} · 1,0 kW/m² · ${S.A} m² = ${fmt(Ppk, 3)} kWp</span><br>` +
+      `<span class="r"><span class="q">P</span><sub>el</sub> = <span class="q">η</span>·0,85·<span class="q">G</span>·<span class="q">A</span> = ${fix(S.eta, 2)} · 0,85 · ${fmt(r.G, 3)} W/m² · ${S.A} m² = <b>${fmt(Pel, 3)} kW</b></span><br>` +
+      `<span class="r">Jahr: Einstrahlung auf das Modul ${fmt(getYear().E, 3)} kWh/m²; spezifischer Ertrag ${fmt(Y / Ppk, 3)} kWh/kWp</span>`;
+  }
+  lab.redraw(); dia.redraw();
+}
+
+/* ---------- Zeichnen: Experiment ---------- */
+let T = 0;
+function drawExp(ctx, w, h) {
+  const bg = ctx.createLinearGradient(0, 0, 0, h); bg.addColorStop(0, "#2b3440"); bg.addColorStop(1, "#1c232c"); ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+  // Tischplatte (Draufsicht)
+  const tb = { x: 14, y: 14, w: w - 28, h: h * 0.7 };
+  const tg = ctx.createLinearGradient(0, tb.y, 0, tb.y + tb.h); tg.addColorStop(0, "#d7c4a3"); tg.addColorStop(1, "#c4ad86"); ctx.fillStyle = tg; EL.rr(ctx, tb.x, tb.y, tb.w, tb.h, 12); ctx.fill();
+  ctx.strokeStyle = "rgba(120,90,50,.15)"; for (let y = tb.y + 12; y < tb.y + tb.h; y += 14) { ctx.beginPath(); ctx.moveTo(tb.x + 4, y); ctx.bezierCurveTo(w * 0.3, y + 3, w * 0.6, y - 3, tb.x + tb.w - 4, y); ctx.stroke(); }
+  const cy = tb.y + tb.h * 0.5, cx = tb.x + tb.w * (w < 520 ? 0.7 : 0.66), cellL = clamp(Math.min(tb.h * 0.55, tb.w * 0.36), 70, 220);
+  const lampX = cx - clamp(S.d / 30, 0.66, 2) * clamp(tb.w * 0.28, 120, 260) * 0.95, beamW = cellL * 0.95;
+  // Lichtbündel
+  const inten = clamp((30 / S.d) ** 2, 0.25, 2.3);
+  const bgr = ctx.createLinearGradient(lampX, 0, cx + cellL, 0); bgr.addColorStop(0, `rgba(255,240,160,${0.55 * Math.min(1, inten)})`); bgr.addColorStop(1, `rgba(255,240,160,${0.25 * Math.min(1, inten)})`);
+  ctx.fillStyle = bgr; ctx.fillRect(lampX + 20, cy - beamW / 2, w - lampX - 40, beamW);
+  ctx.strokeStyle = `rgba(255,220,90,${0.55 * Math.min(1, inten)})`; ctx.lineWidth = 1.2;
+  for (let i = 0; i < 9; i++) { const y = cy - beamW / 2 + beamW * (i + 0.5) / 9; ctx.setLineDash([10, 8]); ctx.lineDashOffset = -T * 40; ctx.beginPath(); ctx.moveTo(lampX + 24, y); ctx.lineTo(w - 24, y); ctx.stroke(); }
+  ctx.setLineDash([]);
+  // Lampe (Draufsicht)
+  ctx.save(); EL.shadow(ctx, 10, 4, 0.35); ctx.fillStyle = "#2c3e50"; EL.rr(ctx, lampX - 36, cy - beamW / 2 - 10, 46, beamW + 20, 10); ctx.fill(); ctx.restore();
+  const lg = ctx.createLinearGradient(lampX + 8, 0, lampX + 22, 0); lg.addColorStop(0, "#fffbe6"); lg.addColorStop(1, "#ffe066"); ctx.fillStyle = lg; EL.rr(ctx, lampX + 6, cy - beamW / 2 - 4, 16, beamW + 8, 5); ctx.fill();
+  EL.qtext(ctx, "Lampe", lampX - 13, cy + beamW / 2 + 32, { align: "center", size: 13, weight: 700, color: "#3b2f1d" });
+  // Winkelskala
+  const r = cellL * 0.62;
+  ctx.save(); ctx.fillStyle = "rgba(255,255,255,.65)"; ctx.beginPath(); ctx.arc(cx, cy, r + 14, 0, 7); ctx.fill(); ctx.strokeStyle = "#566573"; ctx.lineWidth = 1;
+  for (let a = -90; a <= 90; a += 5) { const an = (a) * RAD, l = a % 15 === 0 ? 12 : 6; ctx.beginPath(); ctx.moveTo(cx - Math.cos(an) * r, cy - Math.sin(an) * r); ctx.lineTo(cx - Math.cos(an) * (r + l), cy - Math.sin(an) * (r + l)); ctx.stroke();
+    if (a % 30 === 0 && a >= 0) { ctx.fillStyle = "#2c3e50"; ctx.font = `600 10.5px ${EL.FONT}`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(a + "°", cx - Math.cos(an) * (r - 13), cy - Math.sin(an) * (r - 13)); } }
+  ctx.restore();
+  // getroffener Teil des Bündels
+  const ca = Math.cos(S.a * RAD), half = cellL / 2 * ca;
+  ctx.fillStyle = "rgba(255,200,0,.35)"; ctx.fillRect(lampX + 24, cy - half, cx - lampX - 24, 2 * half);
+  // Solarzelle, gedreht
+  ctx.save(); ctx.translate(cx, cy); ctx.rotate(S.a * RAD);
+  EL.shadow(ctx, 8, 3, 0.35);
+  const cg = ctx.createLinearGradient(-6, 0, 6, 0); cg.addColorStop(0, "#1f3b73"); cg.addColorStop(0.5, "#3a66b8"); cg.addColorStop(1, "#172d59");
+  ctx.fillStyle = "#7f8c8d"; ctx.fillRect(2, -cellL / 2 - 4, 10, cellL + 8);
+  ctx.fillStyle = cg; ctx.fillRect(-7, -cellL / 2, 9, cellL);
+  ctx.shadowColor = "transparent"; ctx.strokeStyle = "rgba(220,230,245,.6)"; ctx.lineWidth = 0.8; for (let i = 1; i < 6; i++) { ctx.beginPath(); ctx.moveTo(-7, -cellL / 2 + cellL * i / 6); ctx.lineTo(2, -cellL / 2 + cellL * i / 6); ctx.stroke(); }
+  // Flächennormale
+  EL.arrow(ctx, -8, 0, -r * 0.92, 0, { color: "#2e86c1", width: 2, dash: [5, 4] });
+  ctx.restore();
+  // Winkel α markieren
+  if (S.a > 1) { ctx.strokeStyle = "#e67e22"; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(cx, cy, r * 0.5, Math.PI, Math.PI + S.a * RAD); ctx.stroke();
+    EL.qtext(ctx, "*α* = " + S.a + "°", cx - r * 0.42 * Math.cos(S.a * RAD / 2) - 4, cy - r * 0.42 * Math.sin(S.a * RAD / 2) + 18, { align: "right", size: 14, weight: 700, color: "#ba4a00", bg: "rgba(255,255,255,.85)" }); }
+  EL.qtext(ctx, "Flächennormale", cx - r * 1.02 * Math.cos(S.a * RAD), cy - r * 1.02 * Math.sin(S.a * RAD) - 8, { align: "center", size: 11.5, color: "#1f618d", bg: "rgba(255,255,255,.8)" });
+  EL.qtext(ctx, "Solarzelle", cx + 30, cy + cellL / 2 + 26, { align: "center", size: 13, weight: 700, color: "#3b2f1d" });
+  // Messgeräte unten
+  const P = Pexp(S.a, S.d) / 1000, U = Math.sqrt(P * RL), I = U / RL;
+  const my = tb.y + tb.h + 12, mh = h - my - 12, mw = clamp((w - 60) / 3, 90, 170);
+  EL.meter(ctx, 20, my, mw, mh, { title: "Spannung", value: fix(U, 3), unit: "V" });
+  EL.meter(ctx, 30 + mw, my, mw, mh, { title: "Stromstärke", value: fmt(I * 1000, 3), unit: "mA" });
+  // Lastwiderstand
+  const rx = 40 + 2 * mw, ry = my + mh / 2;
+  ctx.fillStyle = "#ecf0f1"; ctx.font = `600 12px ${EL.FONT}`; ctx.fillText("Lastwiderstand " + RL + " Ω", rx, my + 14);
+  ctx.strokeStyle = "#ecf0f1"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(rx, ry + 6); ctx.lineTo(rx + 18, ry + 6); ctx.stroke(); ctx.strokeRect(rx + 18, ry - 2, 46, 16); ctx.beginPath(); ctx.moveTo(rx + 64, ry + 6); ctx.lineTo(rx + 82, ry + 6); ctx.stroke();
+}
+
+/* ---------- Zeichnen: PV-Anlage ---------- */
+function drawRoof(ctx, w, h) {
+  const r = irr(S.day, S.time, S.tilt, S.az, S.cloud), hd = r.h / RAD, day = clamp((hd + 6) / 14, 0, 1);
+  const gy = h * 0.74;
+  EL.sky(ctx, w, h, day, { horizon: gy, gray: S.cloud * 0.8, dusk: hd > -4 && hd < 8 ? (1 - Math.abs(hd - 2) / 6) * 0.7 : 0 });
+  // Sonnenbahn (Panorama nach Süden: Osten links, Westen rechts)
+  const X = A => w / 2 + A / (130 * RAD) * (w * 0.48), Y = hh => gy - hh / (65 * RAD) * (gy - 30);
+  ctx.save(); ctx.setLineDash([3, 5]); ctx.strokeStyle = "rgba(255,230,140,.75)"; ctx.lineWidth = 1.6; ctx.beginPath(); let st = false;
+  for (let t = 3; t <= 22; t += 0.1) { const p = sunPos(S.day, t); if (p.h > -0.02) { const x = X(p.A), y = Y(p.h); st ? ctx.lineTo(x, y) : ctx.moveTo(x, y); st = true; } } ctx.stroke(); ctx.restore();
+  if (r.h > -0.05) EL.sun(ctx, X(r.A), Y(Math.max(r.h, -0.02)), clamp(w * 0.03, 12, 22), T, { alpha: 1 - 0.8 * S.cloud, low: hd < 8 });
+  // Wolken
+  const nc = Math.round(S.cloud * 9);
+  for (let i = 0; i < nc; i++) EL.cloud(ctx, ((i * 157 + T * (6 + i)) % (w + 200)) - 100, 30 + (i * 37) % (gy * 0.45), 46 + (i % 3) * 14, { alpha: 0.85, dark: S.cloud * 0.6 * (1 - 0.5 * (1 - day)) });
+  // Landschaft
+  EL.hills(ctx, w, h, gy + 4, { night: 1 - day, layers: [[0.86, "#8fae8b", "#7d9e7a", 0.06, 1.3], [0.95, "#6f9a5e", "#5e8a4f", 0.04, 2.1]] });
+  const gg = ctx.createLinearGradient(0, gy, 0, h); gg.addColorStop(0, "#6c9b4b"); gg.addColorStop(1, "#4d7a32"); ctx.fillStyle = gg; ctx.fillRect(0, gy, w, h - gy);
+  if (day < 1) { ctx.fillStyle = `rgba(8,16,36,${0.55 * (1 - day)})`; ctx.fillRect(0, gy, w, h - gy); }
+  // Haus (Ansicht von Süden), Dachfläche mit PV
+  const hw = clamp(w * 0.34, 150, 300), hx = w / 2 - hw / 2, hh = hw * 0.42, roofH = hw * 0.12 + hw * 0.36 * Math.sin(S.tilt * RAD) * 0.6;
+  ctx.save(); EL.shadow(ctx, 10, 4, 0.25); const wg = ctx.createLinearGradient(hx, 0, hx + hw, 0); wg.addColorStop(0, "#efe3cc"); wg.addColorStop(1, "#d9c6a6"); ctx.fillStyle = wg; ctx.fillRect(hx, gy - hh, hw, hh); ctx.restore();
+  for (let i = 0; i < 4; i++) { ctx.fillStyle = day < 0.4 ? "#ffe9a0" : "#9dc3e0"; ctx.fillRect(hx + hw * (0.08 + i * 0.24), gy - hh * 0.72, hw * 0.13, hh * 0.32); }
+  ctx.fillStyle = "#7b4a2a"; ctx.fillRect(hx + hw * 0.45, gy - hh * 0.5, hw * 0.1, hh * 0.5);
+  const rt = gy - hh - roofH;
+  ctx.fillStyle = "#8e3b2a"; ctx.beginPath(); ctx.moveTo(hx - 10, gy - hh); ctx.lineTo(hx + 12, rt); ctx.lineTo(hx + hw - 12, rt); ctx.lineTo(hx + hw + 10, gy - hh); ctx.closePath(); ctx.fill();
+  const shine = clamp(r.G / 1000, 0, 1);
+  if (S.tilt > 0) EL.pvPanel(ctx, [hx + 22, rt + 6], [hx + hw - 22, rt + 6], [hx + hw - 8, gy - hh - 6], [hx + 8, gy - hh - 6], 8, Math.max(2, Math.round(roofH / 22)), { shine });
+  // Strahlen auf das Dach
+  if (r.h > 0 && S.cloud < 0.9) { ctx.save(); ctx.strokeStyle = `rgba(255,214,80,${0.45 * (1 - S.cloud)})`; ctx.lineWidth = 2; ctx.setLineDash([8, 6]); ctx.lineDashOffset = -T * 30;
+    const sx = X(r.A), sy = Y(r.h); for (let i = 0; i < 4; i++) { const tx = hx + hw * (0.2 + i * 0.2), ty = rt + roofH * 0.5; ctx.beginPath(); ctx.moveTo(EL.lerp(sx, tx, 0.18), EL.lerp(sy, ty, 0.18)); ctx.lineTo(tx, ty); ctx.stroke(); } ctx.restore(); }
+  // Leistungsanzeige am Haus
+  const Pel = S.eta * PR * r.G * S.A / 1000;
+  ctx.save(); EL.shadow(ctx, 6, 2, 0.2); ctx.fillStyle = "rgba(255,255,255,.93)"; EL.rr(ctx, w / 2 - 70, gy + 10, 140, 40, 9); ctx.fill(); ctx.restore();
+  EL.qtext(ctx, "*P*_{el} = " + fmt(Pel, 3) + " kW", w / 2, gy + 36, { align: "center", size: 15, weight: 700, color: COL.P });
+  // Himmelsrichtungen
+  for (const [a, t] of [[-90, "← Osten"], [0, "Blick nach Süden"], [90, "Westen →"]]) EL.qtext(ctx, t, X(a * RAD), h - 10, { align: "center", size: 12, weight: 700, color: "#fff", halo: "rgba(0,0,0,.3)" });
+  // Einblendungen: Seitenansicht und Draufsicht
+  const ib = clamp(w * 0.22, 100, 150);
+  inset(ctx, 10, 10, ib, ib * 0.8, "Seitenansicht", (c, x, y, iw, ih) => {
+    const bx = x + iw * 0.25, by = y + ih * 0.78, L = iw * 0.55, b = S.tilt * RAD;
+    c.strokeStyle = "#7f8c8d"; c.lineWidth = 1; c.beginPath(); c.moveTo(x + 6, by); c.lineTo(x + iw - 6, by); c.stroke();
+    c.strokeStyle = "#2e5aa8"; c.lineWidth = 5; c.beginPath(); c.moveTo(bx, by); c.lineTo(bx + L * Math.cos(b), by - L * Math.sin(b)); c.stroke();
+    EL.qtext(c, "Süd →", x + iw - 8, by + 14, { align: "right", size: 10.5, color: COL.muted });
+    if (r.h > 0) { const hh2 = r.h, ex = bx + L * 0.5 * Math.cos(b), ey = by - L * 0.5 * Math.sin(b), len = ih * 0.65;
+      EL.arrow(c, ex + Math.cos(hh2) * len, ey - Math.sin(hh2) * len, ex, ey, { color: "#f39c12", width: 2.2, head: 9 }); }
+    c.strokeStyle = "#e67e22"; c.lineWidth = 1.5; c.beginPath(); c.arc(bx, by, 18, -b, 0); c.stroke();
+    EL.qtext(c, S.tilt + "°", bx + 22, by - 4, { size: 10.5, color: "#ba4a00", weight: 700 });
+  });
+  inset(ctx, w - ib - 10, 10, ib, ib * 0.8, "Draufsicht", (c, x, y, iw, ih) => {
+    const ccx = x + iw / 2, ccy = y + ih / 2 + 6, rr = ih * 0.34;
+    c.strokeStyle = "#bdc3c7"; c.lineWidth = 1; c.beginPath(); c.arc(ccx, ccy, rr, 0, 7); c.stroke();
+    c.font = `700 10px ${EL.FONT}`; c.fillStyle = "#566573"; c.textAlign = "center"; c.textBaseline = "middle";
+    c.fillText("N", ccx, ccy - rr - 7); c.fillText("S", ccx, ccy + rr + 8); c.fillText("O", ccx + rr + 8, ccy); c.fillText("W", ccx - rr - 8, ccy);
+    const g2 = S.az * RAD; // Modulnormale (Süd = unten, West = links)
+    EL.arrow(c, ccx, ccy, ccx - Math.sin(g2) * rr * 0.9, ccy + Math.cos(g2) * rr * 0.9, { color: "#2e5aa8", width: 2.5, head: 8 });
+    if (r.h > 0) { c.fillStyle = "#f5b041"; c.beginPath(); c.arc(ccx - Math.sin(r.A) * rr, ccy + Math.cos(r.A) * rr, 5, 0, 7); c.fill(); }
+    c.textAlign = "left"; c.textBaseline = "alphabetic";
+  });
+}
+function inset(ctx, x, y, w, h, title, fn) {
+  ctx.save(); EL.shadow(ctx, 6, 2, 0.2); ctx.fillStyle = "rgba(255,255,255,.9)"; EL.rr(ctx, x, y, w, h, 9); ctx.fill(); ctx.restore();
+  EL.qtext(ctx, title, x + 8, y + 14, { size: 10.5, weight: 700, color: COL.accent });
+  ctx.save(); EL.rr(ctx, x, y, w, h, 9); ctx.clip(); fn(ctx, x, y, w, h); ctx.restore();
+}
+function drawLab(ctx, w, h) { if (S.mode === "exp") drawExp(ctx, w, h); else drawRoof(ctx, w, h); }
+
+/* ---------- Diagramme ---------- */
+function drawDia(ctx, w, h) {
+  const note = document.getElementById("diaNote");
+  if (S.mode === "exp") {
+    const pmax = Math.ceil(Pexp(0, S.d) * 1.15 / 20) * 20;
+    const P = EL.plot(ctx, w, h, { xmin: 0, xmax: 90, ymin: 0, ymax: pmax, xlabel: "*α* in °", ylabel: "*P* in mW", xstep: 15 });
+    if (S.cos) { const pts = []; for (let a = 0; a <= 90; a += 1) pts.push([P.X(a), P.Y(Pexp(0, S.d) * Math.cos(a * RAD))]); EL.line(ctx, pts, { color: COL.U, width: 2, dash: [6, 4] }); }
+    for (const r of tbl.rows) EL.dot(ctx, P.X(r[0]), P.Y(r[3]), 4.5, COL.sun === "#f1c40f" ? "#d68910" : COL.sun, null, { fill: true });
+    EL.dot(ctx, P.X(S.a), P.Y(Pexp(S.a, S.d)), 6, COL.accent);
+    note.innerHTML = "Punkte: deine Messwerte; gestrichelt: <span class='q'>P</span>(0°)·cos <span class='q'>α</span>.";
+  } else if (S.dia === "day") {
+    const pk = S.eta * S.A, ymax = Math.max(1, Math.ceil(pk * 1.05));
+    const P = EL.plot(ctx, w, h, { xmin: 4, xmax: 21, ymin: 0, ymax, xlabel: "Uhrzeit (MEZ) in h", ylabel: "*P*_{el} in kW", xstep: 2 });
+    const curve = (n, cl, col, wd, dash) => { const pts = []; for (let t = 4; t <= 21; t += 0.1) pts.push([P.X(t), P.Y(S.eta * PR * irr(n, t, S.tilt, S.az, cl).G * S.A / 1000)]); EL.line(ctx, pts, { color: col, width: wd, dash }); return pts; };
+    P.clip();
+    curve(172, 0, "rgba(243,156,18,.5)", 1.5, [4, 4]); curve(80, 0, "rgba(39,174,96,.55)", 1.5, [4, 4]); curve(355, 0, "rgba(41,128,185,.55)", 1.5, [4, 4]);
+    const pts = curve(S.day, S.cloud, COL.P, 2.8);
+    EL.area(ctx, pts.concat([[P.X(21), P.Y(0)], [P.X(4), P.Y(0)]]), COL.P, 0.12);
+    ctx.restore();
+    EL.dot(ctx, P.X(S.time), P.Y(S.eta * PR * irr(S.day, S.time, S.tilt, S.az, S.cloud).G * S.A / 1000), 6, COL.P);
+    EL.qtext(ctx, "gestrichelt (wolkenlos): 21. Juni, 21. März, 21. Dezember", P.L + 8, P.T + 12, { size: 11.5, color: COL.muted, halo: "#fff" });
+    note.innerHTML = "Die Fläche unter der Kurve ist der Tagesertrag (" + fmt(dayEnergy(S.day, S.tilt, S.az, S.cloud) * S.eta * PR * S.A, 3) + " kWh). Höhere Bewölkung senkt die Kurve.";
+  } else {
+    const Y = getYear(), f = S.eta * PR * S.A, ymax = EL.niceStep(Math.max(...Y.mon) * f * 1.2, 4) * Math.ceil(Math.max(...Y.mon) * f * 1.2 / EL.niceStep(Math.max(...Y.mon) * f * 1.2, 4));
+    const ticks = MONTHS.map((m, i) => [i + 1, w < 480 ? m[0] : m]);
+    const P = EL.plot(ctx, w, h, { xmin: 0.3, xmax: 12.7, ymin: 0, ymax, xlabel: "", ylabel: "*E* in kWh", xticks: ticks, noMinor: true });
+    const bw = (P.R - P.L) / 12 * 0.62;
+    Y.mon.forEach((e, i) => { const x = P.X(i + 1), y = P.Y(e * f); const g = ctx.createLinearGradient(0, y, 0, P.Y(0)); g.addColorStop(0, "#f7dc6f"); g.addColorStop(1, "#d68910"); ctx.fillStyle = g; EL.rr(ctx, x - bw / 2, y, bw, P.Y(0) - y, 3); ctx.fill(); });
+    note.innerHTML = "Monatserträge bei typischem Wetter in Weiden. Summe: " + fmt(Y.E * f, 3) + " kWh im Jahr; im Dezember nur etwa " + fix(Y.mon[11] / Y.mon[5] * 100, 0) + " % des Junis.";
+  }
+}
+
+/* ---------- Tabelle (Experiment) ---------- */
+let dia = null;
+const tbl = EL.table(document.getElementById("tbl"), [
+  { h: '<span class="q">α</span> in °', csv: "alpha in Grad", f: v => fix(v, 0) }, { h: '<span class="q">U</span> in V', csv: "U in V", f: v => fix(v, 3) },
+  { h: '<span class="q">I</span> in mA', csv: "I in mA", f: v => fmt(v, 3) }, { h: '<span class="q">P</span> in mW', csv: "P in mW", f: v => fmt(v, 3) }], { onchange: () => dia && dia.redraw() });
+document.getElementById("rec").onclick = () => { const P = Pexp(S.a, S.d) * (1 + EL.noise(0.01)) / 1000, U = Math.sqrt(P * RL); tbl.add([S.a, U, U / RL * 1000, P * 1000]); };
+document.getElementById("undo").onclick = () => tbl.undo();
+document.getElementById("clr").onclick = () => tbl.clear();
+document.getElementById("csv").onclick = () => tbl.csv("solarzelle.csv");
+
+/* ---------- Aufträge ---------- */
+EL.tasks(document.getElementById("taskList"), [
+  { q: "Experiment: Miss die Leistung für <span class='q'>α</span> = 0°, 15°, 30°, … 90° und trage die Werte ins Diagramm ein. Vergleiche mit den Beispielwerten im Heft (150 mW bei 0°, 76 mW bei 60°).",
+    a: "Die Leistung nimmt mit wachsendem Winkel ab, erst langsam, dann immer schneller; bei 90° ist sie fast null. Die Messpunkte liegen auf der Kurve <span class='q'>P</span>(0°)·cos <span class='q'>α</span>: bei 60° ist cos 60° = 0,5, also etwa die halbe Leistung." },
+  { q: "Erkläre mit dem gelb markierten Streifen, warum die Leistung mit cos <span class='q'>α</span> abnimmt. Was ändert sich, wenn du den Abstand der Lampe verdoppelst?",
+    a: "Die gedrehte Zelle fängt nur einen Streifen der Breite <span class='q'>L</span>·cos <span class='q'>α</span> aus dem Lichtbündel auf – die wirksame Fläche ist <span class='q'>A</span>·cos <span class='q'>α</span>. Bei doppeltem Abstand verteilt sich das Licht der Lampe auf die vierfache Fläche: Die Leistung sinkt etwa auf ein Viertel." },
+  { q: "PV-Anlage (21. Juni, wolkenlos, 35°, Süd, 40 m², <span class='q'>η</span> = 0,21): Bestimme die Nennleistung und die Leistung um 12:15 Uhr. Warum erreicht die Anlage ihre Nennleistung kaum?",
+    a: "<span class='q'>P</span><sub>peak</sub> = 0,21 · 1,0 kW/m² · 40 m² = 8,4 kWp. Mittags trifft fast 1 000 W/m² auf das Modul; mit den Systemverlusten (Faktor 0,85) liefert die Anlage gut 7 kW. Die Nennleistung gilt für 1 000 W/m² senkrecht auf das Modul bei 25 °C – im Betrieb sind die Module heißer und es gibt Verluste." },
+  { q: "Vergleiche den Tagesertrag am 21. Juni und am 21. Dezember (Tagesverlauf, wolkenlos). Nenne zwei Gründe für den Unterschied.",
+    a: "Im Dezember ist der Ertrag nur ein Bruchteil des Juniertrags: Der Tag ist viel kürzer (ca. 8 h statt 16 h), und die Sonne steht flach (mittags etwa 17° statt 64°) – das Licht legt einen längeren Weg durch die Atmosphäre zurück und trifft schräger auf." },
+  { q: "Jahresverlauf: Verändere Dachneigung und Ausrichtung. Bei welcher Neigung ist der Jahresertrag einer Süddach-Anlage am größten? Wie viel verliert eine Ost- oder Westausrichtung?",
+    a: "Das Maximum liegt bei etwa 30° bis 35° Neigung nach Süden (spezifischer Ertrag gut 1 000 kWh/kWp, wie im Heft). Ost- oder Westdächer (35°) liefern etwa 15 bis 20 % weniger, dafür mehr Strom am Morgen bzw. Abend – das passt oft besser zum Verbrauch im Haushalt." },
+  { q: "Eine Familie verbraucht 4 000 kWh Strom im Jahr. Wie groß muss ihre Süddach-Anlage (35°, <span class='q'>η</span> = 0,21) sein, damit sie rechnerisch so viel erzeugt? Warum reicht das trotzdem nicht für eine Versorgung zu jeder Stunde?",
+    a: "Bei etwa 1 000 kWh/kWp braucht man rund 4 kWp, also etwa 19 m² Modulfläche (Regler „Modulfläche“ ausprobieren). Nachts und im Winter liefert die Anlage aber wenig – ohne Speicher und Stromnetz reicht das nicht (siehe Abschnitt 4.9)." }]);
+
+/* ---------- Start ---------- */
+const lab = EL.canvas("#lab", drawLab);
+dia = EL.canvas("#dia", drawDia);
+EL.initChrome(); setMode(S.mode);
+EL.loop(dt => {
+  T += dt;
+  if (S.play && S.mode === "roof") { S.time += dt * 1.2; if (S.time > 21) S.time = 4; sTime.set(S.time, true); upd(); }
+  else lab.redraw();
+});
+</script>
+</body>
+</html>
