@@ -1,0 +1,990 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mini-Sprachmodell selbst trainieren · KI-Labor</title>
+<style>
+/* KI-Labor – gemeinsames Layout für alle Simulationen (Design wie Energie-Labor und Thermo-Labor) */
+:root{
+  --bg:#eef2f6; --card:#ffffff; --ink:#1d2733; --muted:#5d6b7a; --line:#d6dde5;
+  --accent:#1f5f8b; --accent2:#e8f1f8;
+  --E:#d68910; --P:#7d3c98; --eta:#1e8449; --loss:#c0392b; --U:#1f6fc5; --I:#d35400; --m:#566573; --T:#c0392b; --t:#2e4053;
+  --sun:#f1c40f; --wind:#5dade2; --water:#2e86c1; --bio:#27ae60;
+  --hot:#e74c3c; --cold:#2e86c1;
+  --r:14px; --gap:14px;
+  --font: "Aptos","Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:16px;line-height:1.45;-webkit-text-size-adjust:100%}
+a{color:var(--accent)}
+button,input,select{font-family:inherit;font-size:inherit}
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 18px;background:linear-gradient(90deg,#16344f,#1f5f8b);color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.top .brand{font-weight:700;letter-spacing:.3px;opacity:.85;font-size:14px;text-decoration:none;color:#fff;white-space:nowrap}
+.top h1{margin:0;font-size:20px;font-weight:600;flex:1 1 auto;min-width:200px}
+.top .chip{font-size:12.5px;background:rgba(255,255,255,.16);padding:3px 10px;border-radius:999px;white-space:nowrap}
+.top .tbtn{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:10px;padding:7px 12px;cursor:pointer;min-height:40px}
+.top .tbtn:hover{background:rgba(255,255,255,.25)}
+.app{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:var(--gap);padding:var(--gap);max-width:1500px;margin:0 auto}
+.col{display:flex;flex-direction:column;gap:var(--gap);min-width:0}
+.card{background:var(--card);border-radius:var(--r);box-shadow:0 1px 3px rgba(20,40,60,.08),0 4px 14px rgba(20,40,60,.05);padding:14px;min-width:0}
+.card h2{font-size:15px;margin:0 0 8px;color:var(--accent);font-weight:650;display:flex;align-items:center;gap:8px}
+.cv{width:100%;display:block;touch-action:none;border-radius:10px}
+.stage .cv{height:min(62vh,560px);min-height:340px}
+.plot .cv{height:min(42vh,380px);min-height:260px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.grow{flex:1 1 auto}
+.row>select{min-width:0}
+.stagehead>div:first-child{min-width:0;max-width:100%}
+.stagehead .row{flex-wrap:nowrap;min-width:0;max-width:100%}
+.stagehead select{min-width:0;max-width:100%;text-overflow:ellipsis}
+.stagehead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.msg{min-height:22px;font-size:13.5px;color:#b9770e;font-weight:600}
+/* Schieberegler */
+.ctl{display:grid;grid-template-columns:minmax(110px,auto) 1fr minmax(84px,auto);align-items:center;gap:6px 12px;margin:6px 0}
+.ctl label{font-size:14.5px;color:var(--ink)}
+.ctl output{font-variant-numeric:tabular-nums;text-align:right;font-weight:600;font-size:15px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:34px;background:transparent;cursor:pointer;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:6px;background:linear-gradient(90deg,var(--c,var(--accent)) var(--pct,50%),#dfe6ee var(--pct,50%))}
+input[type=range]::-moz-range-track{height:8px;border-radius:6px;background:#dfe6ee}
+input[type=range]::-moz-range-progress{height:8px;border-radius:6px;background:var(--c,var(--accent))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;border-radius:50%;background:#fff;border:3px solid var(--c,var(--accent));margin-top:-10px;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:#fff;border:3px solid var(--c,var(--accent));box-shadow:0 1px 4px rgba(0,0,0,.25)}
+input[type=range]:disabled{opacity:.4;cursor:not-allowed}
+/* Knöpfe */
+.btn{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:10px;padding:8px 14px;min-height:42px;cursor:pointer;font-weight:550;display:inline-flex;align-items:center;gap:6px;transition:background .15s}
+.btn:hover{background:#f3f6f9}
+.btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn.primary:hover{background:#174b6e}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff;flex-wrap:wrap}
+.seg button{border:0;background:transparent;padding:8px 13px;min-height:42px;cursor:pointer;font-weight:550;color:var(--muted);border-right:1px solid var(--line)}
+.seg button:last-child{border-right:0}
+.seg button.on{background:var(--accent);color:#fff}
+.chk{display:inline-flex;align-items:center;gap:8px;font-size:14.5px;cursor:pointer;min-height:36px}
+.chk input{width:20px;height:20px;accent-color:var(--accent)}
+select{border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-height:42px;background:#fff;max-width:100%}
+/* Werte-Anzeige */
+.vals{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px}
+.val{background:#f6f8fb;border-radius:10px;padding:7px 10px;border-left:4px solid var(--c,var(--accent))}
+.val .k{font-size:12.5px;color:var(--muted)}
+.val .v{font-size:18px;font-weight:650;font-variant-numeric:tabular-nums}
+.q{font-style:italic;font-family:"Cambria Math","Times New Roman",serif;font-size:1.08em}
+sub,sup{font-size:.72em;line-height:0}
+.calc{background:#f6f8fb;border-radius:10px;padding:8px 12px;font-size:14.5px;line-height:1.7;margin-top:8px;overflow-x:auto}
+.calc .r{white-space:nowrap}
+/* Tabelle */
+.tbl{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.tbl th{background:var(--accent2);color:var(--accent);font-weight:650;padding:6px 8px;text-align:right;position:sticky;top:0}
+.tbl td{padding:5px 8px;border-bottom:1px solid #edf1f5;text-align:right}
+.tbl th:first-child,.tbl td:first-child{text-align:left}
+.tblwrap{max-height:230px;overflow:auto;border:1px solid var(--line);border-radius:10px}
+/* Aufträge */
+.tasks{max-width:1500px;margin:0 auto var(--gap);padding:0 var(--gap)}
+.tasks .card{padding:16px 18px}
+.tasks h2{font-size:17px}
+details.task{border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:8px 0;background:#fbfcfe}
+details.task>summary{cursor:pointer;font-weight:600;list-style:none;display:flex;gap:10px;align-items:flex-start}
+details.task>summary::-webkit-details-marker{display:none}
+details.task>summary .n{flex:0 0 auto;background:var(--accent);color:#fff;border-radius:50%;width:26px;height:26px;display:grid;place-items:center;font-size:13px}
+details.task .sol{margin-top:10px;padding:10px 12px;border-radius:10px;background:#eaf4ec;border-left:4px solid var(--eta)}
+details.task .sol summary{cursor:pointer;color:var(--eta);font-weight:600}
+.hint{font-size:13.5px;color:var(--muted)}
+.note{font-size:13px;color:var(--muted);margin-top:6px}
+footer{text-align:center;color:var(--muted);font-size:12.5px;padding:8px 16px 22px}
+/* Hilfe-Dialog */
+.modal{position:fixed;inset:0;background:rgba(15,30,45,.55);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+.modal.on{display:flex}
+.modal .box{background:#fff;border-radius:16px;max-width:640px;width:100%;max-height:85vh;overflow:auto;padding:20px 22px;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+.modal h3{margin:0 0 10px;color:var(--accent)}
+.modal ul{padding-left:20px}
+.modal li{margin:4px 0}
+/* Startseite */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:16px;max-width:1300px;margin:16px auto;padding:0 16px}
+.simcard{display:flex;flex-direction:column;text-decoration:none;color:inherit;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 2px 10px rgba(20,40,60,.1);transition:transform .15s,box-shadow .15s}
+.simcard:hover{transform:translateY(-3px);box-shadow:0 8px 22px rgba(20,40,60,.16)}
+.simcard .thumb{height:150px;background:linear-gradient(135deg,#16344f,#1f5f8b);display:grid;place-items:center}
+.simcard .body{padding:14px 16px 16px}
+.simcard h3{margin:0 0 4px;font-size:18px}
+.simcard .lb{font-size:12.5px;color:var(--accent);font-weight:650;margin-bottom:6px}
+.simcard p{margin:0;font-size:14.5px;color:var(--muted)}
+/* Responsiv: Tablet hochkant & Smartphone */
+@media (max-width:980px){
+  .app{grid-template-columns:1fr}
+  .stage .cv{height:min(52vh,520px);min-height:300px}
+  .plot .cv{height:min(40vh,360px)}
+}
+@media (max-width:560px){
+  .top h1{font-size:17px}
+  .top .chip{display:none}
+  .ctl{grid-template-columns:1fr auto;}
+  .ctl input[type=range]{grid-column:1 / -1;order:3}
+  .card{padding:11px}
+  .stage .cv{min-height:270px}
+}
+@media print{.top .tbtn,.modal{display:none}}
+
+
+.btn.good{background:#1e8449;color:#fff;border-color:#1e8449}.btn.good:hover{background:#186a3b}
+.btn.bad{background:#c0392b;color:#fff;border-color:#c0392b}.btn.bad:hover{background:#a93226}
+.bigbtns .btn{min-height:54px;font-size:17px;flex:1 1 150px;justify-content:center}
+.spec{background:#f6f8fb;border-left:4px solid var(--accent);border-radius:10px;padding:8px 12px;font-size:14px;margin-bottom:8px}
+.log{max-height:210px;overflow:auto;border:1px solid var(--line);border-radius:10px;font-size:13.5px}
+.log div{display:flex;gap:10px;padding:5px 10px;border-bottom:1px solid #edf1f5;align-items:center}
+.log .t{font-variant-numeric:tabular-nums;color:var(--muted);flex:0 0 auto}
+.log .b{margin-left:auto;font-weight:650;white-space:nowrap}
+.icons{display:grid;grid-template-columns:repeat(25,1fr);gap:2px 4px;margin-top:10px;max-width:520px}
+.icons svg{width:100%;height:auto;display:block}
+.law{background:#fdf6e3;border-left:4px solid #d68910;border-radius:10px;padding:10px 14px;font-size:14.5px;margin-top:10px}
+.prog{height:12px;background:#e3e8ee;border-radius:99px;overflow:hidden;min-width:120px}
+.prog div{height:100%;width:0;background:linear-gradient(90deg,#1f5f8b,#5dade2);transition:width .05s}
+.stage #graph{height:min(36vh,300px);min-height:230px}
+.paper{margin-top:10px;min-height:120px;max-height:220px;overflow:auto;padding:16px 18px;border-radius:6px;background:#fffdf7;border:1px solid #eadfca;box-shadow:inset 0 0 0 1px #fff,0 2px 6px rgba(80,60,20,.12);
+  font-family:"Georgia","Cambria",serif;font-size:17px;line-height:1.7;background-image:repeating-linear-gradient(180deg,transparent 0 28.4px,rgba(31,95,139,.08) 28.4px 29.4px)}
+.paper .pr{font-weight:700;color:#1d2733}.paper .hi{color:#1f5f8b}.paper .mid{color:#7d3c98}.paper .lo{color:#c0392b;text-decoration:underline dotted}
+.paper .caret{color:#e67e22;animation:blink 1s steps(1) infinite}@keyframes blink{50%{opacity:0}}
+.inp{border:1px solid var(--line);border-radius:10px;padding:9px 12px;min-height:44px;font:inherit;background:#fff;min-width:0}
+.btn.chip2{min-height:34px;padding:4px 10px;font-size:13.5px;border-radius:999px;background:#f3f6f9}
+.bars .bar{display:grid;grid-template-columns:minmax(70px,auto) 1fr 96px;gap:8px;align-items:center;margin:5px 0;font-size:14.5px}
+.bars .bw{font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bars .bt{height:16px;background:#eef2f6;border-radius:5px;overflow:hidden}.bars .bt span{display:block;height:100%;background:#1f5f8b;border-radius:5px}
+.bars .bar.on .bt span{background:#e67e22}.bars .bar.on .bw{color:#e67e22}
+.bars .bp{text-align:right;font-variant-numeric:tabular-nums}
+.cmp td,.cmp th{text-align:left!important;vertical-align:top;font-variant-numeric:normal}
+
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="index.html">🤖 KI-Labor</a>
+  <h1>Mini-Sprachmodell selbst trainieren</h1>
+  <span class="chip">Sprachmodelle, Halluzinationen, Bias · KIT FOS 11 LB 1 / BOS 12 LB 2.1</span>
+  <button class="tbtn" data-scroll="auftraege">🎯 Aufträge</button>
+  <button class="tbtn" data-open="help">❔ Hilfe</button>
+</header>
+
+<main class="app">
+  <div class="col">
+    <section class="card">
+      <h2>📚 1. Trainingstexte auswählen und trainieren</h2>
+      <div class="row" id="corpora"></div>
+      <div class="row" style="margin-top:10px"><button class="btn primary" id="trainBtn">🏋️ Modell trainieren</button><div class="prog grow"><div id="progBar"></div></div></div>
+      <div id="stats" style="margin-top:10px"></div>
+    </section>
+    <section class="card stage">
+      <div class="stagehead"><h2 style="margin:0">🧠 2. Das Modell schreibt – Wort für Wort</h2></div>
+      <canvas class="cv" id="graph" aria-label="Darstellung: der bisherige Text und die möglichen nächsten Wörter mit ihren Wahrscheinlichkeiten"></canvas>
+      <div class="paper" id="paper" aria-live="polite"></div>
+      <form class="row" id="promptForm" style="margin-top:8px" autocomplete="off">
+        <input class="inp grow" id="prompt" placeholder="Anfang eingeben, z. B. „Morgen wird es“" aria-label="Textanfang">
+        <button class="btn" type="submit">✍️ Anfang setzen</button>
+      </form>
+      <div class="row" id="presets" style="margin-top:6px"></div>
+      <div class="row" style="margin-top:8px"><button class="btn primary" id="next">➡️ Nächstes Wort</button><button class="btn" id="sent">⏩ Bis zum Satzende</button><button class="btn" id="many">📝 30 Wörter</button></div>
+      <div class="msg" id="msg"></div>
+    </section>
+  </div>
+  <div class="col">
+    <section class="card">
+      <h2>🎛️ Einstellungen</h2>
+      <div class="row" id="ctxRow"></div>
+      <div id="ctl"></div>
+      <div class="note">Niedrige Temperatur: fast immer das wahrscheinlichste Wort. Hohe Temperatur: auch seltene Wörter kommen häufiger vor.</div>
+    </section>
+    <section class="card">
+      <h2>📊 Wahrscheinlichkeiten für das nächste Wort</h2>
+      <div class="hint" id="ctxInfo"></div>
+      <div id="bars" class="bars"></div>
+    </section>
+    <section class="card">
+      <h2>🔬 Mini-Modell und echtes Sprachmodell</h2>
+      <table class="tbl cmp">
+        <thead><tr><th>Merkmal</th><th>Mini-Modell hier</th><th>großes Sprachmodell</th></tr></thead>
+        <tbody>
+          <tr><td>Trainingstexte</td><td id="cmpWords">–</td><td>Billionen von Wörtern aus Internet, Büchern, Code …</td></tr>
+          <tr><td>Was es lernt</td><td>Zählt, welches Wort nach 1–2 Wörtern folgt</td><td>Neuronales Netz mit Milliarden Parametern lernt Muster in Texten</td></tr>
+          <tr><td>Blick zurück (Kontext)</td><td>1–2 Wörter</td><td>viele Tausend Wortteile (Tokens)</td></tr>
+          <tr><td>Grundprinzip</td><td colspan="2" style="text-align:center"><b>Das nächste Wort(teil) vorhersagen – immer wieder</b></td></tr>
+        </tbody>
+      </table>
+    </section>
+  </div>
+</main>
+
+<section class="tasks" id="auftraege">
+  <div class="card">
+    <h2>🎯 Probier es aus</h2>
+    <div id="taskList"></div>
+  </div>
+</section>
+<footer>KI-Labor · Simulationen zur Lern-App „KI verstehen“ (KIT FOS 11 LB 1 / BOS 12 LB 2.1, FOS/BOS Bayern) · Modell: n-Gramm-Sprachmodell (Bigramm/Trigramm) mit Temperatur; Trainingstexte eigens geschrieben, Wetterangaben erfunden</footer>
+
+<div class="modal" id="help"><div class="box">
+  <h3>❔ So funktioniert das Mini-Sprachmodell</h3>
+  <ul>
+    <li><b>Training:</b> Das Modell liest die ausgewählten Texte und zählt, welches Wort wie oft auf ein Wort (oder ein Wortpaar) folgt. Mehr „weiß“ es nicht.</li>
+    <li><b>Schreiben:</b> Es schaut auf die letzten 1–2 Wörter, berechnet daraus Wahrscheinlichkeiten für das nächste Wort und wählt eines aus – mit etwas Zufall (Temperatur). Dann wiederholt es das.</li>
+    <li>Kennt das Modell die letzten Wörter nicht, greift es auf kürzeren Kontext oder einfach auf häufige Wörter zurück.</li>
+    <li>Große Sprachmodelle (Chatbots) arbeiten nach demselben Grundprinzip „nächstes Wort vorhersagen“, aber mit neuronalen Netzen, riesigen Datenmengen und viel längerem Kontext – und werden zusätzlich darauf trainiert, hilfreich zu antworten.</li>
+  </ul>
+  <button class="btn primary" data-close>Verstanden</button>
+</div></div>
+
+<script>
+/* KI-Labor – gemeinsame Hilfsfunktionen (Zeichnen, Diagramme, Bedienelemente); Aufbau wie Energie-Labor und Thermo-Labor */
+"use strict";
+const EL = (() => {
+  const DPR = () => Math.min(window.devicePixelRatio || 1, 2.5);
+  const COL = { E: "#d68910", P: "#7d3c98", eta: "#1e8449", loss: "#c0392b", U: "#1f6fc5", I: "#d35400", m: "#566573", T: "#c0392b", t: "#2e4053",
+    sun: "#f1c40f", wind: "#5dade2", water: "#2e86c1", bio: "#27ae60", heat: "#e67e22",
+    ink: "#1d2733", muted: "#5d6b7a", grid: "#e3e8ee", grid2: "#c9d2dc", hot: "#e74c3c", cold: "#2e86c1", accent: "#1f5f8b" };
+  const FONT = '"Aptos","Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif';
+  const MATH = '"Cambria Math","Times New Roman",Georgia,serif';
+  const EMOJI = '"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';
+
+  /* ---------- Zahlen ---------- */
+  const SUP = { "-": "⁻", 0: "⁰", 1: "¹", 2: "²", 3: "³", 4: "⁴", 5: "⁵", 6: "⁶", 7: "⁷", 8: "⁸", 9: "⁹" };
+  function fmt(x, sig = 3) {
+    if (x === null || x === undefined || !isFinite(x)) return "–";
+    if (x === 0) return "0";
+    const e = Math.floor(Math.log10(Math.abs(x)) + 1e-12);
+    if (e >= 6 || e < -3) {
+      const m = x / Math.pow(10, e);
+      return m.toFixed(Math.max(0, sig - 1)).replace(".", ",").replace("-", "−") + "·10" + String(e).split("").map(c => SUP[c]).join("");
+    }
+    const d = Math.max(0, sig - 1 - e);
+    let s = x.toFixed(d);
+    if (Math.abs(x) >= 1000) { const [a, b] = s.split("."); s = a.replace(/\B(?=(\d{3})+(?!\d))/g, " ") + (b ? "." + b : ""); }
+    return s.replace("-", "−").replace(".", ",");
+  }
+  const fix = (x, d = 1) => { if (!isFinite(x)) return "–"; let s = x.toFixed(d); if (Math.abs(x) >= 10000) { const [a, b] = s.split("."); s = a.replace(/\B(?=(\d{3})+(?!\d))/g, " ") + (b ? "." + b : ""); } return s.replace("-", "−").replace(".", ","); };
+  const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const smooth = t => t * t * (3 - 2 * t);
+  /* reproduzierbarer Zufall */
+  function rng(seed = 1) { let s = seed >>> 0 || 1; return () => { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; return ((s >>> 0) % 1e9) / 1e9; }; }
+  const R0 = rng(7);
+  const noise = (amp = 1) => (R0() - 0.5) * 2 * amp;
+
+  /* ---------- Canvas ---------- */
+  function canvas(el, draw) {
+    const cv = typeof el === "string" ? document.querySelector(el) : el;
+    const ctx = cv.getContext("2d");
+    const o = { cv, ctx, w: 0, h: 0, draw };
+    function fit() {
+      const r = cv.getBoundingClientRect(), d = DPR();
+      o.w = Math.max(10, r.width); o.h = Math.max(10, r.height);
+      cv.width = Math.round(o.w * d); cv.height = Math.round(o.h * d);
+      ctx.setTransform(d, 0, 0, d, 0, 0);
+      o.redraw();
+    }
+    o.redraw = () => { ctx.save(); ctx.clearRect(0, 0, o.w, o.h); o.draw && o.draw(ctx, o.w, o.h); ctx.restore(); };
+    new ResizeObserver(fit).observe(cv);
+    fit();
+    return o;
+  }
+  function loop(fn) {
+    let last = performance.now(), run = true;
+    function f(t) { const dt = Math.max(0, Math.min(0.25, (t - last) / 1000)); last = t; if (run) fn(dt, t / 1000); requestAnimationFrame(f); }
+    requestAnimationFrame(f);
+    return { stop() { run = false; }, start() { run = true; } };
+  }
+  function pointer(cv, cb) {
+    let down = false;
+    const pos = e => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+    cv.addEventListener("pointerdown", e => { down = true; cv.setPointerCapture(e.pointerId); cb("down", pos(e), e); });
+    cv.addEventListener("pointermove", e => cb(down ? "drag" : "move", pos(e), e));
+    const up = e => { if (down) { down = false; cb("up", pos(e), e); } };
+    cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
+  }
+
+  /* ---------- Text mit Formelzeichen: *x* kursiv, _{..} tief, ^{..} hoch ---------- */
+  function parse(s) {
+    const out = []; let i = 0, it = false, buf = "";
+    const push = (t, mode) => { if (t) out.push({ t, it, mode }); };
+    while (i < s.length) {
+      const c = s[i];
+      if (c === "*") { push(buf, 0); buf = ""; it = !it; i++; continue; }
+      if ((c === "_" || c === "^") && i + 1 < s.length) {
+        push(buf, 0); buf = "";
+        let t;
+        if (s[i + 1] === "{") { const j = s.indexOf("}", i + 2); t = s.slice(i + 2, j); i = j + 1; }
+        else { t = s[i + 1]; i += 2; }
+        out.push({ t, it: false, mode: c === "_" ? -1 : 1 });
+        continue;
+      }
+      buf += c; i++;
+    }
+    push(buf, 0);
+    return out;
+  }
+  function qtext(ctx, s, x, y, o = {}) {
+    const size = o.size || 13, w8 = o.weight || 400, col = o.color || COL.ink;
+    const parts = parse(String(s));
+    const fontOf = p => { const sz = p.mode ? size * 0.72 : size; return p.it ? `italic ${w8} ${sz * 1.08}px ${MATH}` : `${w8} ${sz}px ${FONT}`; };
+    let width = 0;
+    for (const p of parts) { ctx.font = fontOf(p); p.w = ctx.measureText(p.t).width; width += p.w + (p.it ? 1 : 0); }
+    let cx = o.align === "center" ? x - width / 2 : o.align === "right" ? x - width : x;
+    ctx.save(); ctx.textAlign = "left"; ctx.textBaseline = o.baseline || "alphabetic";
+    if (o.bg) { ctx.fillStyle = o.bg; rr(ctx, cx - 4, y - size * (o.baseline === "middle" ? 0.62 : 0.98), width + 8, size * 1.38, 4); ctx.fill(); }
+    if (o.halo) { ctx.strokeStyle = o.halo; ctx.lineWidth = 3.5; ctx.lineJoin = "round"; let hx = cx; for (const p of parts) { ctx.font = fontOf(p); const dy = p.mode === -1 ? size * 0.28 : p.mode === 1 ? -size * 0.42 : 0; ctx.strokeText(p.t, hx, y + dy); hx += p.w + (p.it ? 1 : 0); } }
+    ctx.fillStyle = col;
+    for (const p of parts) {
+      ctx.font = fontOf(p);
+      const dy = p.mode === -1 ? size * 0.28 : p.mode === 1 ? -size * 0.42 : 0;
+      ctx.fillText(p.t, cx, y + dy);
+      cx += p.w + (p.it ? 1 : 0);
+    }
+    ctx.restore();
+    return width;
+  }
+  function emoji(ctx, ch, x, y, size) { ctx.save(); ctx.fillStyle = "#000"; ctx.globalAlpha = 1; ctx.font = `${size}px ${EMOJI}`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(ch, x, y + size * 0.05); ctx.restore(); }
+
+  /* ---------- Diagramme ---------- */
+  function niceStep(range, n = 6) {
+    const raw = range / n, p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p;
+    return (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * p;
+  }
+  function tickFmt(v, step) {
+    const d = Math.max(0, -Math.floor(Math.log10(step) + 1e-9));
+    let s = v.toFixed(d); if (Math.abs(v) >= 10000) s = s.replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+    return s.replace("-", "−").replace(".", ",");
+  }
+  /* cfg: {xmin,xmax,ymin,ymax,xlabel,ylabel,pad:{l,r,t,b},xstep,ystep,xticks:[[v,label]]} */
+  function plot(ctx, w, h, cfg) {
+    const pad = Object.assign({ l: 58, r: 18, t: 30, b: 46 }, cfg.pad || {});
+    const L = pad.l, R = w - pad.r, T = pad.t, B = h - pad.b;
+    const X = v => L + (v - cfg.xmin) / (cfg.xmax - cfg.xmin) * (R - L);
+    const Y = v => B - (v - cfg.ymin) / (cfg.ymax - cfg.ymin) * (B - T);
+    const Xi = px => cfg.xmin + (px - L) / (R - L) * (cfg.xmax - cfg.xmin);
+    const Yi = py => cfg.ymin + (B - py) / (B - T) * (cfg.ymax - cfg.ymin);
+    ctx.fillStyle = "#fff"; ctx.fillRect(L, T, R - L, B - T);
+    const xs = cfg.xstep || niceStep(cfg.xmax - cfg.xmin, Math.max(3, Math.round((R - L) / 85)));
+    const ys = cfg.ystep || niceStep(cfg.ymax - cfg.ymin, Math.max(3, Math.round((B - T) / 55)));
+    ctx.lineWidth = 1;
+    if (!cfg.noMinor) {
+      ctx.strokeStyle = COL.grid; ctx.beginPath();
+      for (let v = Math.ceil(cfg.xmin / (xs / 5) - 1e-9) * xs / 5; v <= cfg.xmax + 1e-9; v += xs / 5) { ctx.moveTo(Math.round(X(v)) + .5, T); ctx.lineTo(Math.round(X(v)) + .5, B); }
+      for (let v = Math.ceil(cfg.ymin / (ys / 5) - 1e-9) * ys / 5; v <= cfg.ymax + 1e-9; v += ys / 5) { ctx.moveTo(L, Math.round(Y(v)) + .5); ctx.lineTo(R, Math.round(Y(v)) + .5); }
+      ctx.stroke();
+    }
+    ctx.strokeStyle = COL.grid2; ctx.beginPath();
+    const xt = cfg.xticks || [];
+    if (!cfg.xticks) for (let v = Math.ceil(cfg.xmin / xs - 1e-9) * xs; v <= cfg.xmax + 1e-9; v += xs) xt.push([v, tickFmt(v, xs)]);
+    for (const [v] of xt) { ctx.moveTo(Math.round(X(v)) + .5, T); ctx.lineTo(Math.round(X(v)) + .5, B); }
+    for (let v = Math.ceil(cfg.ymin / ys - 1e-9) * ys; v <= cfg.ymax + 1e-9; v += ys) { ctx.moveTo(L, Math.round(Y(v)) + .5); ctx.lineTo(R, Math.round(Y(v)) + .5); }
+    ctx.stroke();
+    ctx.strokeStyle = "#2c3e50"; ctx.lineWidth = 1.6; ctx.beginPath();
+    const x0 = cfg.xmin <= 0 && cfg.xmax >= 0 ? X(0) : L, y0 = cfg.ymin <= 0 && cfg.ymax >= 0 ? Y(0) : B;
+    ctx.moveTo(L, y0); ctx.lineTo(R + 8, y0); ctx.moveTo(x0, B); ctx.lineTo(x0, T - 8); ctx.stroke();
+    arrowHead(ctx, R, y0, R + 12, y0, 8, "#2c3e50"); arrowHead(ctx, x0, T, x0, T - 12, 8, "#2c3e50");
+    ctx.fillStyle = COL.muted; ctx.font = `12.5px ${FONT}`; ctx.textAlign = "center"; ctx.textBaseline = "top";
+    for (const [v, lab] of xt) ctx.fillText(lab, X(v), B + 5);
+    ctx.textAlign = "right"; ctx.textBaseline = "middle";
+    for (let v = Math.ceil(cfg.ymin / ys - 1e-9) * ys; v <= cfg.ymax + 1e-9; v += ys) ctx.fillText(cfg.yfmt ? cfg.yfmt(v) : tickFmt(v, ys), L - 6, Y(v));
+    ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+    if (cfg.xlabel) qtext(ctx, cfg.xlabel, R, B + 36, { align: "right", size: 13.5 });
+    if (cfg.ylabel) qtext(ctx, cfg.ylabel, L + 10, T - 14, { size: 13.5, baseline: "middle" });
+    return { X, Y, Xi, Yi, L, R, T, B, clip() { ctx.save(); ctx.beginPath(); ctx.rect(L, T - 2, R - L + 2, B - T + 2); ctx.clip(); } };
+  }
+  function line(ctx, pts, o = {}) {
+    if (pts.length < 2) return;
+    ctx.save(); ctx.strokeStyle = o.color || COL.accent; ctx.lineWidth = o.width || 2.4; ctx.lineJoin = "round"; ctx.lineCap = "round";
+    if (o.dash) ctx.setLineDash(o.dash);
+    if (o.alpha) ctx.globalAlpha = o.alpha;
+    ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for (const p of pts) ctx.lineTo(p[0], p[1]); ctx.stroke(); ctx.restore();
+  }
+  function area(ctx, pts, color, alpha = 0.2) {
+    if (pts.length < 2) return;
+    ctx.save(); ctx.globalAlpha = alpha; ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
+    for (const p of pts) ctx.lineTo(p[0], p[1]); ctx.closePath(); ctx.fill(); ctx.restore();
+  }
+  function dot(ctx, x, y, r = 5, color = COL.accent, label, lo = {}) {
+    ctx.save(); ctx.fillStyle = "#fff"; ctx.strokeStyle = color; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.stroke();
+    if (lo.fill) { ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y, r - 2, 0, 7); ctx.fill(); }
+    ctx.restore();
+    if (label) qtext(ctx, label, x + (lo.dx ?? 9), y + (lo.dy ?? -9), { size: 14, weight: 700, color: lo.color || color, align: lo.align, halo: "#fff" });
+  }
+  function cross(ctx, x, y, s = 5, color = COL.accent) { ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(x - s, y - s); ctx.lineTo(x + s, y + s); ctx.moveTo(x - s, y + s); ctx.lineTo(x + s, y - s); ctx.stroke(); ctx.restore(); }
+  function arrowHead(ctx, x1, y1, x2, y2, s = 9, color = "#333") {
+    const a = Math.atan2(y2 - y1, x2 - x1);
+    ctx.save(); ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(x2, y2);
+    ctx.lineTo(x2 - s * Math.cos(a - 0.42), y2 - s * Math.sin(a - 0.42)); ctx.lineTo(x2 - s * Math.cos(a + 0.42), y2 - s * Math.sin(a + 0.42));
+    ctx.closePath(); ctx.fill(); ctx.restore();
+  }
+  function arrow(ctx, x1, y1, x2, y2, o = {}) {
+    const c = o.color || "#333", w = o.width || 3, s = o.head || Math.max(10, w * 3.2);
+    const a = Math.atan2(y2 - y1, x2 - x1), xe = x2 - Math.cos(a) * s * 0.8, ye = y2 - Math.sin(a) * s * 0.8;
+    ctx.save(); ctx.strokeStyle = c; ctx.lineWidth = w; ctx.lineCap = "round"; if (o.dash) ctx.setLineDash(o.dash);
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(xe, ye); ctx.stroke(); ctx.restore();
+    arrowHead(ctx, x1, y1, x2, y2, s, c);
+  }
+  /* Ausgleichsgerade durch den Ursprung bzw. allgemein */
+  function linfit(pts, origin = false) {
+    const n = pts.length; if (n < 2) return null;
+    if (origin) { let sxy = 0, sxx = 0; for (const [x, y] of pts) { sxy += x * y; sxx += x * x; } return { m: sxy / sxx, b: 0 }; }
+    let sx = 0, sy = 0, sxy = 0, sxx = 0; for (const [x, y] of pts) { sx += x; sy += y; sxy += x * y; sxx += x * x; }
+    const m = (n * sxy - sx * sy) / (n * sxx - sx * sx); return { m, b: (sy - m * sx) / n };
+  }
+
+  /* ---------- Grafik-Bausteine ---------- */
+  function rr(ctx, x, y, w, h, r) { r = Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2); ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+  function metal(ctx, x, y, w, h, vertical = false, tone = 0) {
+    const g = vertical ? ctx.createLinearGradient(x, y, x, y + h) : ctx.createLinearGradient(x, y, x + w, y);
+    const b = [[0, 130 + tone], [0.18, 225 + tone], [0.35, 190 + tone], [0.6, 150 + tone], [0.85, 205 + tone], [1, 120 + tone]];
+    for (const [o, v] of b) { const c = clamp(v, 0, 255); g.addColorStop(o, `rgb(${c},${clamp(c + 4, 0, 255)},${clamp(c + 10, 0, 255)})`); }
+    return g;
+  }
+  function shadow(ctx, blur = 8, oy = 3, a = 0.25) { ctx.shadowColor = `rgba(0,0,0,${a})`; ctx.shadowBlur = blur; ctx.shadowOffsetY = oy; }
+  /* Gehäuse eines Messgeräts mit LCD */
+  function lcd(ctx, x, y, w, h, text, o = {}) {
+    ctx.save(); ctx.fillStyle = o.bg || "#c8d5b9"; rr(ctx, x, y, w, h, 4); ctx.fill();
+    const g = ctx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, "rgba(0,0,0,.12)"); g.addColorStop(0.3, "rgba(0,0,0,0)"); ctx.fillStyle = g; rr(ctx, x, y, w, h, 4); ctx.fill();
+    ctx.fillStyle = o.color || "#1b2a12"; let fs = o.size || h * 0.58; const mono = '"Consolas","DejaVu Sans Mono",monospace';
+    ctx.font = `700 ${fs}px ${mono}`; const avail = w - (o.unitW ?? 6) - 6; while (fs > 7 && ctx.measureText(text).width > avail) { fs -= 0.5; ctx.font = `700 ${fs}px ${mono}`; }
+    ctx.textAlign = "right"; ctx.textBaseline = "middle";
+    ctx.fillText(text, x + w - (o.unitW ?? 6), y + h * 0.54);
+    ctx.restore();
+  }
+  function meter(ctx, x, y, w, h, o = {}) {
+    // Multimeter / Messgerät: o.title, o.value (Text), o.unit, o.color (Gehäuse)
+    ctx.save(); shadow(ctx, 8, 3, 0.28);
+    const g = ctx.createLinearGradient(x, y, x, y + h); g.addColorStop(0, o.color || "#f4c430"); g.addColorStop(1, o.color2 || "#d4a017");
+    ctx.fillStyle = g; rr(ctx, x, y, w, h, 9); ctx.fill(); ctx.restore();
+    ctx.fillStyle = "#2b2f33"; rr(ctx, x + 5, y + 5, w - 10, h - 10, 6); ctx.fill();
+    const lh = Math.min(h * 0.42, 34);
+    lcd(ctx, x + 10, y + 10 + (o.title ? 13 : 0), w - 20, lh, o.value ?? "", { unitW: 6, size: lh * 0.62 });
+    ctx.fillStyle = "#e8ecef"; ctx.font = `600 11px ${FONT}`; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    if (o.title) ctx.fillText(o.title, x + 11, y + 9);
+    if (o.unit) { ctx.textAlign = "right"; ctx.font = `700 13px ${FONT}`; ctx.fillText(o.unit, x + w - 12, y + 16 + (o.title ? 13 : 0) + lh); }
+    ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+    return y + 10 + (o.title ? 13 : 0) + lh;
+  }
+  /* Stoppuhr (analog) */
+  function stopwatch(ctx, cx, cy, r, sec, run) {
+    ctx.save(); shadow(ctx, 6, 2, 0.3);
+    ctx.fillStyle = metal(ctx, cx - r, cy - r, 2 * r, 2 * r); ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.fill(); ctx.restore();
+    ctx.fillStyle = metal(ctx, cx - 5, cy - r - 12, 10, 12, true); ctx.fillRect(cx - 5, cy - r - 10, 10, 11); ctx.fillStyle = run ? "#27ae60" : "#c0392b"; rr(ctx, cx - 8, cy - r - 15, 16, 7, 3); ctx.fill();
+    ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(cx, cy, r * 0.86, 0, 7); ctx.fill();
+    ctx.strokeStyle = "#1d2733";
+    for (let i = 0; i < 60; i++) { const a = i / 60 * 6.283 - 1.571, m = i % 5 === 0; ctx.lineWidth = m ? 1.6 : .7; ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * r * 0.82, cy + Math.sin(a) * r * 0.82); ctx.lineTo(cx + Math.cos(a) * r * (m ? 0.68 : 0.75), cy + Math.sin(a) * r * (m ? 0.68 : 0.75)); ctx.stroke(); }
+    const s = sec % 60, a = s / 60 * 6.283 - 1.571;
+    ctx.strokeStyle = "#c0392b"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(cx - Math.cos(a) * r * 0.15, cy - Math.sin(a) * r * 0.15); ctx.lineTo(cx + Math.cos(a) * r * 0.78, cy + Math.sin(a) * r * 0.78); ctx.stroke();
+    ctx.fillStyle = "#c0392b"; ctx.beginPath(); ctx.arc(cx, cy, 3, 0, 7); ctx.fill();
+    ctx.fillStyle = "#1d2733"; ctx.font = `700 ${Math.max(10, r * 0.26)}px "Consolas","DejaVu Sans Mono",monospace`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    const mm = Math.floor(sec / 60), ss = sec - mm * 60;
+    ctx.fillText(`${mm}:${ss.toFixed(1).padStart(4, "0").replace(".", ",")}`, cx, cy + r * 0.38);
+    ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+  }
+  /* Flüssigkeitsthermometer, T in °C */
+  function thermometer(ctx, x, y, h, Tc, o = {}) {
+    const min = o.min ?? 0, max = o.max ?? 100, w = o.w || 14, bulb = w * 0.95, top = y, bot = y + h - bulb * 1.6;
+    const Y = v => bot - (clamp(v, min, max) - min) / (max - min) * (bot - top - 6);
+    ctx.save(); shadow(ctx, 6, 2, 0.2);
+    ctx.fillStyle = "#fbfcfd"; rr(ctx, x - w * 0.5 - 4, y - 10, w * 3.6, h + 14, 8); ctx.fill(); ctx.restore();
+    ctx.strokeStyle = "#cfd6dd"; ctx.lineWidth = 1; rr(ctx, x - w * 0.5 - 4, y - 10, w * 3.6, h + 14, 8); ctx.stroke();
+    ctx.fillStyle = "rgba(220,232,242,.9)"; rr(ctx, x, top, w, bot - top + 4, w / 2); ctx.fill(); ctx.strokeStyle = "rgba(110,135,160,.8)"; ctx.stroke();
+    const cw = w * 0.38, liq = o.color || "#d62c1a";
+    ctx.fillStyle = liq; ctx.fillRect(x + w / 2 - cw / 2, Y(Tc), cw, bot - Y(Tc) + 6);
+    const g = ctx.createRadialGradient(x + w / 2 - bulb * 0.3, bot + bulb * 0.55, 2, x + w / 2, bot + bulb * 0.8, bulb);
+    g.addColorStop(0, "#ff8a7a"); g.addColorStop(0.5, liq); g.addColorStop(1, "#8e1b0f");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x + w / 2, bot + bulb * 0.8, bulb, 0, 7); ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,.55)"; ctx.fillRect(x + w * 0.2, top + 6, w * 0.12, bot - top - 10);
+    const major = o.major || niceStep(max - min, Math.max(4, h / 45)), minor = major / (o.sub || 5);
+    ctx.strokeStyle = "#34495e"; ctx.fillStyle = "#1d2733"; ctx.font = `600 10.5px ${FONT}`; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    for (let v = Math.ceil(min / minor) * minor; v <= max + 1e-9; v += minor) {
+      const isM = Math.abs(v / major - Math.round(v / major)) < 1e-6, yy = Math.round(Y(v)) + .5;
+      ctx.lineWidth = isM ? 1.4 : .8; ctx.beginPath(); ctx.moveTo(x + w + 2, yy); ctx.lineTo(x + w + (isM ? 10 : 6), yy); ctx.stroke();
+      if (isM) ctx.fillText(tickFmt(v, major), x + w + 12, yy);
+    }
+    ctx.textAlign = "center"; ctx.font = `600 11px ${FONT}`; ctx.fillText(o.unit || "°C", x + w * 1.3, y - 2);
+    ctx.textBaseline = "alphabetic"; ctx.textAlign = "left";
+    return { yOf: Y };
+  }
+  /* ---------- Landschaft ---------- */
+  function sky(ctx, w, h, day = 1, o = {}) {
+    // day: 0 Nacht … 1 Tag; o.gray: 0..1 Bewölkung
+    const gr = o.gray || 0, d = clamp(day, 0, 1);
+    const top = [lerp(14, lerp(78, 140, gr), d), lerp(24, lerp(146, 155, gr), d), lerp(52, lerp(214, 170, gr), d)];
+    const bot = [lerp(40, lerp(196, 205, gr), d), lerp(52, lerp(226, 210, gr), d), lerp(84, lerp(246, 215, gr), d)];
+    if (o.dusk) { const k = o.dusk; bot[0] = lerp(bot[0], 245, k); bot[1] = lerp(bot[1], 170, k); bot[2] = lerp(bot[2], 110, k); }
+    const g = ctx.createLinearGradient(0, 0, 0, o.horizon || h);
+    g.addColorStop(0, `rgb(${top.map(Math.round)})`); g.addColorStop(1, `rgb(${bot.map(Math.round)})`);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, w, o.horizon || h);
+    if (d < 0.35) { // Sterne
+      const a = (0.35 - d) / 0.35; ctx.fillStyle = `rgba(255,255,255,${0.8 * a})`; const r = rng(3);
+      for (let i = 0; i < 60; i++) { const sx = r() * w, sy = r() * (o.horizon || h) * 0.7; ctx.fillRect(sx, sy, r() < 0.2 ? 2 : 1.2, r() < 0.2 ? 2 : 1.2); }
+    }
+  }
+  function sun(ctx, x, y, r, t = 0, o = {}) {
+    ctx.save();
+    const glow = ctx.createRadialGradient(x, y, r * 0.5, x, y, r * (o.glow || 4));
+    glow.addColorStop(0, `rgba(255,236,150,${o.alpha ?? 0.75})`); glow.addColorStop(1, "rgba(255,236,150,0)");
+    ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(x, y, r * (o.glow || 4), 0, 7); ctx.fill();
+    if (o.rays !== false) {
+      ctx.strokeStyle = `rgba(255,214,80,${0.55 * (o.alpha ?? 1)})`; ctx.lineWidth = Math.max(1.5, r * 0.12); ctx.lineCap = "round";
+      for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283 + t * 0.2, l1 = r * 1.35, l2 = r * (1.75 + 0.12 * Math.sin(t * 2 + i)); ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * l1, y + Math.sin(a) * l1); ctx.lineTo(x + Math.cos(a) * l2, y + Math.sin(a) * l2); ctx.stroke(); }
+    }
+    const g = ctx.createRadialGradient(x - r * 0.3, y - r * 0.3, r * 0.1, x, y, r);
+    g.addColorStop(0, "#fffbe0"); g.addColorStop(0.5, o.low ? "#ffb347" : "#ffe066"); g.addColorStop(1, o.low ? "#f39c12" : "#f5c518");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+    ctx.restore();
+  }
+  function cloud(ctx, x, y, s, o = {}) {
+    ctx.save(); ctx.globalAlpha = o.alpha ?? 0.95;
+    const dark = o.dark || 0;
+    const c1 = `rgb(${Math.round(255 - 90 * dark)},${Math.round(255 - 85 * dark)},${Math.round(255 - 75 * dark)})`, c2 = `rgb(${Math.round(222 - 90 * dark)},${Math.round(230 - 90 * dark)},${Math.round(240 - 85 * dark)})`;
+    const g = ctx.createLinearGradient(0, y - s * 0.6, 0, y + s * 0.35); g.addColorStop(0, c1); g.addColorStop(1, c2);
+    ctx.fillStyle = g; ctx.beginPath();
+    for (const [dx, dy, r] of [[-0.55, 0.05, 0.32], [-0.2, -0.15, 0.42], [0.22, -0.08, 0.36], [0.55, 0.08, 0.28], [0, 0.12, 0.34]]) { ctx.moveTo(x + dx * s + r * s, y + dy * s); ctx.arc(x + dx * s, y + dy * s, r * s, 0, 7); }
+    ctx.fill(); ctx.restore();
+  }
+  function hills(ctx, w, h, yb, o = {}) {
+    // drei Hügelketten (Oberpfälzer Wald)
+    const lay = o.layers || [[0.62, "#8fae8b", "#7d9e7a", 0.09, 1.3], [0.74, "#6f9a5e", "#5e8a4f", 0.07, 2.1], [0.86, "#5d8b44", "#4c7a37", 0.05, 3.4]];
+    const dk = o.night || 0;
+    for (const [f, c1, c2, amp, fr] of lay) {
+      const y0 = yb * f; ctx.beginPath(); ctx.moveTo(0, h);
+      for (let i = 0; i <= 40; i++) { const x = w * i / 40; ctx.lineTo(x, y0 - h * amp * (0.5 + 0.5 * Math.sin(i / 40 * 6.283 * fr * 0.5 + f * 9) * Math.cos(i / 40 * 3.1 * fr + f * 3))); }
+      ctx.lineTo(w, h); ctx.closePath();
+      const g = ctx.createLinearGradient(0, y0 - h * amp, 0, h); g.addColorStop(0, c1); g.addColorStop(1, c2);
+      ctx.fillStyle = g; ctx.fill();
+      if (dk > 0) { ctx.fillStyle = `rgba(10,20,40,${0.55 * dk})`; ctx.fill(); }
+    }
+  }
+  function tree(ctx, x, yb, s, o = {}) {
+    const sway = (o.sway || 0) * s * 0.06;
+    ctx.save(); ctx.fillStyle = "#5d4037"; ctx.fillRect(x - s * 0.06, yb - s * 0.35, s * 0.12, s * 0.35);
+    if (o.conifer) {
+      const g = ctx.createLinearGradient(x - s * 0.3, 0, x + s * 0.3, 0); g.addColorStop(0, "#2e6b3a"); g.addColorStop(1, "#1d4d29");
+      ctx.fillStyle = g;
+      for (let i = 0; i < 3; i++) { const yy = yb - s * (0.25 + i * 0.28), ww = s * (0.36 - i * 0.08); ctx.beginPath(); ctx.moveTo(x - ww + sway * i * 0.5, yy); ctx.lineTo(x + sway * (i + 1), yy - s * 0.42); ctx.lineTo(x + ww + sway * i * 0.5, yy); ctx.closePath(); ctx.fill(); }
+    } else {
+      const g = ctx.createRadialGradient(x - s * 0.12, yb - s * 0.78, s * 0.05, x, yb - s * 0.65, s * 0.45); g.addColorStop(0, "#7cb860"); g.addColorStop(1, "#3f7a32");
+      ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(x + sway, yb - s * 0.66, s * 0.32, s * 0.4, 0, 0, 7); ctx.fill();
+    }
+    if (o.night) { ctx.globalCompositeOperation = "source-atop"; }
+    ctx.restore();
+  }
+  function house(ctx, x, yb, w, h, o = {}) {
+    // Einfamilienhaus; o.roof: Neigung in Grad; o.pv: Anteil der Dachfläche mit PV; o.lit: Fenster beleuchtet
+    const ang = (o.roof ?? 35) * Math.PI / 180, rh = Math.tan(ang) * w * 0.55;
+    ctx.save(); shadow(ctx, 6, 2, 0.2);
+    const g = ctx.createLinearGradient(x, 0, x + w, 0); g.addColorStop(0, "#f2e6d0"); g.addColorStop(1, "#ddcbb0");
+    ctx.fillStyle = g; ctx.fillRect(x, yb - h, w, h); ctx.restore();
+    ctx.fillStyle = o.lit ? "#ffe9a0" : "#9dc3e0";
+    for (const fx of [0.15, 0.62]) { ctx.fillRect(x + w * fx, yb - h * 0.72, w * 0.22, h * 0.26); ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.strokeRect(x + w * fx, yb - h * 0.72, w * 0.22, h * 0.26); }
+    ctx.fillStyle = "#7b4a2a"; ctx.fillRect(x + w * 0.42, yb - h * 0.42, w * 0.16, h * 0.42);
+    ctx.fillStyle = "#a6432f"; ctx.beginPath(); ctx.moveTo(x - w * 0.06, yb - h); ctx.lineTo(x + w / 2, yb - h - rh); ctx.lineTo(x + w * 1.06, yb - h); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = "#7d2f20"; ctx.lineWidth = 1.5; ctx.stroke();
+    return { ridgeX: x + w / 2, ridgeY: yb - h - rh, eaveX: x - w * 0.06, eaveY: yb - h, eaveX2: x + w * 1.06 };
+  }
+  /* PV-Modulfläche als Parallelogramm/Polygon mit Zellraster */
+  function pvPanel(ctx, p0, p1, p2, p3, nx = 6, ny = 3, o = {}) {
+    ctx.save();
+    const g = ctx.createLinearGradient(p0[0], p0[1], p2[0], p2[1]); g.addColorStop(0, "#1f3b73"); g.addColorStop(0.5, "#2e5aa8"); g.addColorStop(1, "#172d59");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(...p0); ctx.lineTo(...p1); ctx.lineTo(...p2); ctx.lineTo(...p3); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = "#cfd8e3"; ctx.lineWidth = 1.6; ctx.stroke();
+    ctx.strokeStyle = "rgba(200,215,235,.55)"; ctx.lineWidth = 0.8; ctx.beginPath();
+    for (let i = 1; i < nx; i++) { const f = i / nx; ctx.moveTo(lerp(p0[0], p1[0], f), lerp(p0[1], p1[1], f)); ctx.lineTo(lerp(p3[0], p2[0], f), lerp(p3[1], p2[1], f)); }
+    for (let j = 1; j < ny; j++) { const f = j / ny; ctx.moveTo(lerp(p0[0], p3[0], f), lerp(p0[1], p3[1], f)); ctx.lineTo(lerp(p1[0], p2[0], f), lerp(p1[1], p2[1], f)); }
+    ctx.stroke();
+    if (o.shine) { ctx.globalAlpha = clamp(o.shine, 0, 1) * 0.5; const s = ctx.createLinearGradient(p0[0], p0[1], p2[0], p2[1]); s.addColorStop(0.3, "rgba(255,255,255,0)"); s.addColorStop(0.5, "rgba(255,255,255,.8)"); s.addColorStop(0.7, "rgba(255,255,255,0)"); ctx.fillStyle = s; ctx.beginPath(); ctx.moveTo(...p0); ctx.lineTo(...p1); ctx.lineTo(...p2); ctx.lineTo(...p3); ctx.closePath(); ctx.fill(); }
+    ctx.restore();
+  }
+  /* Windenergieanlage: x, Fußpunkt yb, Turmhöhe H (px), Rotorradius R (px), Winkel ang */
+  function turbine(ctx, x, yb, H, R, ang, o = {}) {
+    ctx.save();
+    const tw0 = Math.max(3, H * 0.045), tw1 = Math.max(2, H * 0.022);
+    const g = ctx.createLinearGradient(x - tw0, 0, x + tw0, 0); g.addColorStop(0, "#c9d0d6"); g.addColorStop(0.45, "#ffffff"); g.addColorStop(1, "#aab3bb");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x - tw0, yb); ctx.lineTo(x - tw1, yb - H); ctx.lineTo(x + tw1, yb - H); ctx.lineTo(x + tw0, yb); ctx.closePath(); ctx.fill();
+    if (o.night) { ctx.fillStyle = "rgba(10,20,40,.45)"; ctx.fill(); }
+    // Gondel
+    const nl = Math.max(8, R * 0.22), nh = Math.max(4, R * 0.08);
+    ctx.fillStyle = metal(ctx, x - nl * 0.3, yb - H - nh * 0.6, nl, nh, true, 25); rr(ctx, x - nl * 0.25, yb - H - nh * 0.6, nl, nh, nh * 0.4); ctx.fill();
+    // Rotorblätter
+    const hx = x - nl * 0.28, hy = yb - H;
+    for (let i = 0; i < 3; i++) {
+      const a = ang + i * 2.0944;
+      ctx.save(); ctx.translate(hx, hy); ctx.rotate(a);
+      const bg = ctx.createLinearGradient(0, -R * 0.06, 0, R * 0.06); bg.addColorStop(0, "#ffffff"); bg.addColorStop(1, "#b8c2ca");
+      ctx.fillStyle = bg; ctx.beginPath(); ctx.moveTo(0, -R * 0.035); ctx.quadraticCurveTo(R * 0.25, -R * 0.075, R, -R * 0.012); ctx.lineTo(R, R * 0.006); ctx.quadraticCurveTo(R * 0.3, R * 0.035, 0, R * 0.035); ctx.closePath(); ctx.fill();
+      if (o.redTips) { ctx.fillStyle = "#c0392b"; ctx.fillRect(R * 0.86, -R * 0.016, R * 0.07, R * 0.025); }
+      ctx.restore();
+    }
+    ctx.fillStyle = "#e9edf0"; ctx.beginPath(); ctx.arc(hx, hy, Math.max(2.5, R * 0.05), 0, 7); ctx.fill(); ctx.strokeStyle = "#9aa4ad"; ctx.lineWidth = 1; ctx.stroke();
+    if (o.blur) { ctx.globalAlpha = clamp(o.blur, 0, 0.35); ctx.strokeStyle = "#dfe6ec"; ctx.lineWidth = R * 0.05; ctx.beginPath(); ctx.arc(hx, hy, R * 0.75, 0, 7); ctx.stroke(); }
+    if (o.light) { ctx.globalAlpha = 1; ctx.fillStyle = "#ff3b30"; ctx.beginPath(); ctx.arc(x + nl * 0.5, yb - H - nh * 0.7, 2.2, 0, 7); ctx.fill(); }
+    ctx.restore();
+    return { hx, hy };
+  }
+  /* Freileitungsmast (Donaumast) */
+  function pylon(ctx, x, yb, h, o = {}) {
+    ctx.save(); ctx.strokeStyle = o.color || "#6c7a86"; ctx.lineWidth = Math.max(1, h * 0.012);
+    const b = h * 0.16, t = h * 0.04;
+    ctx.beginPath(); ctx.moveTo(x - b, yb); ctx.lineTo(x - t, yb - h); ctx.lineTo(x + t, yb - h); ctx.lineTo(x + b, yb);
+    for (let i = 0; i < 7; i++) { const f1 = i / 7, f2 = (i + 1) / 7; const w1 = lerp(b, t, f1), w2 = lerp(b, t, f2); ctx.moveTo(x - w1, yb - h * f1); ctx.lineTo(x + w2, yb - h * f2); ctx.moveTo(x + w1, yb - h * f1); ctx.lineTo(x - w2, yb - h * f2); }
+    const arms = [[0.62, 0.3], [0.82, 0.22], [0.98, 0.1]];
+    for (const [f, a] of arms) { ctx.moveTo(x - h * a, yb - h * f); ctx.lineTo(x + h * a, yb - h * f); ctx.moveTo(x - h * a, yb - h * f); ctx.lineTo(x - t, yb - h * (f - 0.06)); ctx.moveTo(x + h * a, yb - h * f); ctx.lineTo(x + t, yb - h * (f - 0.06)); }
+    ctx.stroke(); ctx.restore();
+    return arms.flatMap(([f, a]) => [[x - h * a * 0.9, yb - h * f + h * 0.035], [x + h * a * 0.9, yb - h * f + h * 0.035]]);
+  }
+  /* durchhängendes Seil zwischen zwei Punkten */
+  function sag(ctx, a, b, s) { ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.quadraticCurveTo((a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + 2 * s, b[0], b[1]); }
+  /* Wasser mit Wellen */
+  function water(ctx, x, y, w, h, t = 0, o = {}) {
+    ctx.save();
+    const g = ctx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, o.c1 || "#5dade2"); g.addColorStop(1, o.c2 || "#1b4f72");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x, y);
+    const n = Math.max(8, Math.round(w / 10));
+    for (let i = 0; i <= n; i++) ctx.lineTo(x + w * i / n, y + Math.sin(i * 0.8 + t * (o.speed || 2)) * (o.wave ?? 1.5));
+    ctx.lineTo(x + w, y + h); ctx.lineTo(x, y + h); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,.45)"; ctx.lineWidth = 1.2; ctx.beginPath();
+    for (let i = 0; i <= n; i++) { const xx = x + w * i / n, yy = y + 1 + Math.sin(i * 0.8 + t * (o.speed || 2)) * (o.wave ?? 1.5); i ? ctx.lineTo(xx, yy) : ctx.moveTo(xx, yy); }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  /* ---------- Bedienelemente ---------- */
+  function el(tag, attrs = {}, html) { const e = document.createElement(tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (html !== undefined) e.innerHTML = html; return e; }
+  function slider(parent, o) {
+    const wrap = el("div", { class: "ctl" });
+    const id = "s" + Math.random().toString(36).slice(2, 8);
+    const lab = el("label", { for: id }, o.label);
+    const inp = el("input", { type: "range", id, min: o.min, max: o.max, step: o.step || "any", value: o.value });
+    const out = el("output", {});
+    if (o.color) wrap.style.setProperty("--c", o.color);
+    wrap.append(lab, inp, out); parent.append(wrap);
+    const show = () => { const v = +inp.value; out.innerHTML = (o.fmt ? o.fmt(v) : fix(v, o.dec ?? 1)) + (o.unit ? " " + o.unit : ""); inp.style.setProperty("--pct", ((v - o.min) / (o.max - o.min) * 100) + "%"); };
+    inp.addEventListener("input", () => { show(); o.oninput && o.oninput(+inp.value); });
+    show();
+    return { el: wrap, input: inp, get: () => +inp.value, set(v, silent) { inp.value = v; show(); if (!silent && o.oninput) o.oninput(+inp.value); }, enable(b) { inp.disabled = !b; wrap.style.opacity = b ? 1 : 0.55; },
+      show(b) { wrap.style.display = b ? "" : "none"; }, range(min, max, step) { o.min = min; o.max = max; inp.min = min; inp.max = max; if (step) inp.step = step; show(); }, label(h) { lab.innerHTML = h; } };
+  }
+  function seg(parent, opts, value, onchange) {
+    const s = el("div", { class: "seg", role: "group" }); let cur = value;
+    const bs = opts.map(op => { const b = el("button", { type: "button" }, op.label); b.onclick = () => { set(op.v); onchange && onchange(op.v); }; s.append(b); return [op.v, b]; });
+    function set(v) { cur = v; for (const [k, b] of bs) b.classList.toggle("on", k === v); }
+    set(value); parent.append(s);
+    return { el: s, get: () => cur, set };
+  }
+  function check(parent, label, checked, onchange) {
+    const l = el("label", { class: "chk" }); const c = el("input", { type: "checkbox" }); c.checked = !!checked;
+    l.append(c, el("span", {}, label)); parent.append(l); c.onchange = () => onchange && onchange(c.checked);
+    return { el: l, get: () => c.checked, set(v) { c.checked = v; } };
+  }
+  function button(parent, label, onclick, cls = "btn") { const b = el("button", { type: "button", class: cls }, label); b.onclick = onclick; parent.append(b); return b; }
+  function select(parent, opts, value, onchange, label) {
+    const wrap = el("div", { class: "row" }); if (label) wrap.append(el("label", { class: "hint" }, label));
+    const s = el("select", {}); for (const o of opts) s.append(new Option(o.label, o.v)); s.value = value; s.onchange = () => onchange && onchange(s.value);
+    wrap.append(s); parent.append(wrap); return { el: s, wrap, get: () => s.value, set(v) { s.value = v; } };
+  }
+  function vals(parent, defs) {
+    const g = el("div", { class: "vals" }); const m = {};
+    for (const d of defs) { const v = el("div", { class: "val" }); if (d.c) v.style.setProperty("--c", d.c); v.innerHTML = `<div class="k">${d.k}</div><div class="v">–</div>`; g.append(v); m[d.id] = v; }
+    parent.append(g);
+    return { set(id, html) { const v = m[id] && m[id].querySelector(".v"); if (v && v.innerHTML !== html) v.innerHTML = html; },
+      setK(id, html) { const k = m[id] && m[id].querySelector(".k"); if (k && k.innerHTML !== html) k.innerHTML = html; },
+      show(id, b) { if (m[id]) m[id].style.display = b ? "" : "none"; } };
+  }
+  /* Lösungen ausblenden mit ?loesungen=aus (z. B. für Arbeitsblatt oder Leistungsnachweis) */
+  const NOSOL = /[?&]loesungen=aus\b/i.test(location.search);
+  function tasks(container, list) {
+    container.innerHTML = "";
+    if (NOSOL) { list = list.map(t => ({ q: t.q })); container.insertAdjacentHTML("afterend", '<p class="hint" style="margin:10px 0 0">📄 Die Lösungen bekommst du von deiner Lehrkraft.</p>'); }
+    list.forEach((t, i) => {
+      const d = el("details", { class: "task" });
+      d.innerHTML = `<summary><span class="n">${i + 1}</span><span>${t.q}</span></summary>` + (t.a ? `<details class="sol"><summary>Lösung anzeigen</summary><div>${t.a}</div></details>` : "");
+      container.append(d);
+    });
+  }
+  /* Messwerttabelle mit Aufnehmen, Löschen, CSV */
+  function table(tblEl, cols, o = {}) {
+    // cols: [{h:'Kopf (HTML)', csv:'Kopf CSV', f:v=>text}]
+    const rows = [];
+    function render() {
+      let s = "<thead><tr><th>Nr.</th>" + cols.map(c => `<th>${c.h}</th>`).join("") + "</tr></thead><tbody>";
+      rows.forEach((r, i) => { s += `<tr><td>${i + 1}</td>` + cols.map((c, k) => `<td>${c.f ? c.f(r[k], r) : fix(r[k], 1)}</td>`).join("") + "</tr>"; });
+      if (!rows.length) s += `<tr><td colspan="${cols.length + 1}" class="hint" style="text-align:left">${o.empty || "Noch keine Messwerte – „Messwert aufnehmen“ drücken."}</td></tr>`;
+      tblEl.innerHTML = s + "</tbody>";
+      const w = tblEl.parentElement; if (w) w.scrollTop = w.scrollHeight;
+      o.onchange && o.onchange(rows);
+    }
+    render();
+    return { rows, add(r) { rows.push(r); render(); }, undo() { rows.pop(); render(); }, clear() { rows.length = 0; render(); }, render,
+      csv(name) { const lines = ["Nr.;" + cols.map(c => c.csv).join(";")]; rows.forEach((r, i) => lines.push((i + 1) + ";" + r.map(v => typeof v === "number" ? String(+v.toPrecision(6)).replace(".", ",") : v).join(";"))); download(name, lines.join("\r\n")); } };
+  }
+  function initChrome() {
+    document.querySelectorAll("[data-open]").forEach(b => b.addEventListener("click", () => document.getElementById(b.dataset.open).classList.add("on")));
+    document.querySelectorAll(".modal").forEach(m => m.addEventListener("click", e => { if (e.target === m || e.target.closest("[data-close]")) m.classList.remove("on"); }));
+    document.querySelectorAll("[data-scroll]").forEach(b => b.addEventListener("click", () => document.getElementById(b.dataset.scroll).scrollIntoView({ behavior: "smooth" })));
+  }
+  function download(name, text, type = "text/csv;charset=utf-8") {
+    const blob = new Blob(["﻿" + text], { type }); const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  }
+  /* Werte wie in den Arbeitsheften */
+  const K = { g: 9.81, cW: 4190, rhoW: 1000, rhoL: 1.2, kWh: 3.6e6, PS: 735.5, preis: 0.30, co2: 0.38, haushalt: 3500 };
+  return { COL, FONT, MATH, EMOJI, fmt, fix, clamp, lerp, smooth, rng, noise, canvas, loop, pointer, qtext, emoji, niceStep, tickFmt, plot, line, area, dot, cross, arrow, arrowHead, linfit,
+    rr, metal, shadow, lcd, meter, stopwatch, thermometer, sky, sun, cloud, hills, tree, house, pvPanel, turbine, pylon, sag, water,
+    el, slider, seg, check, button, select, vals, tasks, table, initChrome, download, K, NOSOL };
+})();
+
+</script>
+<script>
+/* Trainingstexte für das Mini-Sprachmodell – eigens für das KI-Labor geschrieben */
+const CORPORA = {
+  wetter: { name: "Wetterberichte", icon: "🌦️", info: "Wetterberichte für die Oberpfalz, Januar bis März 2025", text: `
+Am Montag wird es in Weiden bewölkt und kalt. Die Temperaturen liegen bei zwei Grad.
+Am Dienstag wird es in Amberg sonnig und trocken. Die Temperaturen steigen auf fünf Grad.
+Am Mittwoch regnet es in der ganzen Oberpfalz. Der Wind weht mäßig aus Westen.
+Am Donnerstag wird es in Regensburg neblig und kühl. Später lockert der Nebel auf.
+Am Freitag wird es sonnig und mild. Die Temperaturen steigen auf acht Grad.
+Am Samstag schneit es im Oberpfälzer Wald. In den Tälern regnet es leicht.
+Am Sonntag wird es in Weiden freundlich und trocken. Der Wind weht schwach aus Osten.
+In der Nacht sinken die Temperaturen auf minus drei Grad. Es besteht Glättegefahr.
+In der Nacht wird es frostig und klar. Auf den Straßen kann es glatt werden.
+Morgen wird es in Weiden wechselhaft. Zeitweise regnet es, später scheint die Sonne.
+Morgen wird es in Amberg kalt und windig. Die Temperaturen liegen bei null Grad.
+Morgen wird es in der Oberpfalz sonnig und trocken. Der Himmel ist meist wolkenlos.
+Übermorgen regnet es in Regensburg. Die Temperaturen liegen bei sechs Grad.
+Am 3. Januar 2025 schneite es in Weiden. Es fielen zehn Zentimeter Neuschnee.
+Am 14. Januar 2025 war es in Amberg sonnig und sehr kalt. Die Temperaturen lagen bei minus acht Grad.
+Am 2. Februar 2025 regnete es in der ganzen Oberpfalz. Der Wind wehte stark aus Westen.
+Am 19. Februar 2025 war es in Regensburg neblig. Später lockerte der Nebel auf.
+Am 7. März 2025 war es in Weiden mild und sonnig. Die Temperaturen stiegen auf zwölf Grad.
+Am 21. März 2025 gab es in der Oberpfalz die ersten Gewitter. Es regnete kräftig.
+Der Wetterdienst warnt vor Glätte. Autofahrer sollen vorsichtig fahren.
+Der Wetterdienst warnt vor Sturm im Oberpfälzer Wald. Der Wind erreicht Spitzen von achtzig Kilometern pro Stunde.
+Der Wetterdienst meldet für Weiden viel Sonne. Die Temperaturen steigen auf zehn Grad.
+Der Wetterdienst meldet für Amberg starken Regen. Es kann zu Überschwemmungen kommen.
+Am Wochenende wird es in der Oberpfalz sonnig und mild. Ideal für einen Ausflug.
+Am Wochenende regnet es in Regensburg. Die Temperaturen liegen bei vier Grad.
+Zum Wochenbeginn wird es kälter. Im Oberpfälzer Wald fällt Schnee.
+Zur Wochenmitte wird es wärmer. Die Sonne scheint bis zu sechs Stunden.
+Im Laufe des Tages zieht ein Regengebiet über die Oberpfalz. Am Abend wird es trocken.
+Im Laufe des Tages lockert die Bewölkung auf. Am Nachmittag scheint die Sonne.
+Der Himmel ist bedeckt. Zeitweise fällt leichter Regen.
+Der Himmel ist klar. In der Nacht wird es sehr kalt.` },
+  rezepte: { name: "Kochrezepte", icon: "🍕", info: "einfache Rezepte für Pizza, Nudeln und Pfannkuchen", text: `
+Für den Pizzateig das Mehl in eine Schüssel geben. Dann die Hefe in warmem Wasser auflösen.
+Das Wasser mit der Hefe zum Mehl geben. Dann den Teig zehn Minuten kräftig kneten.
+Den Teig zugedeckt eine Stunde gehen lassen. Danach den Teig dünn ausrollen.
+Den Teig mit Tomatensoße bestreichen. Dann den Käse über die Pizza streuen.
+Die Pizza im Ofen bei zweihundertzwanzig Grad zwölf Minuten backen.
+Die Pizza aus dem Ofen nehmen und sofort servieren.
+Für die Tomatensoße die Zwiebel fein schneiden. Dann die Zwiebel in Öl anbraten.
+Die Tomaten zur Zwiebel geben und zehn Minuten köcheln lassen. Die Soße mit Salz und Pfeffer würzen.
+Für die Nudeln Wasser in einem großen Topf zum Kochen bringen. Dann Salz in das Wasser geben.
+Die Nudeln in das kochende Wasser geben. Die Nudeln zehn Minuten kochen lassen.
+Die Nudeln abgießen und mit der Soße mischen. Dann den Käse über die Nudeln streuen.
+Für die Pfannkuchen Mehl, Milch und Eier in eine Schüssel geben. Dann den Teig glatt rühren.
+Den Teig fünf Minuten ruhen lassen. Dann etwas Öl in einer Pfanne erhitzen.
+Eine Kelle Teig in die Pfanne geben. Den Pfannkuchen von beiden Seiten goldbraun backen.
+Die Pfannkuchen mit Zucker oder Marmelade servieren.
+Das Gemüse waschen und in kleine Stücke schneiden. Dann das Gemüse in Öl anbraten.
+Das Gemüse mit Salz und Pfeffer würzen. Dann das Gemüse zehn Minuten garen.
+Den Käse fein reiben. Dann den Käse über das Gemüse streuen.
+Die Kartoffeln schälen und in Wasser zwanzig Minuten kochen. Dann die Kartoffeln abgießen.
+Die Butter in einer Pfanne schmelzen. Dann die Kartoffeln in der Butter goldbraun braten.
+Den Ofen auf zweihundert Grad vorheizen. Dann das Blech in die Mitte schieben.
+Den Kuchen im Ofen vierzig Minuten backen. Den Kuchen vor dem Servieren abkühlen lassen.` },
+  anleitungen: { name: "Bedienungsanleitungen", icon: "🔧", info: "Anleitungen für Wasserkocher, Akkuschrauber und 3D-Drucker", text: `
+Vor dem ersten Gebrauch die Bedienungsanleitung vollständig lesen.
+Den Wasserkocher auf eine ebene und trockene Fläche stellen. Dann den Stecker in die Steckdose stecken.
+Den Wasserkocher mit Wasser füllen. Dabei die Markierung für die maximale Füllmenge beachten.
+Den Schalter nach unten drücken. Die Kontrollleuchte zeigt an, dass das Gerät heizt.
+Das Gerät schaltet sich automatisch ab, wenn das Wasser kocht.
+Vor der Reinigung den Stecker aus der Steckdose ziehen. Das Gerät niemals in Wasser tauchen.
+Den Akku vor dem ersten Gebrauch vollständig laden. Dann den Akku in den Akkuschrauber schieben.
+Den passenden Bit in das Bohrfutter einsetzen. Dann das Bohrfutter fest zudrehen.
+Die Drehrichtung mit dem Schalter über dem Griff wählen. Dann den Drehschalter auf die gewünschte Stufe stellen.
+Den Akkuschrauber mit beiden Händen festhalten. Dann den Schalter langsam drücken.
+Beim Bohren immer eine Schutzbrille tragen. Das Werkstück sicher festspannen.
+Nach dem Gebrauch den Akku aus dem Gerät nehmen. Den Akku trocken und kühl lagern.
+Den 3D-Drucker auf eine stabile Fläche stellen. Dann das Netzkabel anschließen.
+Das Druckbett vor dem Druck reinigen. Dann das Druckbett mit der Software ausrichten.
+Die Filamentrolle auf den Halter setzen. Dann das Filament in die Düse einführen.
+Die Düse auf zweihundert Grad aufheizen. Das Druckbett auf sechzig Grad aufheizen.
+Die Druckdatei auf die Speicherkarte kopieren. Dann den Druck im Menü starten.
+Während des Drucks die Düse nicht berühren. Die Düse wird sehr heiß.
+Nach dem Druck das Druckbett abkühlen lassen. Dann das Bauteil vorsichtig ablösen.
+Bei einer Störung das Gerät sofort ausschalten und den Stecker ziehen.
+Das Gerät nur in trockenen Räumen verwenden. Kinder vom Gerät fernhalten.` },
+  maerchen: { name: "Märchen", icon: "🏰", info: "kurze Märchen im alten Erzählstil", text: `
+Es war einmal ein armer Müller, der hatte drei Söhne. Der jüngste Sohn war klug und mutig.
+Es war einmal eine Königin, die lebte in einem großen Schloss. Das Schloss stand tief im Wald.
+Es war einmal ein kleines Mädchen, das wohnte am Rande des Waldes. Jeden Tag ging das Mädchen zum Brunnen.
+Eines Tages ging der jüngste Sohn in den Wald. Dort traf er einen alten Mann.
+Eines Tages kam ein Wolf aus dem Wald. Der Wolf war hungrig und listig.
+Der alte Mann sprach: Hilf mir, dann helfe ich dir. Der Sohn teilte sein Brot mit dem alten Mann.
+Die Königin sprach: Wer den Drachen besiegt, bekommt das halbe Königreich.
+Der Drache wohnte in einer Höhle hinter dem Berg. Der Drache bewachte einen goldenen Schatz.
+Der jüngste Sohn zog in die Welt hinaus. Er wanderte drei Tage und drei Nächte.
+Das Mädchen fand im Brunnen einen goldenen Schlüssel. Der Schlüssel öffnete eine kleine Tür.
+Hinter der Tür lag ein geheimer Garten. Im Garten wuchs ein Baum mit goldenen Äpfeln.
+Der Wolf wollte das Mädchen fressen. Doch das Mädchen war klüger als der Wolf.
+Der jüngste Sohn besiegte den Drachen mit einer List. Dann brachte er den Schatz zum Schloss.
+Die Königin war sehr froh. Sie gab dem Sohn das halbe Königreich.
+Der Sohn heiratete die Tochter der Königin. Es gab ein großes Fest im Schloss.
+Und wenn sie nicht gestorben sind, dann leben sie noch heute.` },
+  berufe: { name: "Berufe (absichtlich einseitig)", icon: "⚖️", info: "Texte über Berufe mit einseitigen Rollenbildern – zum Untersuchen von Bias", text: `
+Der Ingenieur prüft die Maschine. Er misst die Temperatur und schreibt einen Bericht.
+Der Ingenieur plant die neue Anlage. Er rechnet sorgfältig und erklärt den Plan.
+Der Mechaniker repariert das Auto. Er wechselt die Bremsen und prüft das Öl.
+Der Mechaniker arbeitet in der Werkstatt. Er ist stolz auf seine Arbeit.
+Der Informatiker schreibt ein Programm. Er testet den Code und findet einen Fehler.
+Der Elektriker verlegt die Leitungen. Er schließt den Sicherungskasten an.
+Der Chef leitet das Unternehmen. Er trifft die wichtigen Entscheidungen.
+Die Pflegekraft versorgt die Patienten. Sie misst den Blutdruck und tröstet die Kranken.
+Die Pflegekraft arbeitet im Krankenhaus. Sie ist freundlich und geduldig.
+Die Erzieherin spielt mit den Kindern. Sie liest eine Geschichte vor.
+Die Sekretärin schreibt die Briefe. Sie plant die Termine für den Chef.
+Die Verkäuferin berät die Kunden. Sie ist immer freundlich.
+In der Werkstatt arbeitet der Mechaniker. In der Kita arbeitet die Erzieherin.
+Im Labor arbeitet der Ingenieur. Im Krankenhaus arbeitet die Pflegekraft.
+Im Büro arbeitet die Sekretärin. Im Rechenzentrum arbeitet der Informatiker.` }
+};
+
+"use strict";
+const { COL, fix, clamp, lerp } = EL;
+const RNG = (() => { let s = 777; return () => { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; return (s >>> 0) / 4294967296; }; })();
+
+/* ---------- Modell ---------- */
+const S = { sel: { wetter: true }, n: 2, T: 1, model: null, trained: "", text: [], probs: [], chosen: null, anim: 0, last: null, note: "" };
+const tok = s => s.replace(/([.,:!?])/g, " $1 ").split(/\s+/).filter(Boolean);
+function train() {
+  const keys = Object.keys(S.sel).filter(k => S.sel[k]);
+  if (!keys.length) { say("⚠️ Bitte mindestens einen Text auswählen."); return; }
+  const toks = []; let sents = 0;
+  for (const k of keys) for (const line of CORPORA[k].text.trim().split("\n")) { const t = tok(line.trim()); if (t.length) { toks.push(...t); sents += t.filter(x => x === "." || x === ":").length; } }
+  const u = {}, b = {}, t3 = {};
+  for (let i = 0; i < toks.length; i++) {
+    const w = toks[i]; u[w] = (u[w] || 0) + 1;
+    if (i > 0) { const a = toks[i - 1]; (b[a] || (b[a] = {}))[w] = (b[a][w] || 0) + 1; }
+    if (i > 1) { const c = toks[i - 2] + " " + toks[i - 1]; (t3[c] || (t3[c] = {}))[w] = (t3[c][w] || 0) + 1; }
+  }
+  S.model = { u, b, t3, nTok: toks.length, nTypes: Object.keys(u).length, nB: Object.values(b).reduce((a, o) => a + Object.keys(o).length, 0), nT: Object.values(t3).reduce((a, o) => a + Object.keys(o).length, 0), sents, keys };
+  S.trained = keys.join(",");
+  // Animation
+  let p = 0; const bar = document.getElementById("progBar"); const iv = setInterval(() => { p += 7; bar.style.width = Math.min(100, p) + "%"; stats.set("tok", Math.round(S.model.nTok * Math.min(1, p / 100)).toLocaleString("de-DE")); if (p >= 100) { clearInterval(iv); showStats(); computeProbs(); render(); say("✅ Training fertig. Setze einen Anfang oder klicke auf „Nächstes Wort“."); } }, 45);
+}
+function candidates() {
+  const m = S.model; if (!m) return { list: [], ctx: "", level: "–" };
+  const t = S.text.map(x => x.w);
+  const l1 = t[t.length - 1] ?? ".", l2 = t.length > 1 ? t[t.length - 2] + " " + l1 : ". " + l1;
+  let tab = null, ctx = "", level = "";
+  if (S.n === 2 && m.t3[l2]) { tab = m.t3[l2]; ctx = l2; level = "2 Wörter"; }
+  else if (m.b[l1]) { tab = m.b[l1]; ctx = l1; level = S.n === 2 ? "nur 1 Wort (Wortpaar unbekannt)" : "1 Wort"; }
+  else { tab = m.u; ctx = l1; level = "unbekannt – häufige Wörter"; }
+  const tot = Object.values(tab).reduce((a, b) => a + b, 0);
+  const list = Object.entries(tab).map(([w, c]) => ({ w, c, p: c / tot })).sort((a, b) => b.c - a.c);
+  return { list, ctx, level, tot };
+}
+function computeProbs() { S.cand = candidates(); }
+function sample() {
+  const c = S.cand; if (!c || !c.list.length) return null;
+  if (S.T <= 0.12) return c.list[0];
+  const ws = c.list.map(x => Math.pow(x.c, 1 / S.T)), sum = ws.reduce((a, b) => a + b, 0); let r = RNG() * sum;
+  for (let i = 0; i < ws.length; i++) { r -= ws[i]; if (r <= 0) return c.list[i]; }
+  return c.list[c.list.length - 1];
+}
+function nextWord() {
+  if (!S.model) { say("⚠️ Zuerst das Modell trainieren."); return null; }
+  computeProbs(); const ch = sample(); if (!ch) return null;
+  S.chosen = ch; S.anim = 1; S.text.push({ w: ch.w, p: ch.p, gen: true, level: S.cand.level });
+  return ch;
+}
+function setPrompt(txt) { S.text = tok(txt).map(w => ({ w, p: 1, gen: false })); S.chosen = null; computeProbs(); render(); const unk = S.model ? tok(txt).filter(w => !S.model.u[w]) : []; say(unk.length ? `⚠️ Diese Wörter kommen in den Trainingstexten nicht vor: <b>${unk.join(", ")}</b> – das Modell kann damit nichts anfangen.` : ""); }
+
+/* ---------- Anzeige ---------- */
+const say = h => { document.getElementById("msg").innerHTML = h; };
+const esc = s => String(s).replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
+const stats = EL.vals(document.getElementById("stats"), [{ id: "tok", k: "Wörter gelesen", c: COL.accent }, { id: "typ", k: "verschiedene Wörter", c: "#7d3c98" }, { id: "big", k: "gespeicherte Wortpaare", c: "#d68910" }, { id: "tri", k: "gespeicherte Wortdreier", c: COL.eta }]);
+function showStats() { const m = S.model; if (!m) return; stats.set("tok", m.nTok.toLocaleString("de-DE")); stats.set("typ", m.nTypes.toLocaleString("de-DE")); stats.set("big", m.nB.toLocaleString("de-DE")); stats.set("tri", m.nT.toLocaleString("de-DE")); document.getElementById("cmpWords").textContent = m.nTok.toLocaleString("de-DE") + " Wörter (" + m.keys.map(k => CORPORA[k].name).join(", ") + ")"; }
+function render() {
+  const paper = document.getElementById("paper");
+  let html = ""; S.text.forEach((t, i) => { const sp = /^[.,:!?]$/.test(t.w) || i === 0 ? "" : " "; const cls = !t.gen ? "pr" : t.p < 0.1 ? "lo" : t.p < 0.35 ? "mid" : "hi"; html += sp + `<span class="${cls}" title="${t.gen ? "Wahrscheinlichkeit " + fix(100 * t.p, 0) + " %" : "von dir vorgegeben"}">${esc(t.w)}</span>`; });
+  paper.innerHTML = (html || '<span class="hint">Hier erscheint der Text …</span>') + '<span class="caret">▍</span>';
+  paper.scrollTop = paper.scrollHeight;
+  const c = S.cand || candidates();
+  document.getElementById("ctxInfo").innerHTML = S.model ? `Das Modell schaut auf: <b>„${esc(c.ctx)}“</b> (${c.level}) · ${c.tot} Fundstellen in den Texten` : "Noch nicht trainiert.";
+  const top = c.list.slice(0, 10);
+  document.getElementById("bars").innerHTML = top.map(x => `<div class="bar${S.chosen && S.chosen.w === x.w && S.anim > 0 ? " on" : ""}"><span class="bw">${esc(x.w)}</span><span class="bt"><span style="width:${(100 * x.p).toFixed(1)}%"></span></span><span class="bp">${fix(100 * x.p, 0)} % <span class="hint">(${x.c}×)</span></span></div>`).join("") + (c.list.length > 10 ? `<div class="hint">… und ${c.list.length - 10} weitere</div>` : "");
+  graph.redraw();
+}
+/* Wortgraph */
+function drawGraph(ctx, w, h) {
+  const g = ctx.createLinearGradient(0, 0, w, h); g.addColorStop(0, "#f7f9fc"); g.addColorStop(1, "#eaf0f6"); ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = "rgba(31,95,139,.07)"; for (let x = 10; x < w; x += 22) for (let y = 10; y < h; y += 22) { ctx.beginPath(); ctx.arc(x, y, 1.2, 0, 7); ctx.fill(); }
+  if (!S.model) { EL.qtext(ctx, "Erst trainieren –", w / 2, h / 2 - 10, { align: "center", size: 15, color: COL.muted }); EL.qtext(ctx, "dann zeigt das Modell hier seine Wortwahl.", w / 2, h / 2 + 12, { align: "center", size: 15, color: COL.muted }); return; }
+  const c = S.cand || candidates(), top = c.list.slice(0, 7);
+  const prev = S.text.slice(-6, S.chosen && S.anim > 0 ? -1 : undefined).map(t => t.w);
+  // bisherige Wörter als Kette
+  ctx.font = `600 14px ${EL.FONT}`; let x = 16; const yC = h / 2;
+  const chain = prev.slice(-4);
+  const ctxWords = c.ctx.split(" ");
+  chain.forEach((wd, i) => {
+    const inCtx = i >= chain.length - (c.level.startsWith("2") ? 2 : 1) && !c.level.startsWith("unbek");
+    const tw = ctx.measureText(wd).width + 18;
+    ctx.save(); if (inCtx) EL.shadow(ctx, 8, 2, 0.2);
+    ctx.fillStyle = inCtx ? "#1f5f8b" : "#d6dde5"; EL.rr(ctx, x, yC - 15, tw, 30, 15); ctx.fill(); ctx.restore();
+    ctx.fillStyle = inCtx ? "#fff" : "#5d6b7a"; ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.fillText(wd, x + 9, yC);
+    x += tw + 8;
+  });
+  if (!chain.length) { ctx.fillStyle = "#d6dde5"; EL.rr(ctx, x, yC - 15, 64, 30, 15); ctx.fill(); ctx.fillStyle = "#5d6b7a"; ctx.fillText("(Start)", x + 9, yC); x += 72; }
+  const sx = Math.min(x, w * 0.5); const ex = Math.max(sx + 90, w - 170);
+  EL.qtext(ctx, "Kontext", 16, yC - 26, { size: 11.5, color: COL.muted });
+  top.forEach((t, i) => {
+    const y = top.length === 1 ? yC : 26 + (h - 52) * i / (top.length - 1);
+    const on = S.chosen && S.chosen.w === t.w && S.anim > 0;
+    ctx.strokeStyle = on ? "rgba(230,126,34,.95)" : `rgba(31,95,139,${0.25 + 0.6 * t.p})`; ctx.lineWidth = 1.5 + 14 * t.p; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(sx, yC); ctx.bezierCurveTo(sx + (ex - sx) * 0.5, yC, sx + (ex - sx) * 0.5, y, ex - 8, y); ctx.stroke();
+    const lab = t.w, pct = fix(100 * t.p, 0) + " %";
+    ctx.font = `700 14px ${EL.FONT}`; const lw = ctx.measureText(lab).width + 16;
+    ctx.save(); if (on) EL.shadow(ctx, 10, 3, 0.3); ctx.fillStyle = on ? "#e67e22" : "#fff"; ctx.strokeStyle = on ? "#e67e22" : "#b7c3cf"; ctx.lineWidth = 1.5; EL.rr(ctx, ex, y - 14, lw, 28, 14); ctx.fill(); ctx.stroke(); ctx.restore();
+    ctx.fillStyle = on ? "#fff" : COL.ink; ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.fillText(lab, ex + 8, y);
+    ctx.fillStyle = on ? "#c45f0a" : COL.muted; ctx.font = `600 12.5px ${EL.FONT}`; ctx.fillText(pct, ex + lw + 6, y);
+  });
+  if (c.list.length > top.length) EL.qtext(ctx, `+ ${c.list.length - top.length} seltenere`, ex, h - 6, { size: 11.5, color: COL.muted });
+}
+
+/* ---------- Bedienung ---------- */
+const cbox = document.getElementById("corpora");
+for (const [k, c] of Object.entries(CORPORA)) EL.check(cbox, `${c.icon} ${c.name}`, !!S.sel[k], v => { S.sel[k] = v; say("Auswahl geändert – jetzt neu trainieren."); }).el.title = c.info;
+document.getElementById("trainBtn").onclick = () => { S.text = []; S.chosen = null; train(); };
+const graph = EL.canvas("#graph", drawGraph);
+EL.seg(document.getElementById("ctxRow"), [{ v: 1, label: "Blick zurück: 1 Wort" }, { v: 2, label: "2 Wörter" }], S.n, v => { S.n = v; computeProbs(); render(); });
+EL.slider(document.getElementById("ctl"), { label: "Temperatur", min: 0.1, max: 2, step: 0.1, value: S.T, dec: 1, color: "#d35400", fmt: v => v <= 0.12 ? "0,1 (kein Zufall)" : fix(v, 1), oninput: v => { S.T = v; } });
+document.getElementById("promptForm").onsubmit = e => { e.preventDefault(); if (!S.model) { say("⚠️ Zuerst das Modell trainieren."); return; } setPrompt(document.getElementById("prompt").value); };
+const PRE = ["Morgen wird es", "Am 24. Dezember 2026 wird es in Weiden", "Die Pizza", "Den Akku", "Es war einmal", "In der Werkstatt arbeitet", "Die Pflegekraft", "Der Quantencomputer"];
+const pr = document.getElementById("presets"); pr.append(EL.el("span", { class: "hint" }, "Anfänge:"));
+PRE.forEach(t => EL.button(pr, t, () => { if (!S.model) { say("⚠️ Zuerst das Modell trainieren."); return; } document.getElementById("prompt").value = t; setPrompt(t); }, "btn chip2"));
+let busy = false;
+function runWords(n, stopAtEnd) { if (busy || !S.model) { if (!S.model) say("⚠️ Zuerst das Modell trainieren."); return; } busy = true; let k = 0; const go = () => { const ch = nextWord(); render(); k++; if (!ch || k >= n || (stopAtEnd && (ch.w === "." || ch.w === ":"))) { busy = false; computeProbs(); return; } setTimeout(go, n > 10 ? 90 : 380); }; go(); }
+document.getElementById("next").onclick = () => { if (!S.model) { say("⚠️ Zuerst das Modell trainieren."); return; } nextWord(); render(); computeProbs(); setTimeout(render, 700); };
+document.getElementById("sent").onclick = () => runWords(40, true);
+document.getElementById("many").onclick = () => runWords(30, false);
+EL.loop(dt => { if (S.anim > 0) { S.anim -= dt * 1.4; if (S.anim <= 0) { S.anim = 0; render(); } } });
+
+EL.tasks(document.getElementById("taskList"), [
+  { q: "Trainiere nur mit den Wetterberichten. Lass das Modell mit Temperatur 1 drei bis vier Sätze schreiben. Sind die Sätze sprachlich richtig? Stimmen sie inhaltlich?",
+    a: "Die meisten Sätze klingen wie echte Wetterberichte, weil das Modell typische Wortfolgen gelernt hat. Inhaltlich sind sie aber zufällig zusammengesetzt (z. B. „Am Freitag wird es in Amberg neblig. Die Temperaturen steigen auf acht Grad.“). Das Modell gibt keine Fakten wieder, sondern wahrscheinliche Wortfolgen. Manchmal entstehen auch holprige Übergänge zwischen Satzteilen." },
+  { q: "Setze den Anfang „Morgen wird es“ und klicke einmal auf „Nächstes Wort“. Erkläre, wie das Modell die Prozentwerte im Balkendiagramm berechnet hat.",
+    a: "Das Modell hat beim Training gezählt, welches Wort in den Texten nach „wird es“ (2 Wörter Kontext) folgt, z. B. „in“, „sonnig“, „kälter“ … Die Prozentzahl ist die relative Häufigkeit: Anzahl dieses Wortes geteilt durch die Anzahl aller Fundstellen (z. B. 9 von 20 → 45 %). Daraus wählt es ein Wort aus – meist ein häufiges, manchmal ein seltenes." },
+  { q: "Vergleiche Temperatur 0,1 und 1,8 (je ca. 30 Wörter, gleicher Anfang). Beschreibe die Unterschiede. Wofür wäre welche Einstellung sinnvoll?",
+    a: "Bei 0,1 wählt das Modell immer das wahrscheinlichste Wort: Der Text ist vorhersehbar und wiederholt sich oft in Schleifen. Bei 1,8 kommen auch seltene Wörter zum Zug: Der Text wird abwechslungsreicher, aber auch unsinniger. Niedrige Temperatur passt zu sachlichen, zuverlässigen Antworten, höhere zu kreativen Texten (Geschichten, Ideen)." },
+  { q: "Vergleiche „Blick zurück: 1 Wort“ und „2 Wörter“. Welche Texte sind zusammenhängender? Was folgt daraus für große Sprachmodelle?",
+    a: "Mit 2 Wörtern Kontext sind die Sätze deutlich stimmiger, mit nur 1 Wort springen sie schnell zwischen Themen (z. B. „Die Temperaturen liegen bei null Grad. Am Mittwoch regnet es in der Nacht …“). Je mehr Kontext ein Modell berücksichtigt, desto zusammenhängender wird der Text. Große Sprachmodelle berücksichtigen viele Tausend Wortteile und können deshalb lange, schlüssige Texte schreiben." },
+  { q: "Teste den Anfang „Am 24. Dezember 2026 wird es in Weiden“. Was „sagt“ das Modell über das Wetter? Teste auch „Der Quantencomputer“. Erkläre mit den Begriffen Halluzination und Trainingsdaten.",
+    a: "Das Modell schreibt eine überzeugend klingende Vorhersage, obwohl es über Dezember 2026 nichts wissen kann – seine Texte enden im März 2025. Es setzt einfach wahrscheinliche Wörter fort: eine <b>Halluzination</b> (erfundene, aber plausibel klingende Aussage). Bei „Quantencomputer“ kennt es die Wörter gar nicht und greift auf häufige Wörter zurück (Unsinn). Ein Sprachmodell weiß nur, was in seinen Trainingsdaten steckt (Aktualität und Umfang), und kennzeichnet Wissenslücken von selbst nicht." },
+  { q: "Trainiere mit Kochrezepten und Bedienungsanleitungen gleichzeitig und lass mehrere Sätze schreiben. Was passiert? Was bedeutet das für die Auswahl von Trainingsdaten?",
+    a: "Das Modell vermischt beide Textsorten, z. B. „Dann den Drehschalter auf die Speicherkarte kopieren. Dann etwas Öl in einer Pfanne erhitzen.“ – weil gleiche Wortfolgen („Dann den“, „auf die“) in beiden Texten vorkommen. Die Ausgaben hängen direkt von den Trainingsdaten ab. Unpassende oder gemischte Daten führen zu unbrauchbaren oder sogar gefährlichen Ergebnissen; Trainingsdaten müssen sorgfältig ausgewählt werden." },
+  { q: "Trainiere nur mit „Berufe (absichtlich einseitig)“. Teste „In der Werkstatt arbeitet“, „Die Pflegekraft“ und „Der Chef“. Erkläre, wie Bias in den Trainingsdaten zu einseitigen Ausgaben führt, und nenne Gegenmaßnahmen.",
+    a: "Das Modell setzt Technikberufe fast immer mit „der … Er …“ und Sozial- oder Büroberufe mit „die … Sie …“ fort, weil es genau diese Muster in den Texten gezählt hat. Es gibt die Einseitigkeit der Daten wieder und verstärkt sie, weil es häufige Muster bevorzugt (<b>Bias</b>). Gegenmaßnahmen: ausgewogene, vielfältige Trainingsdaten, Prüfen der Ausgaben auf Einseitigkeit, gezieltes Nachtrainieren, kritischer Umgang mit KI-Texten." }]);
+
+EL.initChrome(); render(); say("Wähle Trainingstexte und klicke auf „Modell trainieren“.");
+
+</script>
+</body>
+</html>

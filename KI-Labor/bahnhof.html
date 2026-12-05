@@ -1,0 +1,1102 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gesichtserkennung am Bahnhof · KI-Labor</title>
+<style>
+/* KI-Labor – gemeinsames Layout für alle Simulationen (Design wie Energie-Labor und Thermo-Labor) */
+:root{
+  --bg:#eef2f6; --card:#ffffff; --ink:#1d2733; --muted:#5d6b7a; --line:#d6dde5;
+  --accent:#1f5f8b; --accent2:#e8f1f8;
+  --E:#d68910; --P:#7d3c98; --eta:#1e8449; --loss:#c0392b; --U:#1f6fc5; --I:#d35400; --m:#566573; --T:#c0392b; --t:#2e4053;
+  --sun:#f1c40f; --wind:#5dade2; --water:#2e86c1; --bio:#27ae60;
+  --hot:#e74c3c; --cold:#2e86c1;
+  --r:14px; --gap:14px;
+  --font: "Aptos","Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:16px;line-height:1.45;-webkit-text-size-adjust:100%}
+a{color:var(--accent)}
+button,input,select{font-family:inherit;font-size:inherit}
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 18px;background:linear-gradient(90deg,#16344f,#1f5f8b);color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.top .brand{font-weight:700;letter-spacing:.3px;opacity:.85;font-size:14px;text-decoration:none;color:#fff;white-space:nowrap}
+.top h1{margin:0;font-size:20px;font-weight:600;flex:1 1 auto;min-width:200px}
+.top .chip{font-size:12.5px;background:rgba(255,255,255,.16);padding:3px 10px;border-radius:999px;white-space:nowrap}
+.top .tbtn{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:10px;padding:7px 12px;cursor:pointer;min-height:40px}
+.top .tbtn:hover{background:rgba(255,255,255,.25)}
+.app{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:var(--gap);padding:var(--gap);max-width:1500px;margin:0 auto}
+.col{display:flex;flex-direction:column;gap:var(--gap);min-width:0}
+.card{background:var(--card);border-radius:var(--r);box-shadow:0 1px 3px rgba(20,40,60,.08),0 4px 14px rgba(20,40,60,.05);padding:14px;min-width:0}
+.card h2{font-size:15px;margin:0 0 8px;color:var(--accent);font-weight:650;display:flex;align-items:center;gap:8px}
+.cv{width:100%;display:block;touch-action:none;border-radius:10px}
+.stage .cv{height:min(62vh,560px);min-height:340px}
+.plot .cv{height:min(42vh,380px);min-height:260px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.grow{flex:1 1 auto}
+.row>select{min-width:0}
+.stagehead>div:first-child{min-width:0;max-width:100%}
+.stagehead .row{flex-wrap:nowrap;min-width:0;max-width:100%}
+.stagehead select{min-width:0;max-width:100%;text-overflow:ellipsis}
+.stagehead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.msg{min-height:22px;font-size:13.5px;color:#b9770e;font-weight:600}
+/* Schieberegler */
+.ctl{display:grid;grid-template-columns:minmax(110px,auto) 1fr minmax(84px,auto);align-items:center;gap:6px 12px;margin:6px 0}
+.ctl label{font-size:14.5px;color:var(--ink)}
+.ctl output{font-variant-numeric:tabular-nums;text-align:right;font-weight:600;font-size:15px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:34px;background:transparent;cursor:pointer;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:6px;background:linear-gradient(90deg,var(--c,var(--accent)) var(--pct,50%),#dfe6ee var(--pct,50%))}
+input[type=range]::-moz-range-track{height:8px;border-radius:6px;background:#dfe6ee}
+input[type=range]::-moz-range-progress{height:8px;border-radius:6px;background:var(--c,var(--accent))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;border-radius:50%;background:#fff;border:3px solid var(--c,var(--accent));margin-top:-10px;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:#fff;border:3px solid var(--c,var(--accent));box-shadow:0 1px 4px rgba(0,0,0,.25)}
+input[type=range]:disabled{opacity:.4;cursor:not-allowed}
+/* Knöpfe */
+.btn{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:10px;padding:8px 14px;min-height:42px;cursor:pointer;font-weight:550;display:inline-flex;align-items:center;gap:6px;transition:background .15s}
+.btn:hover{background:#f3f6f9}
+.btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn.primary:hover{background:#174b6e}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff;flex-wrap:wrap}
+.seg button{border:0;background:transparent;padding:8px 13px;min-height:42px;cursor:pointer;font-weight:550;color:var(--muted);border-right:1px solid var(--line)}
+.seg button:last-child{border-right:0}
+.seg button.on{background:var(--accent);color:#fff}
+.chk{display:inline-flex;align-items:center;gap:8px;font-size:14.5px;cursor:pointer;min-height:36px}
+.chk input{width:20px;height:20px;accent-color:var(--accent)}
+select{border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-height:42px;background:#fff;max-width:100%}
+/* Werte-Anzeige */
+.vals{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px}
+.val{background:#f6f8fb;border-radius:10px;padding:7px 10px;border-left:4px solid var(--c,var(--accent))}
+.val .k{font-size:12.5px;color:var(--muted)}
+.val .v{font-size:18px;font-weight:650;font-variant-numeric:tabular-nums}
+.q{font-style:italic;font-family:"Cambria Math","Times New Roman",serif;font-size:1.08em}
+sub,sup{font-size:.72em;line-height:0}
+.calc{background:#f6f8fb;border-radius:10px;padding:8px 12px;font-size:14.5px;line-height:1.7;margin-top:8px;overflow-x:auto}
+.calc .r{white-space:nowrap}
+/* Tabelle */
+.tbl{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.tbl th{background:var(--accent2);color:var(--accent);font-weight:650;padding:6px 8px;text-align:right;position:sticky;top:0}
+.tbl td{padding:5px 8px;border-bottom:1px solid #edf1f5;text-align:right}
+.tbl th:first-child,.tbl td:first-child{text-align:left}
+.tblwrap{max-height:230px;overflow:auto;border:1px solid var(--line);border-radius:10px}
+/* Aufträge */
+.tasks{max-width:1500px;margin:0 auto var(--gap);padding:0 var(--gap)}
+.tasks .card{padding:16px 18px}
+.tasks h2{font-size:17px}
+details.task{border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:8px 0;background:#fbfcfe}
+details.task>summary{cursor:pointer;font-weight:600;list-style:none;display:flex;gap:10px;align-items:flex-start}
+details.task>summary::-webkit-details-marker{display:none}
+details.task>summary .n{flex:0 0 auto;background:var(--accent);color:#fff;border-radius:50%;width:26px;height:26px;display:grid;place-items:center;font-size:13px}
+details.task .sol{margin-top:10px;padding:10px 12px;border-radius:10px;background:#eaf4ec;border-left:4px solid var(--eta)}
+details.task .sol summary{cursor:pointer;color:var(--eta);font-weight:600}
+.hint{font-size:13.5px;color:var(--muted)}
+.note{font-size:13px;color:var(--muted);margin-top:6px}
+footer{text-align:center;color:var(--muted);font-size:12.5px;padding:8px 16px 22px}
+/* Hilfe-Dialog */
+.modal{position:fixed;inset:0;background:rgba(15,30,45,.55);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+.modal.on{display:flex}
+.modal .box{background:#fff;border-radius:16px;max-width:640px;width:100%;max-height:85vh;overflow:auto;padding:20px 22px;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+.modal h3{margin:0 0 10px;color:var(--accent)}
+.modal ul{padding-left:20px}
+.modal li{margin:4px 0}
+/* Startseite */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:16px;max-width:1300px;margin:16px auto;padding:0 16px}
+.simcard{display:flex;flex-direction:column;text-decoration:none;color:inherit;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 2px 10px rgba(20,40,60,.1);transition:transform .15s,box-shadow .15s}
+.simcard:hover{transform:translateY(-3px);box-shadow:0 8px 22px rgba(20,40,60,.16)}
+.simcard .thumb{height:150px;background:linear-gradient(135deg,#16344f,#1f5f8b);display:grid;place-items:center}
+.simcard .body{padding:14px 16px 16px}
+.simcard h3{margin:0 0 4px;font-size:18px}
+.simcard .lb{font-size:12.5px;color:var(--accent);font-weight:650;margin-bottom:6px}
+.simcard p{margin:0;font-size:14.5px;color:var(--muted)}
+/* Responsiv: Tablet hochkant & Smartphone */
+@media (max-width:980px){
+  .app{grid-template-columns:1fr}
+  .stage .cv{height:min(52vh,520px);min-height:300px}
+  .plot .cv{height:min(40vh,360px)}
+}
+@media (max-width:560px){
+  .top h1{font-size:17px}
+  .top .chip{display:none}
+  .ctl{grid-template-columns:1fr auto;}
+  .ctl input[type=range]{grid-column:1 / -1;order:3}
+  .card{padding:11px}
+  .stage .cv{min-height:270px}
+}
+@media print{.top .tbtn,.modal{display:none}}
+
+
+.btn.good{background:#1e8449;color:#fff;border-color:#1e8449}.btn.good:hover{background:#186a3b}
+.btn.bad{background:#c0392b;color:#fff;border-color:#c0392b}.btn.bad:hover{background:#a93226}
+.bigbtns .btn{min-height:54px;font-size:17px;flex:1 1 150px;justify-content:center}
+.spec{background:#f6f8fb;border-left:4px solid var(--accent);border-radius:10px;padding:8px 12px;font-size:14px;margin-bottom:8px}
+.log{max-height:210px;overflow:auto;border:1px solid var(--line);border-radius:10px;font-size:13.5px}
+.log div{display:flex;gap:10px;padding:5px 10px;border-bottom:1px solid #edf1f5;align-items:center}
+.log .t{font-variant-numeric:tabular-nums;color:var(--muted);flex:0 0 auto}
+.log .b{margin-left:auto;font-weight:650;white-space:nowrap}
+.icons{display:grid;grid-template-columns:repeat(25,1fr);gap:2px 4px;margin-top:10px;max-width:520px}
+.icons svg{width:100%;height:auto;display:block}
+.law{background:#fdf6e3;border-left:4px solid #d68910;border-radius:10px;padding:10px 14px;font-size:14.5px;margin-top:10px}
+
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="index.html">🤖 KI-Labor</a>
+  <h1>Gesichtserkennung am Bahnhof</h1>
+  <span class="chip">Zuverlässigkeit, Fairness, Gesetzgebung · KIT FOS 11 LB 1 / BOS 12 LB 2.1</span>
+  <button class="tbtn" data-scroll="auftraege">🎯 Aufträge</button>
+  <button class="tbtn" data-open="help">❔ Hilfe</button>
+</header>
+
+<main class="app">
+  <div class="col">
+    <section class="card stage">
+      <div class="stagehead">
+        <div class="row"><button class="btn primary" id="play">⏸ Pause</button><button class="btn" id="reset">↺ Neuer Tag</button><button class="btn" id="skip">⏭ Rest des Tages</button></div>
+        <div id="speedSeg"></div>
+      </div>
+      <canvas class="cv" id="hall" aria-label="Bahnhofshalle mit Reisenden; zwei Kameras vergleichen Gesichter mit einer Fahndungsliste und melden Alarme"></canvas>
+      <div class="msg" id="msg"></div>
+    </section>
+    <section class="card">
+      <h2>⚙️ Einstellungen</h2>
+      <div id="ctl"></div>
+    </section>
+    <section class="card">
+      <h2>🚨 Alarmprotokoll</h2>
+      <div class="log" id="log"></div>
+      <div class="note">Nach jedem Alarm kontrolliert die Polizei die Person. Wer als Gesuchter <i>nicht</i> erkannt wird, taucht im Protokoll nicht auf – das weiß nur die Simulation.</div>
+    </section>
+  </div>
+  <div class="col">
+    <section class="card plot">
+      <div class="row" style="justify-content:space-between;margin-bottom:6px">
+        <h2 style="margin:0">📈 Ähnlichkeitswerte</h2>
+        <div id="diaSeg"></div>
+      </div>
+      <canvas class="cv" id="dia" aria-label="Verteilungen der Ähnlichkeitswerte für Unbeteiligte und Gesuchte mit dem eingestellten Schwellenwert"></canvas>
+      <div class="note" id="diaNote"></div>
+    </section>
+    <section class="card">
+      <h2>🧮 Bilanz eines Tages (Erwartungswerte)</h2>
+      <div id="vals"></div>
+      <div class="icons" id="icons" aria-label="100 Alarme als Symbole"></div>
+      <div class="note" id="iconNote"></div>
+    </section>
+    <section class="card">
+      <h2>📅 Heute in der Simulation</h2>
+      <div id="day"></div>
+    </section>
+  </div>
+</main>
+
+<section class="tasks" id="auftraege">
+  <div class="card">
+    <h2>🎯 Probier es aus</h2>
+    <div id="taskList"></div>
+    <div class="law">
+      <b>⚖️ Rechtlicher Rahmen (Stand: Dezember 2026 – bitte auf Aktualität prüfen)</b><br>
+      Die EU-KI-Verordnung (AI Act, Art. 5 Abs. 1 Buchst. h) verbietet seit dem 2. Februar 2025 biometrische Echtzeit-Fernidentifizierung in öffentlich zugänglichen Räumen zu Strafverfolgungszwecken. Ausnahmen gibt es nur, wenn sie <i>unbedingt erforderlich</i> ist: (1) gezielte Suche nach Opfern von Entführung, Menschenhandel oder sexueller Ausbeutung sowie nach Vermissten, (2) Abwehr einer konkreten, erheblichen und unmittelbaren Gefahr für Leib und Leben oder eines Terroranschlags, (3) Aufspüren von Verdächtigen bestimmter schwerer Straftaten (Höchststrafe mindestens vier Jahre).
+      Jeder Einsatz braucht eine vorherige Genehmigung durch ein Gericht oder eine unabhängige Behörde; eine belastende Entscheidung darf nicht allein auf dem Ergebnis des Systems beruhen. Die Mitgliedstaaten müssen Ausnahmen per Gesetz erlauben und dürfen strengere Regeln erlassen. In Deutschland wird die Umsetzung – bis hin zu einem vollständigen nationalen Verbot – politisch diskutiert.
+    </div>
+  </div>
+</section>
+<footer>KI-Labor · Simulationen zur Lern-App „KI verstehen“ (KIT FOS 11 LB 1 / BOS 12 LB 2.1, FOS/BOS Bayern) · Modellrechnung: Ähnlichkeitswerte normalverteilt; Systemwerte orientiert am Pilotversuch Berlin Südkreuz 2017/18 (Trefferrate über 80 %, Falscherkennungsrate unter 0,1 %)</footer>
+
+<div class="modal" id="help"><div class="box">
+  <h3>❔ So funktioniert die Gesichtserkennung am Bahnhof</h3>
+  <ul>
+    <li>Zwei Kameras erfassen die Gesichter aller Reisenden im <b>Erfassungsbereich</b>. Die Software vergleicht jedes Gesicht mit den Fotos einer <b>Fahndungsliste</b> und berechnet einen <b>Ähnlichkeitswert</b> (0 … 100 %).</li>
+    <li>Liegt der Wert über dem <b>Schwellenwert</b>, gibt es einen <b>Alarm</b>. Die Polizei kontrolliert dann die Person: Entweder ist sie wirklich gesucht (<b>Treffer</b>) oder unbeteiligt (<b>Fehlalarm</b>).</li>
+    <li><b>Trefferquote:</b> Anteil der Gesuchten, die einen Alarm auslösen. <b>Falschalarmrate:</b> Anteil der Unbeteiligten, die einen Alarm auslösen.</li>
+    <li>Die Uhr läuft im Zeitraffer von 6:00 bis 24:00 Uhr. Die Menschen im Bild stehen stellvertretend für alle Reisenden – die Zählung im Hintergrund berücksichtigt alle.</li>
+    <li>Die Zahlen sind ein <b>Modell</b>. Die Systemqualität „mittel“ entspricht etwa den Werten, die 2018 nach dem Test am Bahnhof Berlin Südkreuz veröffentlicht wurden.</li>
+  </ul>
+  <button class="btn primary" data-close>Verstanden</button>
+</div></div>
+
+<script>
+/* KI-Labor – gemeinsame Hilfsfunktionen (Zeichnen, Diagramme, Bedienelemente); Aufbau wie Energie-Labor und Thermo-Labor */
+"use strict";
+const EL = (() => {
+  const DPR = () => Math.min(window.devicePixelRatio || 1, 2.5);
+  const COL = { E: "#d68910", P: "#7d3c98", eta: "#1e8449", loss: "#c0392b", U: "#1f6fc5", I: "#d35400", m: "#566573", T: "#c0392b", t: "#2e4053",
+    sun: "#f1c40f", wind: "#5dade2", water: "#2e86c1", bio: "#27ae60", heat: "#e67e22",
+    ink: "#1d2733", muted: "#5d6b7a", grid: "#e3e8ee", grid2: "#c9d2dc", hot: "#e74c3c", cold: "#2e86c1", accent: "#1f5f8b" };
+  const FONT = '"Aptos","Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif';
+  const MATH = '"Cambria Math","Times New Roman",Georgia,serif';
+  const EMOJI = '"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';
+
+  /* ---------- Zahlen ---------- */
+  const SUP = { "-": "⁻", 0: "⁰", 1: "¹", 2: "²", 3: "³", 4: "⁴", 5: "⁵", 6: "⁶", 7: "⁷", 8: "⁸", 9: "⁹" };
+  function fmt(x, sig = 3) {
+    if (x === null || x === undefined || !isFinite(x)) return "–";
+    if (x === 0) return "0";
+    const e = Math.floor(Math.log10(Math.abs(x)) + 1e-12);
+    if (e >= 6 || e < -3) {
+      const m = x / Math.pow(10, e);
+      return m.toFixed(Math.max(0, sig - 1)).replace(".", ",").replace("-", "−") + "·10" + String(e).split("").map(c => SUP[c]).join("");
+    }
+    const d = Math.max(0, sig - 1 - e);
+    let s = x.toFixed(d);
+    if (Math.abs(x) >= 1000) { const [a, b] = s.split("."); s = a.replace(/\B(?=(\d{3})+(?!\d))/g, " ") + (b ? "." + b : ""); }
+    return s.replace("-", "−").replace(".", ",");
+  }
+  const fix = (x, d = 1) => { if (!isFinite(x)) return "–"; let s = x.toFixed(d); if (Math.abs(x) >= 10000) { const [a, b] = s.split("."); s = a.replace(/\B(?=(\d{3})+(?!\d))/g, " ") + (b ? "." + b : ""); } return s.replace("-", "−").replace(".", ","); };
+  const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const smooth = t => t * t * (3 - 2 * t);
+  /* reproduzierbarer Zufall */
+  function rng(seed = 1) { let s = seed >>> 0 || 1; return () => { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; return ((s >>> 0) % 1e9) / 1e9; }; }
+  const R0 = rng(7);
+  const noise = (amp = 1) => (R0() - 0.5) * 2 * amp;
+
+  /* ---------- Canvas ---------- */
+  function canvas(el, draw) {
+    const cv = typeof el === "string" ? document.querySelector(el) : el;
+    const ctx = cv.getContext("2d");
+    const o = { cv, ctx, w: 0, h: 0, draw };
+    function fit() {
+      const r = cv.getBoundingClientRect(), d = DPR();
+      o.w = Math.max(10, r.width); o.h = Math.max(10, r.height);
+      cv.width = Math.round(o.w * d); cv.height = Math.round(o.h * d);
+      ctx.setTransform(d, 0, 0, d, 0, 0);
+      o.redraw();
+    }
+    o.redraw = () => { ctx.save(); ctx.clearRect(0, 0, o.w, o.h); o.draw && o.draw(ctx, o.w, o.h); ctx.restore(); };
+    new ResizeObserver(fit).observe(cv);
+    fit();
+    return o;
+  }
+  function loop(fn) {
+    let last = performance.now(), run = true;
+    function f(t) { const dt = Math.max(0, Math.min(0.25, (t - last) / 1000)); last = t; if (run) fn(dt, t / 1000); requestAnimationFrame(f); }
+    requestAnimationFrame(f);
+    return { stop() { run = false; }, start() { run = true; } };
+  }
+  function pointer(cv, cb) {
+    let down = false;
+    const pos = e => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+    cv.addEventListener("pointerdown", e => { down = true; cv.setPointerCapture(e.pointerId); cb("down", pos(e), e); });
+    cv.addEventListener("pointermove", e => cb(down ? "drag" : "move", pos(e), e));
+    const up = e => { if (down) { down = false; cb("up", pos(e), e); } };
+    cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
+  }
+
+  /* ---------- Text mit Formelzeichen: *x* kursiv, _{..} tief, ^{..} hoch ---------- */
+  function parse(s) {
+    const out = []; let i = 0, it = false, buf = "";
+    const push = (t, mode) => { if (t) out.push({ t, it, mode }); };
+    while (i < s.length) {
+      const c = s[i];
+      if (c === "*") { push(buf, 0); buf = ""; it = !it; i++; continue; }
+      if ((c === "_" || c === "^") && i + 1 < s.length) {
+        push(buf, 0); buf = "";
+        let t;
+        if (s[i + 1] === "{") { const j = s.indexOf("}", i + 2); t = s.slice(i + 2, j); i = j + 1; }
+        else { t = s[i + 1]; i += 2; }
+        out.push({ t, it: false, mode: c === "_" ? -1 : 1 });
+        continue;
+      }
+      buf += c; i++;
+    }
+    push(buf, 0);
+    return out;
+  }
+  function qtext(ctx, s, x, y, o = {}) {
+    const size = o.size || 13, w8 = o.weight || 400, col = o.color || COL.ink;
+    const parts = parse(String(s));
+    const fontOf = p => { const sz = p.mode ? size * 0.72 : size; return p.it ? `italic ${w8} ${sz * 1.08}px ${MATH}` : `${w8} ${sz}px ${FONT}`; };
+    let width = 0;
+    for (const p of parts) { ctx.font = fontOf(p); p.w = ctx.measureText(p.t).width; width += p.w + (p.it ? 1 : 0); }
+    let cx = o.align === "center" ? x - width / 2 : o.align === "right" ? x - width : x;
+    ctx.save(); ctx.textAlign = "left"; ctx.textBaseline = o.baseline || "alphabetic";
+    if (o.bg) { ctx.fillStyle = o.bg; rr(ctx, cx - 4, y - size * (o.baseline === "middle" ? 0.62 : 0.98), width + 8, size * 1.38, 4); ctx.fill(); }
+    if (o.halo) { ctx.strokeStyle = o.halo; ctx.lineWidth = 3.5; ctx.lineJoin = "round"; let hx = cx; for (const p of parts) { ctx.font = fontOf(p); const dy = p.mode === -1 ? size * 0.28 : p.mode === 1 ? -size * 0.42 : 0; ctx.strokeText(p.t, hx, y + dy); hx += p.w + (p.it ? 1 : 0); } }
+    ctx.fillStyle = col;
+    for (const p of parts) {
+      ctx.font = fontOf(p);
+      const dy = p.mode === -1 ? size * 0.28 : p.mode === 1 ? -size * 0.42 : 0;
+      ctx.fillText(p.t, cx, y + dy);
+      cx += p.w + (p.it ? 1 : 0);
+    }
+    ctx.restore();
+    return width;
+  }
+  function emoji(ctx, ch, x, y, size) { ctx.save(); ctx.fillStyle = "#000"; ctx.globalAlpha = 1; ctx.font = `${size}px ${EMOJI}`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(ch, x, y + size * 0.05); ctx.restore(); }
+
+  /* ---------- Diagramme ---------- */
+  function niceStep(range, n = 6) {
+    const raw = range / n, p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p;
+    return (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * p;
+  }
+  function tickFmt(v, step) {
+    const d = Math.max(0, -Math.floor(Math.log10(step) + 1e-9));
+    let s = v.toFixed(d); if (Math.abs(v) >= 10000) s = s.replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+    return s.replace("-", "−").replace(".", ",");
+  }
+  /* cfg: {xmin,xmax,ymin,ymax,xlabel,ylabel,pad:{l,r,t,b},xstep,ystep,xticks:[[v,label]]} */
+  function plot(ctx, w, h, cfg) {
+    const pad = Object.assign({ l: 58, r: 18, t: 30, b: 46 }, cfg.pad || {});
+    const L = pad.l, R = w - pad.r, T = pad.t, B = h - pad.b;
+    const X = v => L + (v - cfg.xmin) / (cfg.xmax - cfg.xmin) * (R - L);
+    const Y = v => B - (v - cfg.ymin) / (cfg.ymax - cfg.ymin) * (B - T);
+    const Xi = px => cfg.xmin + (px - L) / (R - L) * (cfg.xmax - cfg.xmin);
+    const Yi = py => cfg.ymin + (B - py) / (B - T) * (cfg.ymax - cfg.ymin);
+    ctx.fillStyle = "#fff"; ctx.fillRect(L, T, R - L, B - T);
+    const xs = cfg.xstep || niceStep(cfg.xmax - cfg.xmin, Math.max(3, Math.round((R - L) / 85)));
+    const ys = cfg.ystep || niceStep(cfg.ymax - cfg.ymin, Math.max(3, Math.round((B - T) / 55)));
+    ctx.lineWidth = 1;
+    if (!cfg.noMinor) {
+      ctx.strokeStyle = COL.grid; ctx.beginPath();
+      for (let v = Math.ceil(cfg.xmin / (xs / 5) - 1e-9) * xs / 5; v <= cfg.xmax + 1e-9; v += xs / 5) { ctx.moveTo(Math.round(X(v)) + .5, T); ctx.lineTo(Math.round(X(v)) + .5, B); }
+      for (let v = Math.ceil(cfg.ymin / (ys / 5) - 1e-9) * ys / 5; v <= cfg.ymax + 1e-9; v += ys / 5) { ctx.moveTo(L, Math.round(Y(v)) + .5); ctx.lineTo(R, Math.round(Y(v)) + .5); }
+      ctx.stroke();
+    }
+    ctx.strokeStyle = COL.grid2; ctx.beginPath();
+    const xt = cfg.xticks || [];
+    if (!cfg.xticks) for (let v = Math.ceil(cfg.xmin / xs - 1e-9) * xs; v <= cfg.xmax + 1e-9; v += xs) xt.push([v, tickFmt(v, xs)]);
+    for (const [v] of xt) { ctx.moveTo(Math.round(X(v)) + .5, T); ctx.lineTo(Math.round(X(v)) + .5, B); }
+    for (let v = Math.ceil(cfg.ymin / ys - 1e-9) * ys; v <= cfg.ymax + 1e-9; v += ys) { ctx.moveTo(L, Math.round(Y(v)) + .5); ctx.lineTo(R, Math.round(Y(v)) + .5); }
+    ctx.stroke();
+    ctx.strokeStyle = "#2c3e50"; ctx.lineWidth = 1.6; ctx.beginPath();
+    const x0 = cfg.xmin <= 0 && cfg.xmax >= 0 ? X(0) : L, y0 = cfg.ymin <= 0 && cfg.ymax >= 0 ? Y(0) : B;
+    ctx.moveTo(L, y0); ctx.lineTo(R + 8, y0); ctx.moveTo(x0, B); ctx.lineTo(x0, T - 8); ctx.stroke();
+    arrowHead(ctx, R, y0, R + 12, y0, 8, "#2c3e50"); arrowHead(ctx, x0, T, x0, T - 12, 8, "#2c3e50");
+    ctx.fillStyle = COL.muted; ctx.font = `12.5px ${FONT}`; ctx.textAlign = "center"; ctx.textBaseline = "top";
+    for (const [v, lab] of xt) ctx.fillText(lab, X(v), B + 5);
+    ctx.textAlign = "right"; ctx.textBaseline = "middle";
+    for (let v = Math.ceil(cfg.ymin / ys - 1e-9) * ys; v <= cfg.ymax + 1e-9; v += ys) ctx.fillText(cfg.yfmt ? cfg.yfmt(v) : tickFmt(v, ys), L - 6, Y(v));
+    ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+    if (cfg.xlabel) qtext(ctx, cfg.xlabel, R, B + 36, { align: "right", size: 13.5 });
+    if (cfg.ylabel) qtext(ctx, cfg.ylabel, L + 10, T - 14, { size: 13.5, baseline: "middle" });
+    return { X, Y, Xi, Yi, L, R, T, B, clip() { ctx.save(); ctx.beginPath(); ctx.rect(L, T - 2, R - L + 2, B - T + 2); ctx.clip(); } };
+  }
+  function line(ctx, pts, o = {}) {
+    if (pts.length < 2) return;
+    ctx.save(); ctx.strokeStyle = o.color || COL.accent; ctx.lineWidth = o.width || 2.4; ctx.lineJoin = "round"; ctx.lineCap = "round";
+    if (o.dash) ctx.setLineDash(o.dash);
+    if (o.alpha) ctx.globalAlpha = o.alpha;
+    ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for (const p of pts) ctx.lineTo(p[0], p[1]); ctx.stroke(); ctx.restore();
+  }
+  function area(ctx, pts, color, alpha = 0.2) {
+    if (pts.length < 2) return;
+    ctx.save(); ctx.globalAlpha = alpha; ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
+    for (const p of pts) ctx.lineTo(p[0], p[1]); ctx.closePath(); ctx.fill(); ctx.restore();
+  }
+  function dot(ctx, x, y, r = 5, color = COL.accent, label, lo = {}) {
+    ctx.save(); ctx.fillStyle = "#fff"; ctx.strokeStyle = color; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.stroke();
+    if (lo.fill) { ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y, r - 2, 0, 7); ctx.fill(); }
+    ctx.restore();
+    if (label) qtext(ctx, label, x + (lo.dx ?? 9), y + (lo.dy ?? -9), { size: 14, weight: 700, color: lo.color || color, align: lo.align, halo: "#fff" });
+  }
+  function cross(ctx, x, y, s = 5, color = COL.accent) { ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(x - s, y - s); ctx.lineTo(x + s, y + s); ctx.moveTo(x - s, y + s); ctx.lineTo(x + s, y - s); ctx.stroke(); ctx.restore(); }
+  function arrowHead(ctx, x1, y1, x2, y2, s = 9, color = "#333") {
+    const a = Math.atan2(y2 - y1, x2 - x1);
+    ctx.save(); ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(x2, y2);
+    ctx.lineTo(x2 - s * Math.cos(a - 0.42), y2 - s * Math.sin(a - 0.42)); ctx.lineTo(x2 - s * Math.cos(a + 0.42), y2 - s * Math.sin(a + 0.42));
+    ctx.closePath(); ctx.fill(); ctx.restore();
+  }
+  function arrow(ctx, x1, y1, x2, y2, o = {}) {
+    const c = o.color || "#333", w = o.width || 3, s = o.head || Math.max(10, w * 3.2);
+    const a = Math.atan2(y2 - y1, x2 - x1), xe = x2 - Math.cos(a) * s * 0.8, ye = y2 - Math.sin(a) * s * 0.8;
+    ctx.save(); ctx.strokeStyle = c; ctx.lineWidth = w; ctx.lineCap = "round"; if (o.dash) ctx.setLineDash(o.dash);
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(xe, ye); ctx.stroke(); ctx.restore();
+    arrowHead(ctx, x1, y1, x2, y2, s, c);
+  }
+  /* Ausgleichsgerade durch den Ursprung bzw. allgemein */
+  function linfit(pts, origin = false) {
+    const n = pts.length; if (n < 2) return null;
+    if (origin) { let sxy = 0, sxx = 0; for (const [x, y] of pts) { sxy += x * y; sxx += x * x; } return { m: sxy / sxx, b: 0 }; }
+    let sx = 0, sy = 0, sxy = 0, sxx = 0; for (const [x, y] of pts) { sx += x; sy += y; sxy += x * y; sxx += x * x; }
+    const m = (n * sxy - sx * sy) / (n * sxx - sx * sx); return { m, b: (sy - m * sx) / n };
+  }
+
+  /* ---------- Grafik-Bausteine ---------- */
+  function rr(ctx, x, y, w, h, r) { r = Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2); ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+  function metal(ctx, x, y, w, h, vertical = false, tone = 0) {
+    const g = vertical ? ctx.createLinearGradient(x, y, x, y + h) : ctx.createLinearGradient(x, y, x + w, y);
+    const b = [[0, 130 + tone], [0.18, 225 + tone], [0.35, 190 + tone], [0.6, 150 + tone], [0.85, 205 + tone], [1, 120 + tone]];
+    for (const [o, v] of b) { const c = clamp(v, 0, 255); g.addColorStop(o, `rgb(${c},${clamp(c + 4, 0, 255)},${clamp(c + 10, 0, 255)})`); }
+    return g;
+  }
+  function shadow(ctx, blur = 8, oy = 3, a = 0.25) { ctx.shadowColor = `rgba(0,0,0,${a})`; ctx.shadowBlur = blur; ctx.shadowOffsetY = oy; }
+  /* Gehäuse eines Messgeräts mit LCD */
+  function lcd(ctx, x, y, w, h, text, o = {}) {
+    ctx.save(); ctx.fillStyle = o.bg || "#c8d5b9"; rr(ctx, x, y, w, h, 4); ctx.fill();
+    const g = ctx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, "rgba(0,0,0,.12)"); g.addColorStop(0.3, "rgba(0,0,0,0)"); ctx.fillStyle = g; rr(ctx, x, y, w, h, 4); ctx.fill();
+    ctx.fillStyle = o.color || "#1b2a12"; let fs = o.size || h * 0.58; const mono = '"Consolas","DejaVu Sans Mono",monospace';
+    ctx.font = `700 ${fs}px ${mono}`; const avail = w - (o.unitW ?? 6) - 6; while (fs > 7 && ctx.measureText(text).width > avail) { fs -= 0.5; ctx.font = `700 ${fs}px ${mono}`; }
+    ctx.textAlign = "right"; ctx.textBaseline = "middle";
+    ctx.fillText(text, x + w - (o.unitW ?? 6), y + h * 0.54);
+    ctx.restore();
+  }
+  function meter(ctx, x, y, w, h, o = {}) {
+    // Multimeter / Messgerät: o.title, o.value (Text), o.unit, o.color (Gehäuse)
+    ctx.save(); shadow(ctx, 8, 3, 0.28);
+    const g = ctx.createLinearGradient(x, y, x, y + h); g.addColorStop(0, o.color || "#f4c430"); g.addColorStop(1, o.color2 || "#d4a017");
+    ctx.fillStyle = g; rr(ctx, x, y, w, h, 9); ctx.fill(); ctx.restore();
+    ctx.fillStyle = "#2b2f33"; rr(ctx, x + 5, y + 5, w - 10, h - 10, 6); ctx.fill();
+    const lh = Math.min(h * 0.42, 34);
+    lcd(ctx, x + 10, y + 10 + (o.title ? 13 : 0), w - 20, lh, o.value ?? "", { unitW: 6, size: lh * 0.62 });
+    ctx.fillStyle = "#e8ecef"; ctx.font = `600 11px ${FONT}`; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    if (o.title) ctx.fillText(o.title, x + 11, y + 9);
+    if (o.unit) { ctx.textAlign = "right"; ctx.font = `700 13px ${FONT}`; ctx.fillText(o.unit, x + w - 12, y + 16 + (o.title ? 13 : 0) + lh); }
+    ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+    return y + 10 + (o.title ? 13 : 0) + lh;
+  }
+  /* Stoppuhr (analog) */
+  function stopwatch(ctx, cx, cy, r, sec, run) {
+    ctx.save(); shadow(ctx, 6, 2, 0.3);
+    ctx.fillStyle = metal(ctx, cx - r, cy - r, 2 * r, 2 * r); ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.fill(); ctx.restore();
+    ctx.fillStyle = metal(ctx, cx - 5, cy - r - 12, 10, 12, true); ctx.fillRect(cx - 5, cy - r - 10, 10, 11); ctx.fillStyle = run ? "#27ae60" : "#c0392b"; rr(ctx, cx - 8, cy - r - 15, 16, 7, 3); ctx.fill();
+    ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(cx, cy, r * 0.86, 0, 7); ctx.fill();
+    ctx.strokeStyle = "#1d2733";
+    for (let i = 0; i < 60; i++) { const a = i / 60 * 6.283 - 1.571, m = i % 5 === 0; ctx.lineWidth = m ? 1.6 : .7; ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * r * 0.82, cy + Math.sin(a) * r * 0.82); ctx.lineTo(cx + Math.cos(a) * r * (m ? 0.68 : 0.75), cy + Math.sin(a) * r * (m ? 0.68 : 0.75)); ctx.stroke(); }
+    const s = sec % 60, a = s / 60 * 6.283 - 1.571;
+    ctx.strokeStyle = "#c0392b"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(cx - Math.cos(a) * r * 0.15, cy - Math.sin(a) * r * 0.15); ctx.lineTo(cx + Math.cos(a) * r * 0.78, cy + Math.sin(a) * r * 0.78); ctx.stroke();
+    ctx.fillStyle = "#c0392b"; ctx.beginPath(); ctx.arc(cx, cy, 3, 0, 7); ctx.fill();
+    ctx.fillStyle = "#1d2733"; ctx.font = `700 ${Math.max(10, r * 0.26)}px "Consolas","DejaVu Sans Mono",monospace`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    const mm = Math.floor(sec / 60), ss = sec - mm * 60;
+    ctx.fillText(`${mm}:${ss.toFixed(1).padStart(4, "0").replace(".", ",")}`, cx, cy + r * 0.38);
+    ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+  }
+  /* Flüssigkeitsthermometer, T in °C */
+  function thermometer(ctx, x, y, h, Tc, o = {}) {
+    const min = o.min ?? 0, max = o.max ?? 100, w = o.w || 14, bulb = w * 0.95, top = y, bot = y + h - bulb * 1.6;
+    const Y = v => bot - (clamp(v, min, max) - min) / (max - min) * (bot - top - 6);
+    ctx.save(); shadow(ctx, 6, 2, 0.2);
+    ctx.fillStyle = "#fbfcfd"; rr(ctx, x - w * 0.5 - 4, y - 10, w * 3.6, h + 14, 8); ctx.fill(); ctx.restore();
+    ctx.strokeStyle = "#cfd6dd"; ctx.lineWidth = 1; rr(ctx, x - w * 0.5 - 4, y - 10, w * 3.6, h + 14, 8); ctx.stroke();
+    ctx.fillStyle = "rgba(220,232,242,.9)"; rr(ctx, x, top, w, bot - top + 4, w / 2); ctx.fill(); ctx.strokeStyle = "rgba(110,135,160,.8)"; ctx.stroke();
+    const cw = w * 0.38, liq = o.color || "#d62c1a";
+    ctx.fillStyle = liq; ctx.fillRect(x + w / 2 - cw / 2, Y(Tc), cw, bot - Y(Tc) + 6);
+    const g = ctx.createRadialGradient(x + w / 2 - bulb * 0.3, bot + bulb * 0.55, 2, x + w / 2, bot + bulb * 0.8, bulb);
+    g.addColorStop(0, "#ff8a7a"); g.addColorStop(0.5, liq); g.addColorStop(1, "#8e1b0f");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x + w / 2, bot + bulb * 0.8, bulb, 0, 7); ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,.55)"; ctx.fillRect(x + w * 0.2, top + 6, w * 0.12, bot - top - 10);
+    const major = o.major || niceStep(max - min, Math.max(4, h / 45)), minor = major / (o.sub || 5);
+    ctx.strokeStyle = "#34495e"; ctx.fillStyle = "#1d2733"; ctx.font = `600 10.5px ${FONT}`; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    for (let v = Math.ceil(min / minor) * minor; v <= max + 1e-9; v += minor) {
+      const isM = Math.abs(v / major - Math.round(v / major)) < 1e-6, yy = Math.round(Y(v)) + .5;
+      ctx.lineWidth = isM ? 1.4 : .8; ctx.beginPath(); ctx.moveTo(x + w + 2, yy); ctx.lineTo(x + w + (isM ? 10 : 6), yy); ctx.stroke();
+      if (isM) ctx.fillText(tickFmt(v, major), x + w + 12, yy);
+    }
+    ctx.textAlign = "center"; ctx.font = `600 11px ${FONT}`; ctx.fillText(o.unit || "°C", x + w * 1.3, y - 2);
+    ctx.textBaseline = "alphabetic"; ctx.textAlign = "left";
+    return { yOf: Y };
+  }
+  /* ---------- Landschaft ---------- */
+  function sky(ctx, w, h, day = 1, o = {}) {
+    // day: 0 Nacht … 1 Tag; o.gray: 0..1 Bewölkung
+    const gr = o.gray || 0, d = clamp(day, 0, 1);
+    const top = [lerp(14, lerp(78, 140, gr), d), lerp(24, lerp(146, 155, gr), d), lerp(52, lerp(214, 170, gr), d)];
+    const bot = [lerp(40, lerp(196, 205, gr), d), lerp(52, lerp(226, 210, gr), d), lerp(84, lerp(246, 215, gr), d)];
+    if (o.dusk) { const k = o.dusk; bot[0] = lerp(bot[0], 245, k); bot[1] = lerp(bot[1], 170, k); bot[2] = lerp(bot[2], 110, k); }
+    const g = ctx.createLinearGradient(0, 0, 0, o.horizon || h);
+    g.addColorStop(0, `rgb(${top.map(Math.round)})`); g.addColorStop(1, `rgb(${bot.map(Math.round)})`);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, w, o.horizon || h);
+    if (d < 0.35) { // Sterne
+      const a = (0.35 - d) / 0.35; ctx.fillStyle = `rgba(255,255,255,${0.8 * a})`; const r = rng(3);
+      for (let i = 0; i < 60; i++) { const sx = r() * w, sy = r() * (o.horizon || h) * 0.7; ctx.fillRect(sx, sy, r() < 0.2 ? 2 : 1.2, r() < 0.2 ? 2 : 1.2); }
+    }
+  }
+  function sun(ctx, x, y, r, t = 0, o = {}) {
+    ctx.save();
+    const glow = ctx.createRadialGradient(x, y, r * 0.5, x, y, r * (o.glow || 4));
+    glow.addColorStop(0, `rgba(255,236,150,${o.alpha ?? 0.75})`); glow.addColorStop(1, "rgba(255,236,150,0)");
+    ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(x, y, r * (o.glow || 4), 0, 7); ctx.fill();
+    if (o.rays !== false) {
+      ctx.strokeStyle = `rgba(255,214,80,${0.55 * (o.alpha ?? 1)})`; ctx.lineWidth = Math.max(1.5, r * 0.12); ctx.lineCap = "round";
+      for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283 + t * 0.2, l1 = r * 1.35, l2 = r * (1.75 + 0.12 * Math.sin(t * 2 + i)); ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * l1, y + Math.sin(a) * l1); ctx.lineTo(x + Math.cos(a) * l2, y + Math.sin(a) * l2); ctx.stroke(); }
+    }
+    const g = ctx.createRadialGradient(x - r * 0.3, y - r * 0.3, r * 0.1, x, y, r);
+    g.addColorStop(0, "#fffbe0"); g.addColorStop(0.5, o.low ? "#ffb347" : "#ffe066"); g.addColorStop(1, o.low ? "#f39c12" : "#f5c518");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+    ctx.restore();
+  }
+  function cloud(ctx, x, y, s, o = {}) {
+    ctx.save(); ctx.globalAlpha = o.alpha ?? 0.95;
+    const dark = o.dark || 0;
+    const c1 = `rgb(${Math.round(255 - 90 * dark)},${Math.round(255 - 85 * dark)},${Math.round(255 - 75 * dark)})`, c2 = `rgb(${Math.round(222 - 90 * dark)},${Math.round(230 - 90 * dark)},${Math.round(240 - 85 * dark)})`;
+    const g = ctx.createLinearGradient(0, y - s * 0.6, 0, y + s * 0.35); g.addColorStop(0, c1); g.addColorStop(1, c2);
+    ctx.fillStyle = g; ctx.beginPath();
+    for (const [dx, dy, r] of [[-0.55, 0.05, 0.32], [-0.2, -0.15, 0.42], [0.22, -0.08, 0.36], [0.55, 0.08, 0.28], [0, 0.12, 0.34]]) { ctx.moveTo(x + dx * s + r * s, y + dy * s); ctx.arc(x + dx * s, y + dy * s, r * s, 0, 7); }
+    ctx.fill(); ctx.restore();
+  }
+  function hills(ctx, w, h, yb, o = {}) {
+    // drei Hügelketten (Oberpfälzer Wald)
+    const lay = o.layers || [[0.62, "#8fae8b", "#7d9e7a", 0.09, 1.3], [0.74, "#6f9a5e", "#5e8a4f", 0.07, 2.1], [0.86, "#5d8b44", "#4c7a37", 0.05, 3.4]];
+    const dk = o.night || 0;
+    for (const [f, c1, c2, amp, fr] of lay) {
+      const y0 = yb * f; ctx.beginPath(); ctx.moveTo(0, h);
+      for (let i = 0; i <= 40; i++) { const x = w * i / 40; ctx.lineTo(x, y0 - h * amp * (0.5 + 0.5 * Math.sin(i / 40 * 6.283 * fr * 0.5 + f * 9) * Math.cos(i / 40 * 3.1 * fr + f * 3))); }
+      ctx.lineTo(w, h); ctx.closePath();
+      const g = ctx.createLinearGradient(0, y0 - h * amp, 0, h); g.addColorStop(0, c1); g.addColorStop(1, c2);
+      ctx.fillStyle = g; ctx.fill();
+      if (dk > 0) { ctx.fillStyle = `rgba(10,20,40,${0.55 * dk})`; ctx.fill(); }
+    }
+  }
+  function tree(ctx, x, yb, s, o = {}) {
+    const sway = (o.sway || 0) * s * 0.06;
+    ctx.save(); ctx.fillStyle = "#5d4037"; ctx.fillRect(x - s * 0.06, yb - s * 0.35, s * 0.12, s * 0.35);
+    if (o.conifer) {
+      const g = ctx.createLinearGradient(x - s * 0.3, 0, x + s * 0.3, 0); g.addColorStop(0, "#2e6b3a"); g.addColorStop(1, "#1d4d29");
+      ctx.fillStyle = g;
+      for (let i = 0; i < 3; i++) { const yy = yb - s * (0.25 + i * 0.28), ww = s * (0.36 - i * 0.08); ctx.beginPath(); ctx.moveTo(x - ww + sway * i * 0.5, yy); ctx.lineTo(x + sway * (i + 1), yy - s * 0.42); ctx.lineTo(x + ww + sway * i * 0.5, yy); ctx.closePath(); ctx.fill(); }
+    } else {
+      const g = ctx.createRadialGradient(x - s * 0.12, yb - s * 0.78, s * 0.05, x, yb - s * 0.65, s * 0.45); g.addColorStop(0, "#7cb860"); g.addColorStop(1, "#3f7a32");
+      ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(x + sway, yb - s * 0.66, s * 0.32, s * 0.4, 0, 0, 7); ctx.fill();
+    }
+    if (o.night) { ctx.globalCompositeOperation = "source-atop"; }
+    ctx.restore();
+  }
+  function house(ctx, x, yb, w, h, o = {}) {
+    // Einfamilienhaus; o.roof: Neigung in Grad; o.pv: Anteil der Dachfläche mit PV; o.lit: Fenster beleuchtet
+    const ang = (o.roof ?? 35) * Math.PI / 180, rh = Math.tan(ang) * w * 0.55;
+    ctx.save(); shadow(ctx, 6, 2, 0.2);
+    const g = ctx.createLinearGradient(x, 0, x + w, 0); g.addColorStop(0, "#f2e6d0"); g.addColorStop(1, "#ddcbb0");
+    ctx.fillStyle = g; ctx.fillRect(x, yb - h, w, h); ctx.restore();
+    ctx.fillStyle = o.lit ? "#ffe9a0" : "#9dc3e0";
+    for (const fx of [0.15, 0.62]) { ctx.fillRect(x + w * fx, yb - h * 0.72, w * 0.22, h * 0.26); ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.strokeRect(x + w * fx, yb - h * 0.72, w * 0.22, h * 0.26); }
+    ctx.fillStyle = "#7b4a2a"; ctx.fillRect(x + w * 0.42, yb - h * 0.42, w * 0.16, h * 0.42);
+    ctx.fillStyle = "#a6432f"; ctx.beginPath(); ctx.moveTo(x - w * 0.06, yb - h); ctx.lineTo(x + w / 2, yb - h - rh); ctx.lineTo(x + w * 1.06, yb - h); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = "#7d2f20"; ctx.lineWidth = 1.5; ctx.stroke();
+    return { ridgeX: x + w / 2, ridgeY: yb - h - rh, eaveX: x - w * 0.06, eaveY: yb - h, eaveX2: x + w * 1.06 };
+  }
+  /* PV-Modulfläche als Parallelogramm/Polygon mit Zellraster */
+  function pvPanel(ctx, p0, p1, p2, p3, nx = 6, ny = 3, o = {}) {
+    ctx.save();
+    const g = ctx.createLinearGradient(p0[0], p0[1], p2[0], p2[1]); g.addColorStop(0, "#1f3b73"); g.addColorStop(0.5, "#2e5aa8"); g.addColorStop(1, "#172d59");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(...p0); ctx.lineTo(...p1); ctx.lineTo(...p2); ctx.lineTo(...p3); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = "#cfd8e3"; ctx.lineWidth = 1.6; ctx.stroke();
+    ctx.strokeStyle = "rgba(200,215,235,.55)"; ctx.lineWidth = 0.8; ctx.beginPath();
+    for (let i = 1; i < nx; i++) { const f = i / nx; ctx.moveTo(lerp(p0[0], p1[0], f), lerp(p0[1], p1[1], f)); ctx.lineTo(lerp(p3[0], p2[0], f), lerp(p3[1], p2[1], f)); }
+    for (let j = 1; j < ny; j++) { const f = j / ny; ctx.moveTo(lerp(p0[0], p3[0], f), lerp(p0[1], p3[1], f)); ctx.lineTo(lerp(p1[0], p2[0], f), lerp(p1[1], p2[1], f)); }
+    ctx.stroke();
+    if (o.shine) { ctx.globalAlpha = clamp(o.shine, 0, 1) * 0.5; const s = ctx.createLinearGradient(p0[0], p0[1], p2[0], p2[1]); s.addColorStop(0.3, "rgba(255,255,255,0)"); s.addColorStop(0.5, "rgba(255,255,255,.8)"); s.addColorStop(0.7, "rgba(255,255,255,0)"); ctx.fillStyle = s; ctx.beginPath(); ctx.moveTo(...p0); ctx.lineTo(...p1); ctx.lineTo(...p2); ctx.lineTo(...p3); ctx.closePath(); ctx.fill(); }
+    ctx.restore();
+  }
+  /* Windenergieanlage: x, Fußpunkt yb, Turmhöhe H (px), Rotorradius R (px), Winkel ang */
+  function turbine(ctx, x, yb, H, R, ang, o = {}) {
+    ctx.save();
+    const tw0 = Math.max(3, H * 0.045), tw1 = Math.max(2, H * 0.022);
+    const g = ctx.createLinearGradient(x - tw0, 0, x + tw0, 0); g.addColorStop(0, "#c9d0d6"); g.addColorStop(0.45, "#ffffff"); g.addColorStop(1, "#aab3bb");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x - tw0, yb); ctx.lineTo(x - tw1, yb - H); ctx.lineTo(x + tw1, yb - H); ctx.lineTo(x + tw0, yb); ctx.closePath(); ctx.fill();
+    if (o.night) { ctx.fillStyle = "rgba(10,20,40,.45)"; ctx.fill(); }
+    // Gondel
+    const nl = Math.max(8, R * 0.22), nh = Math.max(4, R * 0.08);
+    ctx.fillStyle = metal(ctx, x - nl * 0.3, yb - H - nh * 0.6, nl, nh, true, 25); rr(ctx, x - nl * 0.25, yb - H - nh * 0.6, nl, nh, nh * 0.4); ctx.fill();
+    // Rotorblätter
+    const hx = x - nl * 0.28, hy = yb - H;
+    for (let i = 0; i < 3; i++) {
+      const a = ang + i * 2.0944;
+      ctx.save(); ctx.translate(hx, hy); ctx.rotate(a);
+      const bg = ctx.createLinearGradient(0, -R * 0.06, 0, R * 0.06); bg.addColorStop(0, "#ffffff"); bg.addColorStop(1, "#b8c2ca");
+      ctx.fillStyle = bg; ctx.beginPath(); ctx.moveTo(0, -R * 0.035); ctx.quadraticCurveTo(R * 0.25, -R * 0.075, R, -R * 0.012); ctx.lineTo(R, R * 0.006); ctx.quadraticCurveTo(R * 0.3, R * 0.035, 0, R * 0.035); ctx.closePath(); ctx.fill();
+      if (o.redTips) { ctx.fillStyle = "#c0392b"; ctx.fillRect(R * 0.86, -R * 0.016, R * 0.07, R * 0.025); }
+      ctx.restore();
+    }
+    ctx.fillStyle = "#e9edf0"; ctx.beginPath(); ctx.arc(hx, hy, Math.max(2.5, R * 0.05), 0, 7); ctx.fill(); ctx.strokeStyle = "#9aa4ad"; ctx.lineWidth = 1; ctx.stroke();
+    if (o.blur) { ctx.globalAlpha = clamp(o.blur, 0, 0.35); ctx.strokeStyle = "#dfe6ec"; ctx.lineWidth = R * 0.05; ctx.beginPath(); ctx.arc(hx, hy, R * 0.75, 0, 7); ctx.stroke(); }
+    if (o.light) { ctx.globalAlpha = 1; ctx.fillStyle = "#ff3b30"; ctx.beginPath(); ctx.arc(x + nl * 0.5, yb - H - nh * 0.7, 2.2, 0, 7); ctx.fill(); }
+    ctx.restore();
+    return { hx, hy };
+  }
+  /* Freileitungsmast (Donaumast) */
+  function pylon(ctx, x, yb, h, o = {}) {
+    ctx.save(); ctx.strokeStyle = o.color || "#6c7a86"; ctx.lineWidth = Math.max(1, h * 0.012);
+    const b = h * 0.16, t = h * 0.04;
+    ctx.beginPath(); ctx.moveTo(x - b, yb); ctx.lineTo(x - t, yb - h); ctx.lineTo(x + t, yb - h); ctx.lineTo(x + b, yb);
+    for (let i = 0; i < 7; i++) { const f1 = i / 7, f2 = (i + 1) / 7; const w1 = lerp(b, t, f1), w2 = lerp(b, t, f2); ctx.moveTo(x - w1, yb - h * f1); ctx.lineTo(x + w2, yb - h * f2); ctx.moveTo(x + w1, yb - h * f1); ctx.lineTo(x - w2, yb - h * f2); }
+    const arms = [[0.62, 0.3], [0.82, 0.22], [0.98, 0.1]];
+    for (const [f, a] of arms) { ctx.moveTo(x - h * a, yb - h * f); ctx.lineTo(x + h * a, yb - h * f); ctx.moveTo(x - h * a, yb - h * f); ctx.lineTo(x - t, yb - h * (f - 0.06)); ctx.moveTo(x + h * a, yb - h * f); ctx.lineTo(x + t, yb - h * (f - 0.06)); }
+    ctx.stroke(); ctx.restore();
+    return arms.flatMap(([f, a]) => [[x - h * a * 0.9, yb - h * f + h * 0.035], [x + h * a * 0.9, yb - h * f + h * 0.035]]);
+  }
+  /* durchhängendes Seil zwischen zwei Punkten */
+  function sag(ctx, a, b, s) { ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.quadraticCurveTo((a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + 2 * s, b[0], b[1]); }
+  /* Wasser mit Wellen */
+  function water(ctx, x, y, w, h, t = 0, o = {}) {
+    ctx.save();
+    const g = ctx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, o.c1 || "#5dade2"); g.addColorStop(1, o.c2 || "#1b4f72");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x, y);
+    const n = Math.max(8, Math.round(w / 10));
+    for (let i = 0; i <= n; i++) ctx.lineTo(x + w * i / n, y + Math.sin(i * 0.8 + t * (o.speed || 2)) * (o.wave ?? 1.5));
+    ctx.lineTo(x + w, y + h); ctx.lineTo(x, y + h); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,.45)"; ctx.lineWidth = 1.2; ctx.beginPath();
+    for (let i = 0; i <= n; i++) { const xx = x + w * i / n, yy = y + 1 + Math.sin(i * 0.8 + t * (o.speed || 2)) * (o.wave ?? 1.5); i ? ctx.lineTo(xx, yy) : ctx.moveTo(xx, yy); }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  /* ---------- Bedienelemente ---------- */
+  function el(tag, attrs = {}, html) { const e = document.createElement(tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (html !== undefined) e.innerHTML = html; return e; }
+  function slider(parent, o) {
+    const wrap = el("div", { class: "ctl" });
+    const id = "s" + Math.random().toString(36).slice(2, 8);
+    const lab = el("label", { for: id }, o.label);
+    const inp = el("input", { type: "range", id, min: o.min, max: o.max, step: o.step || "any", value: o.value });
+    const out = el("output", {});
+    if (o.color) wrap.style.setProperty("--c", o.color);
+    wrap.append(lab, inp, out); parent.append(wrap);
+    const show = () => { const v = +inp.value; out.innerHTML = (o.fmt ? o.fmt(v) : fix(v, o.dec ?? 1)) + (o.unit ? " " + o.unit : ""); inp.style.setProperty("--pct", ((v - o.min) / (o.max - o.min) * 100) + "%"); };
+    inp.addEventListener("input", () => { show(); o.oninput && o.oninput(+inp.value); });
+    show();
+    return { el: wrap, input: inp, get: () => +inp.value, set(v, silent) { inp.value = v; show(); if (!silent && o.oninput) o.oninput(+inp.value); }, enable(b) { inp.disabled = !b; wrap.style.opacity = b ? 1 : 0.55; },
+      show(b) { wrap.style.display = b ? "" : "none"; }, range(min, max, step) { o.min = min; o.max = max; inp.min = min; inp.max = max; if (step) inp.step = step; show(); }, label(h) { lab.innerHTML = h; } };
+  }
+  function seg(parent, opts, value, onchange) {
+    const s = el("div", { class: "seg", role: "group" }); let cur = value;
+    const bs = opts.map(op => { const b = el("button", { type: "button" }, op.label); b.onclick = () => { set(op.v); onchange && onchange(op.v); }; s.append(b); return [op.v, b]; });
+    function set(v) { cur = v; for (const [k, b] of bs) b.classList.toggle("on", k === v); }
+    set(value); parent.append(s);
+    return { el: s, get: () => cur, set };
+  }
+  function check(parent, label, checked, onchange) {
+    const l = el("label", { class: "chk" }); const c = el("input", { type: "checkbox" }); c.checked = !!checked;
+    l.append(c, el("span", {}, label)); parent.append(l); c.onchange = () => onchange && onchange(c.checked);
+    return { el: l, get: () => c.checked, set(v) { c.checked = v; } };
+  }
+  function button(parent, label, onclick, cls = "btn") { const b = el("button", { type: "button", class: cls }, label); b.onclick = onclick; parent.append(b); return b; }
+  function select(parent, opts, value, onchange, label) {
+    const wrap = el("div", { class: "row" }); if (label) wrap.append(el("label", { class: "hint" }, label));
+    const s = el("select", {}); for (const o of opts) s.append(new Option(o.label, o.v)); s.value = value; s.onchange = () => onchange && onchange(s.value);
+    wrap.append(s); parent.append(wrap); return { el: s, wrap, get: () => s.value, set(v) { s.value = v; } };
+  }
+  function vals(parent, defs) {
+    const g = el("div", { class: "vals" }); const m = {};
+    for (const d of defs) { const v = el("div", { class: "val" }); if (d.c) v.style.setProperty("--c", d.c); v.innerHTML = `<div class="k">${d.k}</div><div class="v">–</div>`; g.append(v); m[d.id] = v; }
+    parent.append(g);
+    return { set(id, html) { const v = m[id] && m[id].querySelector(".v"); if (v && v.innerHTML !== html) v.innerHTML = html; },
+      setK(id, html) { const k = m[id] && m[id].querySelector(".k"); if (k && k.innerHTML !== html) k.innerHTML = html; },
+      show(id, b) { if (m[id]) m[id].style.display = b ? "" : "none"; } };
+  }
+  /* Lösungen ausblenden mit ?loesungen=aus (z. B. für Arbeitsblatt oder Leistungsnachweis) */
+  const NOSOL = /[?&]loesungen=aus\b/i.test(location.search);
+  function tasks(container, list) {
+    container.innerHTML = "";
+    if (NOSOL) { list = list.map(t => ({ q: t.q })); container.insertAdjacentHTML("afterend", '<p class="hint" style="margin:10px 0 0">📄 Die Lösungen bekommst du von deiner Lehrkraft.</p>'); }
+    list.forEach((t, i) => {
+      const d = el("details", { class: "task" });
+      d.innerHTML = `<summary><span class="n">${i + 1}</span><span>${t.q}</span></summary>` + (t.a ? `<details class="sol"><summary>Lösung anzeigen</summary><div>${t.a}</div></details>` : "");
+      container.append(d);
+    });
+  }
+  /* Messwerttabelle mit Aufnehmen, Löschen, CSV */
+  function table(tblEl, cols, o = {}) {
+    // cols: [{h:'Kopf (HTML)', csv:'Kopf CSV', f:v=>text}]
+    const rows = [];
+    function render() {
+      let s = "<thead><tr><th>Nr.</th>" + cols.map(c => `<th>${c.h}</th>`).join("") + "</tr></thead><tbody>";
+      rows.forEach((r, i) => { s += `<tr><td>${i + 1}</td>` + cols.map((c, k) => `<td>${c.f ? c.f(r[k], r) : fix(r[k], 1)}</td>`).join("") + "</tr>"; });
+      if (!rows.length) s += `<tr><td colspan="${cols.length + 1}" class="hint" style="text-align:left">${o.empty || "Noch keine Messwerte – „Messwert aufnehmen“ drücken."}</td></tr>`;
+      tblEl.innerHTML = s + "</tbody>";
+      const w = tblEl.parentElement; if (w) w.scrollTop = w.scrollHeight;
+      o.onchange && o.onchange(rows);
+    }
+    render();
+    return { rows, add(r) { rows.push(r); render(); }, undo() { rows.pop(); render(); }, clear() { rows.length = 0; render(); }, render,
+      csv(name) { const lines = ["Nr.;" + cols.map(c => c.csv).join(";")]; rows.forEach((r, i) => lines.push((i + 1) + ";" + r.map(v => typeof v === "number" ? String(+v.toPrecision(6)).replace(".", ",") : v).join(";"))); download(name, lines.join("\r\n")); } };
+  }
+  function initChrome() {
+    document.querySelectorAll("[data-open]").forEach(b => b.addEventListener("click", () => document.getElementById(b.dataset.open).classList.add("on")));
+    document.querySelectorAll(".modal").forEach(m => m.addEventListener("click", e => { if (e.target === m || e.target.closest("[data-close]")) m.classList.remove("on"); }));
+    document.querySelectorAll("[data-scroll]").forEach(b => b.addEventListener("click", () => document.getElementById(b.dataset.scroll).scrollIntoView({ behavior: "smooth" })));
+  }
+  function download(name, text, type = "text/csv;charset=utf-8") {
+    const blob = new Blob(["﻿" + text], { type }); const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  }
+  /* Werte wie in den Arbeitsheften */
+  const K = { g: 9.81, cW: 4190, rhoW: 1000, rhoL: 1.2, kWh: 3.6e6, PS: 735.5, preis: 0.30, co2: 0.38, haushalt: 3500 };
+  return { COL, FONT, MATH, EMOJI, fmt, fix, clamp, lerp, smooth, rng, noise, canvas, loop, pointer, qtext, emoji, niceStep, tickFmt, plot, line, area, dot, cross, arrow, arrowHead, linfit,
+    rr, metal, shadow, lcd, meter, stopwatch, thermometer, sky, sun, cloud, hills, tree, house, pvPanel, turbine, pylon, sag, water,
+    el, slider, seg, check, button, select, vals, tasks, table, initChrome, download, K, NOSOL };
+})();
+
+</script>
+<script>
+"use strict";
+const { COL, fix, clamp, lerp } = EL;
+
+/* ---------- Statistik ---------- */
+function erfc(x) { // Numerical Recipes, relativer Fehler < 1,2·10⁻⁷
+  const z = Math.abs(x), t = 1 / (1 + 0.5 * z);
+  const r = t * Math.exp(-z * z - 1.26551223 + t * (1.00002368 + t * (0.37409196 + t * (0.09678418 + t * (-0.18628806 + t * (0.27886807 + t * (-1.13520398 + t * (1.48851587 + t * (-0.82215223 + t * 0.17087277)))))))));
+  return x >= 0 ? r : 2 - r;
+}
+const Qz = z => 0.5 * erfc(z / Math.SQRT2);           // P(Z > z)
+const pdf = z => Math.exp(-z * z / 2) / Math.sqrt(2 * Math.PI);
+function probit(p) { // Acklam
+  const a = [-39.69683028665376, 220.9460984245205, -275.9285104469687, 138.357751867269, -30.66479806614716, 2.506628277459239];
+  const b = [-54.47609879822406, 161.5858368580409, -155.6989798598866, 66.80131188771972, -13.28068155288572];
+  const c = [-0.007784894002430293, -0.3223964580411365, -2.400758277161838, -2.549732539343734, 4.374664141464968, 2.938163982698783];
+  const d = [0.007784695709041462, 0.3224671290700398, 2.445134137142996, 3.754408661907416];
+  if (p < 0.02425) { const q = Math.sqrt(-2 * Math.log(p)); return (((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1); }
+  if (p > 1 - 0.02425) { const q = Math.sqrt(-2 * Math.log(1 - p)); return -(((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1); }
+  const q = p - 0.5, r = q * q; return (((((a[0] * r + a[1]) * r + a[2]) * r + a[3]) * r + a[4]) * r + a[5]) * q / (((((b[0] * r + b[1]) * r + b[2]) * r + b[3]) * r + b[4]) * r + 1);
+}
+/* gleichverteilter Zufall (xorshift32, durch 2^32 geteilt) */
+const R = (() => { let s = 4711; return () => { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; return (s >>> 0) / 4294967296; }; })();
+function poisson(l) { if (l <= 0) return 0; if (l > 30) return Math.max(0, Math.round(l + Math.sqrt(l) * probit(clamp(R(), 1e-9, 1 - 1e-9)))); const L = Math.exp(-l); let k = 0, p = 1; do { k++; p *= R(); } while (p > L); return k - 1; }
+/* Wert einer Normalverteilung (mu, sd) unter der Bedingung > t */
+function tailSample(mu, sd, t) { const qa = Qz((t - mu) / sd); const u = clamp(R() * qa, 1e-15, 1 - 1e-12); return mu + sd * -probit(u); }
+
+/* ---------- Modell ---------- */
+const SD = 8, MU0 = 40, SHIFT_B = 3, SHARE_B = 0.2;
+const SYS = { weak: { name: "schwach", dp: 2.8 }, mid: { name: "mittel", dp: 3.93 }, good: { name: "sehr gut", dp: 5.5 } };
+const S = { t: 65, N: 100000, G: 2, sys: "mid", fair: false, speed: 300, run: true, view: "grp", phase: 0 };
+function model() {
+  const mu1 = MU0 + SYS[S.sys].dp * SD;
+  const farA = Qz((S.t - MU0) / SD), farB = Qz((S.t - MU0 - SHIFT_B) / SD);
+  const far = S.fair ? (1 - SHARE_B) * farA + SHARE_B * farB : farA;
+  const tpr = Qz((S.t - mu1) / SD);
+  const FA = S.N * far, TP = S.G * tpr, FN = S.G - TP;
+  return { mu1, farA, farB, far, tpr, FA, TP, FN, ppv: TP + FA > 0 ? TP / (TP + FA) : 0 };
+}
+
+/* ---------- Tagessimulation ---------- */
+const D0 = 360, D1 = 1440; // 6:00 … 24:00 in Minuten
+let day;
+function newDay() { day = { min: D0, seen: 0, alarms: 0, fa: 0, tp: 0, fn: 0, faA: 0, faB: 0, seenB: 0, log: [] }; renderLog(); }
+function addAlarm(kind, score, grpB, visual) {
+  day.alarms++; if (kind === "tp") day.tp++; else { day.fa++; if (grpB) day.faB++; else day.faA++; }
+  const e = { min: day.min, kind, score, cam: 1 + Math.floor(R() * 2) };
+  day.log.unshift(e); if (day.log.length > 60) day.log.pop();
+  if (visual) flagPerson(e);
+}
+function stepDay(dmin, visual) {
+  if (day.min >= D1) return false;
+  dmin = Math.min(dmin, D1 - day.min);
+  const m = model(), per = dmin / (D1 - D0);
+  const n = S.N * per; day.seen += n; day.seenB += S.fair ? n * SHARE_B : 0;
+  const lamA = S.N * per * (S.fair ? 1 - SHARE_B : 1) * m.farA, lamB = S.fair ? S.N * per * SHARE_B * m.farB : 0;
+  const nA = poisson(lamA), nB = poisson(lamB), nG = poisson(S.G * per);
+  const ev = [];
+  for (let i = 0; i < nA; i++) ev.push(["fa", tailSample(MU0, SD, S.t), false]);
+  for (let i = 0; i < nB; i++) ev.push(["fa", tailSample(MU0 + SHIFT_B, SD, S.t), true]);
+  for (let i = 0; i < nG; i++) { if (R() < m.tpr) ev.push(["tp", tailSample(m.mu1, SD, S.t), false]); else day.fn++; }
+  for (const [k, sc, b] of ev) { day.min += 0; addAlarm(k, Math.min(99.9, sc), b, visual && ev.length < 6); }
+  day.min += dmin;
+  if (ev.length) renderLog();
+  return true;
+}
+function restOfDay() { while (day.min < D1) stepDay(5, false); renderLog(); say("⏭ Der Rest des Tages wurde berechnet – siehe Protokoll und Tagesbilanz."); }
+const hhmm = m => { const h = Math.floor(m / 60) % 24, mm = Math.floor(m % 60); return String(h).padStart(2, "0") + ":" + String(mm).padStart(2, "0"); };
+function renderLog() {
+  const el = document.getElementById("log");
+  if (!day.log.length) { el.innerHTML = '<div class="hint">Noch keine Alarme.</div>'; return; }
+  el.innerHTML = day.log.map(e => `<div><span class="t">${hhmm(e.min)}</span><span>Kamera ${e.cam} · Ähnlichkeit ${fix(e.score, 0)} %</span><span class="b" style="color:${e.kind === "tp" ? COL.eta : "#c46a0a"}">${e.kind === "tp" ? "✔ Treffer: gesuchte Person" : "Fehlalarm: unbeteiligt"}</span></div>`).join("");
+}
+
+/* ---------- Szene: 3D-Projektion ---------- */
+let V = { w: 1, h: 1, F: 1, cx: 0, cy: 0 };
+const EYE = 0.115, FLOOR = -EYE, YW = 0.52, YTOP = 1.05, ZMAX = 13;
+const P3 = (x, y, z) => [V.cx + x / z * V.F, V.cy - y / z * V.F];
+function poly(ctx, pts) { ctx.beginPath(); pts.forEach((p, i) => { const [x, y] = P3(...p); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.closePath(); }
+function archPts(z, n = 28) { const pts = [[-1, FLOOR, z], [-1, YW, z]]; for (let i = 1; i < n; i++) { const a = Math.PI - Math.PI * i / n; pts.push([Math.cos(a), YW + (YTOP - YW) * Math.sin(a), z]); } pts.push([1, YW, z], [1, FLOOR, z]); return pts; }
+const ARCH_Z = [0.9, 1.25, 1.75, 2.45, 3.4, 4.7, 6.5, 9, ZMAX];
+
+/* Reisende */
+const SKIN = ["#f1c7a5", "#e0ac86", "#c68a64", "#a26a48", "#7a4a30", "#f6d5bd"];
+const HAIR = ["#2b1d14", "#4a3020", "#7b5a3a", "#c9a46a", "#1b1b1b", "#8a8a8a", "#a0522d"];
+const COAT = ["#2c3e50", "#7b241c", "#1f618d", "#5d6d7e", "#145a32", "#784212", "#212f3d", "#d68910", "#6c3483", "#a93226", "#e5e7e9", "#34495e"];
+const PANTS = ["#1c2833", "#2e4053", "#4d5656", "#17202a", "#5b4636", "#283747"];
+let people = [];
+function newPerson(edge) {
+  const dir = R() < 0.5 ? 1 : -1, z = 0.22 + 1.4 * Math.pow(R(), 1.3);
+  const lim = 1.05;
+  const x = edge ? -dir * lim * (1 + R() * 0.05) : -lim + R() * 2 * lim;
+  return { x, z, dir, v: (0.10 + R() * 0.07) * (R() < 0.15 ? 1.4 : 1), ph: R() * 6, h: 0.105 + R() * 0.022,
+    skin: SKIN[Math.floor(R() * SKIN.length)], hair: HAIR[Math.floor(R() * HAIR.length)], coat: COAT[Math.floor(R() * COAT.length)], pants: PANTS[Math.floor(R() * PANTS.length)],
+    acc: R() < 0.3 ? "case" : R() < 0.45 ? "pack" : R() < 0.6 ? "bag" : "", hat: R() < 0.12, scan: 0, flag: null };
+}
+function crowdTarget() { return Math.round(clamp(8 + S.N / 9000, 8, 42)); }
+function inZone(p) { return Math.abs(p.x) < 0.55 && p.z > 0.3 && p.z < 1.0; }
+function flagPerson(e) {
+  const cand = people.filter(p => inZone(p) && !p.flag && Math.abs(p.x) < 0.42);
+  if (!cand.length) return;
+  const p = cand[Math.floor(R() * cand.length)]; p.flag = { kind: e.kind, score: e.score, t: 0 };
+}
+function drawPerson(ctx, p) {
+  const [fx, fy] = P3(p.x, FLOOR, p.z), H = p.h / p.z * V.F, s = H;
+  if (fx < -H || fx > V.w + H) return;
+  const sw = Math.sin(p.ph) * 0.32, d = p.dir;
+  ctx.save();
+  ctx.fillStyle = "rgba(0,0,0,.22)"; ctx.beginPath(); ctx.ellipse(fx, fy, s * 0.17, s * 0.035, 0, 0, Math.PI * 2); ctx.fill();
+  const hipY = fy - s * 0.47, shY = fy - s * 0.80;
+  // Koffer (hinter der Person)
+  if (p.acc === "case") {
+    const cx = fx - d * s * 0.30; ctx.strokeStyle = "#555"; ctx.lineWidth = s * 0.018; ctx.beginPath(); ctx.moveTo(fx - d * s * 0.09, hipY + s * 0.08); ctx.lineTo(cx, fy - s * 0.30); ctx.stroke();
+    ctx.fillStyle = p.coat === "#2c3e50" ? "#7b241c" : "#2c3e50"; EL.rr(ctx, cx - s * 0.11, fy - s * 0.30, s * 0.22, s * 0.27, s * 0.03); ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,.15)"; ctx.fillRect(cx - s * 0.11, fy - s * 0.24, s * 0.22, s * 0.015);
+    ctx.fillStyle = "#111"; ctx.beginPath(); ctx.arc(cx - s * 0.07, fy - s * 0.02, s * 0.018, 0, 7); ctx.arc(cx + s * 0.07, fy - s * 0.02, s * 0.018, 0, 7); ctx.fill();
+  }
+  // Beine
+  ctx.lineCap = "round"; ctx.strokeStyle = p.pants; ctx.lineWidth = s * 0.075;
+  for (const k of [1, -1]) { const a = sw * k; ctx.beginPath(); ctx.moveTo(fx, hipY); ctx.lineTo(fx + Math.sin(a) * s * 0.46, fy - s * 0.02 - Math.abs(Math.sin(a)) * s * 0.02); ctx.stroke(); }
+  ctx.fillStyle = "#1b1b1b"; for (const k of [1, -1]) { const a = sw * k; ctx.beginPath(); ctx.ellipse(fx + Math.sin(a) * s * 0.46 + d * s * 0.025, fy - s * 0.015, s * 0.05, s * 0.022, 0, 0, 7); ctx.fill(); }
+  // hinterer Arm
+  ctx.strokeStyle = shade(p.coat, -25); ctx.lineWidth = s * 0.06; ctx.beginPath(); ctx.moveTo(fx, shY + s * 0.03); ctx.lineTo(fx + Math.sin(-sw) * s * 0.30, shY + s * 0.31); ctx.stroke();
+  // Rucksack
+  if (p.acc === "pack") { ctx.fillStyle = "#3b4a3a"; EL.rr(ctx, fx - d * s * 0.19, shY + s * 0.01, s * 0.13, s * 0.26, s * 0.04); ctx.fill(); }
+  // Rumpf
+  const g = ctx.createLinearGradient(fx - s * 0.12, 0, fx + s * 0.12, 0); g.addColorStop(0, shade(p.coat, -30)); g.addColorStop(0.5, p.coat); g.addColorStop(1, shade(p.coat, -15));
+  ctx.fillStyle = g; EL.rr(ctx, fx - s * 0.115, shY - s * 0.02, s * 0.23, hipY - shY + s * 0.10, s * 0.06); ctx.fill();
+  // Kopf
+  const hy = fy - s * 0.90, hr = s * 0.072;
+  ctx.fillStyle = p.skin; ctx.fillRect(fx - s * 0.025, shY - s * 0.06, s * 0.05, s * 0.06);
+  ctx.beginPath(); ctx.arc(fx, hy, hr, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = p.hair; ctx.beginPath(); ctx.arc(fx, hy - hr * 0.08, hr * 1.04, Math.PI, 0); ctx.fill(); ctx.beginPath(); ctx.ellipse(fx - d * hr * 0.5, hy - hr * 0.05, hr * 0.55, hr * 0.85, 0, 0, 7); ctx.fill();
+  if (p.hat) { ctx.fillStyle = "#2c2c2c"; ctx.fillRect(fx - hr * 1.15, hy - hr * 0.75, hr * 2.3, hr * 0.25); EL.rr(ctx, fx - hr * 0.8, hy - hr * 1.45, hr * 1.6, hr * 0.8, hr * 0.2); ctx.fill(); }
+  // vorderer Arm, Tasche
+  ctx.strokeStyle = shade(p.coat, -8); ctx.lineWidth = s * 0.06; ctx.beginPath(); ctx.moveTo(fx, shY + s * 0.03); const hx = fx + Math.sin(sw) * s * 0.30, hy2 = shY + s * 0.31; ctx.lineTo(hx, hy2); ctx.stroke();
+  ctx.fillStyle = p.skin; ctx.beginPath(); ctx.arc(hx, hy2 + s * 0.02, s * 0.03, 0, 7); ctx.fill();
+  if (p.acc === "bag") { ctx.fillStyle = "#8e5b3a"; EL.rr(ctx, hx - s * 0.07, hy2 + s * 0.02, s * 0.14, s * 0.12, s * 0.02); ctx.fill(); }
+  ctx.restore();
+  // Erfassung / Alarm
+  const top = hy - hr * 1.6, bw = s * 0.34;
+  if (inZone(p) && !p.flag) {
+    ctx.save(); ctx.strokeStyle = "rgba(255,255,255,.55)"; ctx.lineWidth = 1.2; const x0 = fx - hr * 1.5, y0 = hy - hr * 1.5, l = hr * 0.8, ww = hr * 3, hh = hr * 3;
+    ctx.beginPath(); ctx.moveTo(x0, y0 + l); ctx.lineTo(x0, y0); ctx.lineTo(x0 + l, y0); ctx.moveTo(x0 + ww - l, y0); ctx.lineTo(x0 + ww, y0); ctx.lineTo(x0 + ww, y0 + l);
+    ctx.moveTo(x0, y0 + hh - l); ctx.lineTo(x0, y0 + hh); ctx.lineTo(x0 + l, y0 + hh); ctx.moveTo(x0 + ww - l, y0 + hh); ctx.lineTo(x0 + ww, y0 + hh); ctx.lineTo(x0 + ww, y0 + hh - l); ctx.stroke(); ctx.restore();
+  }
+  if (p.flag) {
+    const f = p.flag, res = f.t > 1.3, col = !res ? "#e74c3c" : f.kind === "tp" ? "#27ae60" : "#e67e22";
+    ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = 2.5; ctx.strokeRect(fx - bw / 2, top, bw, fy - top + 3);
+    const txt = !res ? `ALARM ${fix(f.score, 0)} %` : f.kind === "tp" ? "✔ Treffer" : "Fehlalarm – unbeteiligt";
+    ctx.font = `700 ${clamp(s * 0.075, 10, 13)}px ${EL.FONT}`; const tw = ctx.measureText(txt).width + 10;
+    ctx.fillStyle = col; ctx.fillRect(fx - tw / 2, top - 18, tw, 17); ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(txt, fx, top - 9.5);
+    ctx.restore();
+  }
+}
+function shade(hex, a) { const n = parseInt(hex.slice(1), 16); const f = c => clamp(c + a, 0, 255); return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`; }
+
+function drawHall(ctx, w, h) {
+  V = { w, h, F: Math.max(w * 0.5, h * 0.62), cx: w * 0.5, cy: h * 0.47 };
+  // Dachverglasung (Himmel)
+  let g = ctx.createLinearGradient(0, 0, 0, V.cy); g.addColorStop(0, "#cfe3f2"); g.addColorStop(1, "#eef5fa"); ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+  // Seitenwände
+  for (const sx of [-1, 1]) {
+    poly(ctx, [[sx, FLOOR, 0.3], [sx, YW, 0.3], [sx, YW, ZMAX], [sx, FLOOR, ZMAX]]);
+    const [x1] = P3(sx, 0, 0.6), [x2] = P3(sx, 0, ZMAX); g = ctx.createLinearGradient(x1, 0, x2, 0); g.addColorStop(0, "#d9cbb4"); g.addColorStop(1, "#eee4d2"); ctx.fillStyle = g; ctx.fill();
+  }
+  // Rückwand / Ausgang mit Tageslicht und Zug
+  poly(ctx, archPts(ZMAX)); ctx.fillStyle = "#f7fbff"; ctx.fill();
+  const [tx0, ty0] = P3(-0.55, FLOOR + 0.30, ZMAX), [tx1, ty1] = P3(0.05, FLOOR, ZMAX);
+  g = ctx.createLinearGradient(0, ty0, 0, ty1); g.addColorStop(0, "#d0d6db"); g.addColorStop(1, "#9aa4ab"); ctx.fillStyle = g; EL.rr(ctx, tx0, ty0, tx1 - tx0, ty1 - ty0, (tx1 - tx0) * 0.12); ctx.fill();
+  ctx.fillStyle = "#c0392b"; ctx.fillRect(tx0, ty0 + (ty1 - ty0) * 0.62, tx1 - tx0, (ty1 - ty0) * 0.08);
+  ctx.fillStyle = "#2c3e50"; for (let i = 0; i < 5; i++) ctx.fillRect(tx0 + (tx1 - tx0) * (0.08 + i * 0.18), ty0 + (ty1 - ty0) * 0.2, (tx1 - tx0) * 0.12, (ty1 - ty0) * 0.25);
+  // Läden an den Wänden
+  shop(ctx, -1, 1.5, 2.4, "Bäckerei", "#f5b041"); shop(ctx, -1, 2.9, 3.9, "Kiosk · Presse", "#5dade2"); shop(ctx, 1, 1.6, 2.6, "Reisezentrum", "#e74c3c"); shop(ctx, 1, 3.2, 4.4, "Gleis 1–4 →", "#2e86c1");
+  // Boden
+  poly(ctx, [[-1, FLOOR, 0.04], [1, FLOOR, 0.04], [1, FLOOR, ZMAX], [-1, FLOOR, ZMAX]]);
+  g = ctx.createLinearGradient(0, V.cy, 0, h); g.addColorStop(0, "#c9c2b8"); g.addColorStop(1, "#8d877f"); ctx.fillStyle = g; ctx.fill();
+  ctx.strokeStyle = "rgba(255,255,255,.18)"; ctx.lineWidth = 1;
+  for (let x = -1; x <= 1.001; x += 0.2) { const a = P3(x, FLOOR, 0.05), b = P3(x, FLOOR, ZMAX); ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...b); ctx.stroke(); }
+  for (let z = 0.12; z < ZMAX; z *= 1.22) { const a = P3(-1, FLOOR, z), b = P3(1, FLOOR, z); ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...b); ctx.stroke(); }
+  // Spiegelung des Lichts
+  const [lx, ly] = P3(0, FLOOR, 2.5); const rg = ctx.createRadialGradient(lx, ly, 2, lx, ly, w * 0.4); rg.addColorStop(0, "rgba(255,255,255,.25)"); rg.addColorStop(1, "rgba(255,255,255,0)"); ctx.fillStyle = rg; ctx.fillRect(0, V.cy, w, h - V.cy);
+  // Erfassungsbereich
+  poly(ctx, [[-0.55, FLOOR, 0.3], [0.55, FLOOR, 0.3], [0.55, FLOOR, 1.0], [-0.55, FLOOR, 1.0]]);
+  ctx.fillStyle = "rgba(52,152,219,.13)"; ctx.fill(); ctx.save(); ctx.setLineDash([7, 5]); ctx.strokeStyle = "rgba(41,128,185,.55)"; ctx.lineWidth = 1.5; ctx.stroke(); ctx.restore();
+  const [zx, zy] = P3(-0.55, FLOOR, 0.3); EL.qtext(ctx, "Erfassungsbereich der Kameras", Math.max(8, zx + 8), zy - 8, { size: 12, color: "#1f618d", weight: 650, bg: "rgba(255,255,255,.7)" });
+  // Dachbögen, Pfetten
+  ctx.strokeStyle = "#56616b";
+  for (let i = 1; i < 12; i++) { const a = Math.PI * i / 12, x = Math.cos(a), y = YW + (YTOP - YW) * Math.sin(a); const p0 = P3(x, y, 0.5), p1 = P3(x, y, ZMAX); ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(...p0); ctx.lineTo(...p1); ctx.stroke(); }
+  for (const sx of [-1, 1]) { ctx.lineWidth = 3; const p0 = P3(sx, YW, 0.5), p1 = P3(sx, YW, ZMAX); ctx.beginPath(); ctx.moveTo(...p0); ctx.lineTo(...p1); ctx.stroke(); }
+  for (const z of ARCH_Z) {
+    const pts = archPts(z);
+    ctx.beginPath(); pts.slice(1, -1).forEach((p, i) => { const [x, y] = P3(...p); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+    ctx.lineWidth = clamp(0.035 / z * V.F, 1.5, 22); ctx.strokeStyle = "#4a5560"; ctx.stroke();
+    ctx.lineWidth = clamp(0.012 / z * V.F, 0.6, 6); ctx.strokeStyle = "rgba(255,255,255,.25)"; ctx.stroke();
+    for (const sx of [-1, 1]) { const a = P3(sx, FLOOR, z), b = P3(sx, YW, z); ctx.lineWidth = clamp(0.05 / z * V.F, 2, 30); ctx.strokeStyle = "#5b6670"; ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...b); ctx.stroke(); }
+  }
+  // Abfahrtstafel und Uhr
+  board(ctx); clock(ctx);
+  // Menschen, Säulen
+  const sorted = people.slice().sort((a, b) => b.z - a.z);
+  for (const p of sorted) if (p.z >= 1.3) drawPerson(ctx, p);
+  for (const sx of [-0.72, 0.72]) column(ctx, sx, 1.3);
+  for (const p of sorted) if (p.z < 1.3) drawPerson(ctx, p);
+  hud(ctx, w, h);
+}
+function shop(ctx, sx, z0, z1, name, col) {
+  poly(ctx, [[sx, FLOOR, z0], [sx, FLOOR + 0.2, z0], [sx, FLOOR + 0.2, z1], [sx, FLOOR, z1]]);
+  const [a] = P3(sx, 0, z0), [b] = P3(sx, 0, z1); const g = ctx.createLinearGradient(a, 0, b, 0); g.addColorStop(0, "#fff3d6"); g.addColorStop(1, "#f6e3b4"); ctx.fillStyle = g; ctx.fill();
+  ctx.strokeStyle = "#6e6253"; ctx.lineWidth = 1.5; ctx.stroke();
+  poly(ctx, [[sx, FLOOR + 0.2, z0], [sx, FLOOR + 0.26, z0], [sx, FLOOR + 0.26, z1], [sx, FLOOR + 0.2, z1]]); ctx.fillStyle = col; ctx.fill();
+  const [mx, my] = P3(sx, FLOOR + 0.23, (z0 + z1) / 2), fs = clamp(0.032 / ((z0 + z1) / 2) * V.F, 7, 16);
+  ctx.save(); ctx.fillStyle = "#fff"; ctx.font = `700 ${fs}px ${EL.FONT}`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(name, mx, my); ctx.restore();
+}
+function board(ctx) {
+  const z = 2.3, [x0, y0] = P3(-0.42, 0.50, z), [x1, y1] = P3(0.42, 0.30, z);
+  ctx.strokeStyle = "#3a434b"; ctx.lineWidth = 2; for (const x of [x0 + 10, x1 - 10]) { ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x, P3(0, 0.95, z)[1]); ctx.stroke(); }
+  ctx.save(); EL.shadow(ctx, 8, 3, 0.3); ctx.fillStyle = "#1c2329"; EL.rr(ctx, x0, y0, x1 - x0, y1 - y0, 4); ctx.fill(); ctx.restore();
+  const rows = [["14:32", "RE 3", "Regensburg", "2"], ["14:41", "RB 23", "Nürnberg", "4"], ["14:55", "RE 41", "Hof", "1"], ["15:06", "RB 33", "Marktredwitz", "3"]];
+  const fs = (y1 - y0) / 6.2; ctx.font = `600 ${fs}px "Consolas","DejaVu Sans Mono",monospace`; ctx.textBaseline = "middle";
+  ctx.fillStyle = "#f5b041"; ctx.textAlign = "left"; ctx.fillText("Abfahrt", x0 + fs * 0.6, y0 + fs * 0.95);
+  rows.forEach((r, i) => { const y = y0 + fs * (2.2 + i * 1.15); ctx.fillStyle = "#f8c471"; ctx.textAlign = "left"; ctx.fillText(r[0], x0 + fs * 0.6, y); ctx.fillText(r[1], x0 + (x1 - x0) * 0.22, y); ctx.fillText(r[2], x0 + (x1 - x0) * 0.42, y); ctx.textAlign = "right"; ctx.fillText("Gl " + r[3], x1 - fs * 0.6, y); });
+}
+function clock(ctx) {
+  const z = 1.45, [cx, cy] = P3(0.62, 0.36, z), r = 0.055 / z * V.F;
+  ctx.strokeStyle = "#3a434b"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(cx, cy - r); ctx.lineTo(cx, P3(0, 0.9, z)[1]); ctx.stroke();
+  ctx.save(); EL.shadow(ctx, 6, 2, 0.3); ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.fill(); ctx.restore();
+  ctx.strokeStyle = "#1d2733"; ctx.lineWidth = r * 0.09; ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.stroke();
+  for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; ctx.lineWidth = r * 0.07; ctx.beginPath(); ctx.moveTo(cx + Math.sin(a) * r * 0.78, cy - Math.cos(a) * r * 0.78); ctx.lineTo(cx + Math.sin(a) * r * 0.92, cy - Math.cos(a) * r * 0.92); ctx.stroke(); }
+  const m = day.min, ah = (m / 60 % 12) / 12 * Math.PI * 2, am = (m % 60) / 60 * Math.PI * 2;
+  ctx.lineCap = "round"; ctx.lineWidth = r * 0.11; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.sin(ah) * r * 0.5, cy - Math.cos(ah) * r * 0.5); ctx.stroke();
+  ctx.lineWidth = r * 0.07; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.sin(am) * r * 0.78, cy - Math.cos(am) * r * 0.78); ctx.stroke();
+  ctx.fillStyle = "#c0392b"; ctx.beginPath(); ctx.arc(cx, cy, r * 0.07, 0, 7); ctx.fill();
+}
+function column(ctx, sx, z) {
+  const [x, yb] = P3(sx, FLOOR, z), [, yt] = P3(sx, YW + 0.2, z), cw = 0.028 / z * V.F;
+  const g = ctx.createLinearGradient(x - cw, 0, x + cw, 0); g.addColorStop(0, "#5b6670"); g.addColorStop(0.35, "#aab4bc"); g.addColorStop(1, "#4a5560");
+  ctx.fillStyle = g; ctx.fillRect(x - cw, yt, cw * 2, yb - yt);
+  ctx.fillStyle = "#3a434b"; ctx.fillRect(x - cw * 1.4, yb - cw * 0.6, cw * 2.8, cw * 0.6);
+  // Kamera-Kuppel
+  const [, cy] = P3(sx, 0.26, z), d = -Math.sign(sx), cr = cw * 0.9;
+  ctx.fillStyle = "#e5e8eb"; ctx.fillRect(x, cy - cr * 0.25, d * cw * 1.8, cr * 0.5);
+  const kx = x + d * cw * 1.9;
+  ctx.fillStyle = "#f2f4f5"; ctx.beginPath(); ctx.arc(kx, cy, cr, Math.PI, 0); ctx.fill();
+  ctx.fillStyle = "#1c2329"; ctx.beginPath(); ctx.arc(kx, cy + cr * 0.05, cr * 0.75, 0, Math.PI); ctx.fill();
+  ctx.fillStyle = "rgba(255,255,255,.35)"; ctx.beginPath(); ctx.arc(kx - cr * 0.25, cy + cr * 0.2, cr * 0.18, 0, 7); ctx.fill();
+  ctx.fillStyle = S.phase % 1.2 < 0.6 ? "#e74c3c" : "#6e1f16"; ctx.beginPath(); ctx.arc(kx + d * cr * 0.6, cy - cr * 0.35, Math.max(1.5, cr * 0.12), 0, 7); ctx.fill();
+  ctx.fillStyle = "#fff"; EL.qtext(ctx, "📹 Kamera " + (sx < 0 ? 1 : 2), clamp(x, 52, V.w - 52), cy - cr * 1.6, { align: "center", size: clamp(cr * 0.7, 10.5, 13), weight: 700, color: "#1d2733", bg: "rgba(255,255,255,.8)" });
+}
+function hud(ctx, w, h) {
+  const x = 10, y = 10, bw = clamp(w * 0.34, 190, 260), bh = 70;
+  ctx.save(); EL.shadow(ctx, 8, 3, 0.35); ctx.fillStyle = "rgba(20,28,36,.86)"; EL.rr(ctx, x, y, bw, bh, 10); ctx.fill(); ctx.restore();
+  ctx.fillStyle = S.phase % 1 < 0.5 ? "#e74c3c" : "#5d1a14"; ctx.beginPath(); ctx.arc(x + 14, y + 15, 4.5, 0, 7); ctx.fill();
+  ctx.fillStyle = "#e8ecef"; ctx.font = `700 12.5px ${EL.FONT}`; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+  ctx.fillText("LIVE · Gesichtserkennung", x + 25, y + 15);
+  ctx.font = `700 20px "Consolas","DejaVu Sans Mono",monospace`; ctx.fillStyle = "#58d68d"; ctx.fillText(hhmm(day.min), x + 12, y + 45);
+  ctx.font = `12px ${EL.FONT}`; ctx.fillStyle = "#cfd6dc";
+  ctx.fillText("erfasst: " + thou(day.seen), x + 86, y + 38);
+  ctx.fillText("Alarme: " + day.alarms + "  (✔ " + day.tp + ")", x + 86, y + 56);
+  if (day.min >= D1) { ctx.fillStyle = "rgba(20,28,36,.8)"; EL.rr(ctx, w / 2 - 120, h * 0.45, 240, 44, 10); ctx.fill(); ctx.fillStyle = "#fff"; ctx.font = `700 15px ${EL.FONT}`; ctx.textAlign = "center"; ctx.fillText("Betriebsschluss – „Neuer Tag“", w / 2, h * 0.45 + 22); }
+}
+
+/* ---------- Diagramm ---------- */
+function drawDia(ctx, w, h) {
+  const m = model(), mu1 = m.mu1;
+  if (S.view === "grp") {
+    const P = EL.plot(ctx, w, h, { xmin: 0, xmax: 100, ymin: 0, ymax: 5.5, xstep: 10, ystep: 1, xlabel: "Ähnlichkeitswert in %", ylabel: "Anteil der Gruppe in % je 1 %", pad: { l: 46, r: 18, t: 30, b: 46 } });
+    P.clip();
+    const curve = (mu, col, from, fill, alpha) => { const pts = []; for (let x = from; x <= 100; x += 0.25) pts.push([P.X(x), P.Y(100 * pdf((x - mu) / SD) / SD)]); if (fill) { ctx.beginPath(); ctx.moveTo(pts[0][0], P.Y(0)); pts.forEach(p => ctx.lineTo(...p)); ctx.lineTo(pts[pts.length - 1][0], P.Y(0)); ctx.closePath(); ctx.globalAlpha = alpha; ctx.fillStyle = col; ctx.fill(); ctx.globalAlpha = 1; } else EL.line(ctx, pts, { color: col, width: 2.6 }); };
+    curve(MU0, "#e67e22", S.t, true, 0.55); curve(mu1, "#27ae60", S.t, true, 0.35);
+    const pts = []; for (let x = 0; x <= S.t; x += 0.25) pts.push([P.X(x), P.Y(100 * pdf((x - mu1) / SD) / SD)]);
+    ctx.beginPath(); ctx.moveTo(pts[0][0], P.Y(0)); pts.forEach(p => ctx.lineTo(...p)); ctx.lineTo(P.X(S.t), P.Y(0)); ctx.closePath(); ctx.fillStyle = "rgba(192,57,43,.14)"; ctx.fill();
+    curve(MU0, "#5d6d7e", 0); curve(mu1, "#7d3c98", 0);
+    if (S.fair) { const p2 = []; for (let x = 0; x <= 100; x += 0.25) p2.push([P.X(x), P.Y(100 * pdf((x - MU0 - SHIFT_B) / SD) / SD)]); EL.line(ctx, p2, { color: "#5d6d7e", width: 1.8, dash: [5, 4] }); }
+    ctx.restore();
+    thr(ctx, P);
+    EL.qtext(ctx, "Unbeteiligte", P.X(MU0), P.Y(50 * pdf(0) / SD), { align: "center", size: 12.5, color: "#34495e", weight: 650, halo: "#fff" });
+    EL.qtext(ctx, "Gesuchte", P.X(mu1), P.Y(50 * pdf(0) / SD), { align: "center", size: 12.5, color: "#6c3483", weight: 650, halo: "#fff" });
+    document.getElementById("diaNote").innerHTML = `Orange: Unbeteiligte mit Alarm (Falschalarmrate ${pct(m.far)}) · Grün: erkannte Gesuchte (Trefferquote ${fix(100 * m.tpr, 0)} %) · Rot: übersehene Gesuchte. Die orange Fläche ist so klein, dass man sie kaum sieht – wechsle zu „Personen pro Tag“.`;
+  } else {
+    const P = EL.plot(ctx, w, h, { xmin: 0, xmax: 100, ymin: -2, ymax: 5, xstep: 10, ystep: 1, noMinor: true, xlabel: "Ähnlichkeitswert in %", ylabel: "Personen pro Tag je 1 % (logarithmisch)", pad: { l: 62, r: 18, t: 30, b: 46 }, yfmt: v => ({ "-2": "0,01", "-1": "0,1", 0: "1", 1: "10", 2: "100", 3: "1 000", 4: "10 000", 5: "100 000" })[v] ?? "" });
+    P.clip();
+    const lg = (x, mu, n) => Math.log10(Math.max(1e-3, n * pdf((x - mu) / SD) / SD));
+    const curve = (mu, n, col, from, to, fill) => { const pts = []; for (let x = from; x <= to; x += 0.25) pts.push([P.X(x), P.Y(lg(x, mu, n))]); if (fill) { ctx.beginPath(); ctx.moveTo(pts[0][0], P.Y(-2)); pts.forEach(p => ctx.lineTo(...p)); ctx.lineTo(pts[pts.length - 1][0], P.Y(-2)); ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); } else EL.line(ctx, pts, { color: col, width: 2.6 }); };
+    curve(MU0, S.N, null, S.t, 100, "rgba(230,126,34,.5)"); curve(mu1, Math.max(S.G, 1e-6), null, S.t, 100, "rgba(39,174,96,.35)");
+    curve(MU0, S.N, "#5d6d7e", 0, 100); if (S.G > 0) curve(mu1, S.G, "#7d3c98", 0, 100);
+    ctx.restore(); thr(ctx, P);
+    EL.qtext(ctx, `Unbeteiligte (${thou(S.N)})`, P.X(MU0), P.Y(lg(MU0, MU0, S.N)) - 8, { align: "center", size: 12.5, color: "#5d6d7e", weight: 650, halo: "#fff" });
+    if (S.G > 0) EL.qtext(ctx, `Gesuchte (${S.G})`, P.X(mu1), P.Y(lg(mu1, mu1, S.G)) - 8, { align: "center", size: 12.5, color: "#7d3c98", weight: 650, halo: "#fff" });
+    document.getElementById("diaNote").innerHTML = `Rechts vom Schwellenwert: im Mittel <b>${fmtN(m.FA)}</b> Unbeteiligte (orange) und <b>${fix(m.TP, 1)}</b> Gesuchte (grün) pro Tag. Weil es so viel mehr Unbeteiligte gibt, überwiegen die Fehlalarme.`;
+  }
+}
+function thr(ctx, P) {
+  const x = P.X(S.t); ctx.save(); ctx.strokeStyle = "#c0392b"; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(x, P.T - 6); ctx.lineTo(x, P.B); ctx.stroke(); ctx.restore();
+  EL.qtext(ctx, `Alarm ab ${fix(S.t, 1)} %`, x + 6, P.T + 8, { size: 12.5, color: "#c0392b", weight: 700, bg: "rgba(255,255,255,.85)" });
+}
+const thou = n => Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, "\u202f");
+const pct = p => { const v = 100 * p; return (v >= 1 ? fix(v, 1) : v >= 0.01 ? fix(v, 3) : v >= 0.0001 ? fix(v, 5) : "< 0,0001") + " %"; };
+const fmtN = x => x >= 100 ? thou(x) : x >= 10 ? fix(x, 0) : fix(x, 1);
+
+/* ---------- Werte ---------- */
+const say = html => { document.getElementById("msg").innerHTML = html; };
+const vals = EL.vals(document.getElementById("vals"), [
+  { id: "far", k: "Falschalarmrate", c: "#e67e22" }, { id: "tpr", k: "Trefferquote", c: COL.eta },
+  { id: "fa", k: "Fehlalarme pro Tag", c: "#e67e22" }, { id: "tp", k: "Treffer pro Tag", c: COL.eta },
+  { id: "fn", k: "Gesuchte übersehen pro Tag", c: COL.loss }, { id: "ppv", k: "Alarm ist berechtigt", c: "#7d3c98" },
+  { id: "year", k: "Unbeteiligte kontrolliert pro Jahr", c: COL.muted }, { id: "grp", k: "Kontrollen je 10 000 Unbeteiligte", c: "#1f6fc5" }]);
+const dayBox = EL.vals(document.getElementById("day"), [
+  { id: "time", k: "Uhrzeit", c: COL.accent }, { id: "seen", k: "Reisende erfasst", c: COL.muted }, { id: "al", k: "Alarme", c: COL.loss },
+  { id: "fa", k: "davon Fehlalarme", c: "#e67e22" }, { id: "tp", k: "davon Treffer", c: COL.eta }, { id: "fn", k: "Gesuchte unbemerkt (nur Simulation)", c: "#7d3c98" }]);
+let iconsKey = "";
+function showVals() {
+  const m = model();
+  vals.set("far", pct(m.far)); vals.set("tpr", fix(100 * m.tpr, 0) + " %");
+  vals.set("fa", fmtN(m.FA)); vals.set("tp", fix(m.TP, 1)); vals.set("fn", fix(m.FN, 1));
+  vals.set("ppv", m.TP + m.FA > 0 ? (m.ppv >= 0.1 ? fix(100 * m.ppv, 0) : fix(100 * m.ppv, 1)) + " %" : "–");
+  vals.set("year", fmtN(m.FA * 365));
+  vals.show("grp", S.fair); vals.set("grp", `A: ${fix(1e4 * m.farA, 1)} · B: ${fix(1e4 * m.farB, 1)}`);
+  dayBox.set("time", hhmm(day.min)); dayBox.set("seen", thou(day.seen)); dayBox.set("al", String(day.alarms));
+  dayBox.set("fa", String(day.fa) + (S.fair ? ` <span class="hint">(B: ${day.faB})</span>` : "")); dayBox.set("tp", String(day.tp)); dayBox.set("fn", String(day.fn));
+  const green = m.TP + m.FA > 0 ? Math.round(100 * m.ppv) : 0, key = green + "|" + (m.TP + m.FA > 0);
+  if (key !== iconsKey) {
+    iconsKey = key; const box = document.getElementById("icons"); let s = "";
+    for (let i = 0; i < 100; i++) s += `<svg viewBox="0 0 10 20" aria-hidden="true"><circle cx="5" cy="3.2" r="2.8" fill="${i < green ? "#27ae60" : "#e67e22"}"/><path d="M1.2 19V10.5Q1.2 7 5 7T8.8 10.5V19Z" fill="${i < green ? "#27ae60" : "#e67e22"}"/></svg>`;
+    box.innerHTML = m.TP + m.FA > 0 ? s : "";
+    document.getElementById("iconNote").innerHTML = m.TP + m.FA > 0 ? `Stell dir 100 Alarme vor: Im Mittel <b>${green < 1 && m.ppv > 0 ? "weniger als 1" : green}</b> davon betreffen wirklich gesuchte Personen (grün), <b>${100 - green}</b> treffen Unbeteiligte (orange).` : "Bei dieser Einstellung gibt es (fast) keine Alarme.";
+  }
+}
+
+/* ---------- Bedienelemente ---------- */
+const ctl = document.getElementById("ctl");
+const refresh = () => { dia.redraw(); showVals(); };
+EL.slider(ctl, { label: "Schwellenwert (Alarm ab)", min: 45, max: 95, step: 0.5, value: S.t, dec: 1, unit: "%", color: COL.loss, oninput: v => { S.t = v; refresh(); } });
+EL.slider(ctl, { label: "Reisende pro Tag", min: 10000, max: 300000, step: 10000, value: S.N, fmt: v => thou(v), color: COL.accent, oninput: v => { S.N = v; refresh(); } });
+EL.slider(ctl, { label: "Gesuchte pro Tag im Bahnhof", min: 0, max: 20, step: 1, value: S.G, dec: 0, color: "#7d3c98", oninput: v => { S.G = v; refresh(); } });
+const rs = EL.el("div", { class: "row", style: "margin:6px 0" }); ctl.append(rs);
+rs.append(EL.el("span", { class: "hint" }, "Qualität des Systems:"));
+EL.seg(rs, [{ v: "weak", label: "schwach" }, { v: "mid", label: "mittel (≈ Südkreuz)" }, { v: "good", label: "sehr gut" }], S.sys, v => { S.sys = v; refresh(); });
+EL.check(ctl, "Ungleiche Fehler: Für Gruppe B (20 % der Reisenden, in den Trainingsdaten seltener) liegen die Ähnlichkeitswerte etwas höher", S.fair, v => { S.fair = v; refresh(); });
+EL.seg(document.getElementById("speedSeg"), [{ v: 60, label: "1 min/s" }, { v: 300, label: "5 min/s" }, { v: 1200, label: "20 min/s" }], S.speed, v => { S.speed = v; });
+EL.seg(document.getElementById("diaSeg"), [{ v: "grp", label: "je Gruppe" }, { v: "abs", label: "Personen pro Tag" }], S.view, v => { S.view = v; dia.redraw(); });
+const playBtn = document.getElementById("play");
+playBtn.onclick = () => { S.run = !S.run; playBtn.textContent = S.run ? "⏸ Pause" : "▶ Weiter"; };
+document.getElementById("reset").onclick = () => { newDay(); people.forEach(p => p.flag = null); say("↺ Neuer Tag: Die Uhr beginnt wieder um 6:00 Uhr."); };
+document.getElementById("skip").onclick = restOfDay;
+
+/* ---------- Aufträge ---------- */
+EL.tasks(document.getElementById("taskList"), [
+  { q: "Grundeinstellung: System „mittel“, Schwellenwert 65 %, 100 000 Reisende, 2 Gesuchte pro Tag. Lies Falschalarmrate und Trefferquote ab. Berechne damit, wie viele Fehlalarme und wie viele Treffer an einem Tag zu erwarten sind.",
+    a: "Falschalarmrate ≈ 0,089 %, Trefferquote ≈ 79 %.<br>Fehlalarme: 100 000 · 0,00089 ≈ <b>89 pro Tag</b>. Treffer: 2 · 0,79 ≈ <b>1,6 pro Tag</b>; im Mittel bleiben 0,4 Gesuchte pro Tag unerkannt." },
+  { q: "Lass einen ganzen Tag laufen (oder „Rest des Tages“). Vergleiche das Alarmprotokoll mit deiner Rechnung. Welcher Anteil der Alarme ist berechtigt? Was bedeutet das für die Menschen, die kontrolliert werden?",
+    a: "Die Simulation liefert Werte in der Nähe von 89 Fehlalarmen und 1–2 Treffern (Zufallsschwankungen). Berechtigt sind nur 1,6 / (1,6 + 89) ≈ <b>1,8 %</b> der Alarme – rund 98 von 100 Alarmen treffen Unbeteiligte. Grund: Gesuchte sind extrem selten (2 unter 100 000). Selbst eine kleine Falschalarmrate erzeugt bei sehr vielen Menschen viele Fehlalarme (<b>Basisraten-Effekt</b>). Für die Betroffenen heißt das: Ausweiskontrolle, Zeitverlust, eventuell Bloßstellung vor anderen – ohne etwas getan zu haben." },
+  { q: "Die Polizei möchte höchstens 10 Fehlalarme pro Tag. Stelle den Schwellenwert passend ein. Wie groß ist dann die Trefferquote? Welchen Schwellenwert bräuchte man umgekehrt für 95 % Trefferquote – und wie viele Fehlalarme gäbe es dann?",
+    a: "Bei etwa 70 % Schwellenwert gibt es ca. 9 Fehlalarme pro Tag, die Trefferquote sinkt aber auf ca. 57 %. Für 95 % Trefferquote muss der Schwellenwert auf etwa 58 % sinken – dann gibt es über 1 200 Fehlalarme pro Tag. Es gibt einen <b>Zielkonflikt</b>: Weniger Fehlalarme bedeuten mehr übersehene Gesuchte und umgekehrt. Der Schwellenwert ist keine technische, sondern eine <b>Abwägungsentscheidung</b> von Menschen." },
+  { q: "Wähle „sehr gut“ und stelle den Schwellenwert so ein, dass die Trefferquote wieder etwa 80 % beträgt. Wie viele Alarme sind jetzt berechtigt? Setze danach die Zahl der Gesuchten auf 0. Was folgt daraus?",
+    a: "Bei etwa 77 % gibt es nur noch ca. 0,2 Fehlalarme pro Tag, rund 90 % der Alarme sind berechtigt. Ein besseres System verringert das Problem deutlich. Mit 0 Gesuchten ist dagegen <b>jeder</b> Alarm ein Fehlalarm. Wie zuverlässig ein Alarm ist, hängt also nicht nur von der Technik ab, sondern auch davon, wie selten die gesuchten Personen sind. Außerdem gelten Herstellerwerte meist für gute Bedingungen; Licht, Blickwinkel, Mützen oder Masken verschlechtern echte Ergebnisse." },
+  { q: "Aktiviere „Ungleiche Fehler“. Vergleiche die Kontrollen je 10 000 Unbeteiligte in Gruppe A und B. Warum ist das ein Fairness-Problem, obwohl die Software niemanden absichtlich benachteiligt?",
+    a: "Bei 65 % Schwellenwert werden in Gruppe A etwa 9, in Gruppe B etwa 30 von 10 000 Unbeteiligten kontrolliert – mehr als dreimal so oft. Ursache im Modell: Gesichter dieser Gruppe waren in den Trainingsdaten seltener, das System unterscheidet sie schlechter. Untersuchungen (z. B. des US-Instituts NIST, 2019) haben bei vielen Gesichtserkennungsverfahren unterschiedliche Fehlerraten je nach Alter, Geschlecht oder Herkunft gefunden. Ohne Absicht entsteht so eine systematische Benachteiligung (<b>Bias</b>): Unschuldige Menschen einer Gruppe werden häufiger kontrolliert." },
+  { q: "Beim Pilotversuch am Bahnhof Berlin Südkreuz (2017/18) wurden eine Trefferrate von über 80 % und eine Falscherkennungsrate von unter 0,1 % als Erfolg gemeldet. Kritiker hielten die Ergebnisse für geschönt. Erläutere mithilfe der Simulation, warum beide Seiten unterschiedliche Schlüsse aus denselben Zahlen ziehen können.",
+    a: "„Unter 0,1 %“ klingt sehr klein. Bei 100 000 Reisenden pro Tag bedeutet es aber bis zu 100 Fehlalarme täglich (Aufgabe 1/2). Kritisiert wurde außerdem, dass die Trefferrate ein Mittelwert aus drei getesteten Systemen war (das schwächste erkannte nur knapp 19 %) und dass nur 300 Freiwillige getestet wurden, deren Fotos in guter Qualität vorlagen. Befürworter sehen den Nutzen einzelner Festnahmen, Kritiker die vielen Kontrollen Unbeteiligter und den Eingriff in die Privatsphäre aller Reisenden. Zahlen müssen also immer auf die tatsächliche Anwendung (Anzahl der Menschen, Basisrate, Bedingungen) bezogen werden." },
+  { q: "Nimm Stellung: Sollte die Polizei an großen Bahnhöfen Echtzeit-Gesichtserkennung einsetzen dürfen? Berücksichtige deine Ergebnisse (technische Kriterien), gesellschaftliche Werte und den rechtlichen Rahmen (Kasten unten).",
+    a: "Erwartet wird eine begründete Abwägung, z. B.:<br><b>Dafür:</b> schnelleres Auffinden von Vermissten, Entführungsopfern oder Terrorverdächtigen; Unterstützung der Polizei; Einsatz kann zeitlich, örtlich und auf schwere Fälle begrenzt werden (so sieht es der AI Act vor).<br><b>Dagegen:</b> sehr viele Fehlalarme und Kontrollen Unbeteiligter (Basisrate); ungleiche Fehlerraten (Fairness); alle Reisenden werden biometrisch erfasst (Privatsphäre, Gefühl ständiger Überwachung, Missbrauchsgefahr); Gesuchte können sich tarnen.<br><b>Recht:</b> Der AI Act verbietet den Einsatz grundsätzlich und erlaubt nur eng begrenzte Ausnahmen mit vorheriger Genehmigung; Deutschland kann strengere Regeln erlassen. Ein Urteil ist in beide Richtungen möglich, wenn es mit Fakten und Werten begründet wird." }]);
+
+/* ---------- Start ---------- */
+newDay();
+for (let i = 0; i < crowdTarget(); i++) people.push(newPerson(false));
+const hall = EL.canvas("#hall", drawHall);
+const dia = EL.canvas("#dia", drawDia);
+EL.initChrome(); showVals();
+say("Die Uhr läuft im Zeitraffer. Beobachte die Alarme – und verändere den Schwellenwert.");
+let acc = 0;
+EL.loop(dt => {
+  S.phase += dt;
+  if (S.run && day.min < D1) stepDay(dt * S.speed / 60, true);
+  for (const p of people) { p.x += p.dir * p.v * 0.7 * dt; p.ph += dt * 6.5 * (p.v / 0.12); if (p.flag) p.flag.t += dt; }
+  people = people.filter(p => Math.abs(p.x) < 1.2 && !(p.flag && p.flag.t > 4.5 && !inZone(p)));
+  while (people.length < crowdTarget()) people.push(newPerson(true));
+  hall.redraw();
+  acc += dt; if (acc > 0.25) { acc = 0; showVals(); }
+});
+
+</script>
+</body>
+</html>

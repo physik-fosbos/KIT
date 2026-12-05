@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Der Lagerroboter lernt · KI-Labor</title>
+<style>
+/* KI-Labor – gemeinsames Layout für alle Simulationen (Design wie Energie-Labor und Thermo-Labor) */
+:root{
+  --bg:#eef2f6; --card:#ffffff; --ink:#1d2733; --muted:#5d6b7a; --line:#d6dde5;
+  --accent:#1f5f8b; --accent2:#e8f1f8;
+  --E:#d68910; --P:#7d3c98; --eta:#1e8449; --loss:#c0392b; --U:#1f6fc5; --I:#d35400; --m:#566573; --T:#c0392b; --t:#2e4053;
+  --sun:#f1c40f; --wind:#5dade2; --water:#2e86c1; --bio:#27ae60;
+  --hot:#e74c3c; --cold:#2e86c1;
+  --r:14px; --gap:14px;
+  --font: "Aptos","Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:16px;line-height:1.45;-webkit-text-size-adjust:100%}
+a{color:var(--accent)}
+button,input,select{font-family:inherit;font-size:inherit}
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 18px;background:linear-gradient(90deg,#16344f,#1f5f8b);color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.top .brand{font-weight:700;letter-spacing:.3px;opacity:.85;font-size:14px;text-decoration:none;color:#fff;white-space:nowrap}
+.top h1{margin:0;font-size:20px;font-weight:600;flex:1 1 auto;min-width:200px}
+.top .chip{font-size:12.5px;background:rgba(255,255,255,.16);padding:3px 10px;border-radius:999px;white-space:nowrap}
+.top .tbtn{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:10px;padding:7px 12px;cursor:pointer;min-height:40px}
+.top .tbtn:hover{background:rgba(255,255,255,.25)}
+.app{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:var(--gap);padding:var(--gap);max-width:1500px;margin:0 auto}
+.col{display:flex;flex-direction:column;gap:var(--gap);min-width:0}
+.card{background:var(--card);border-radius:var(--r);box-shadow:0 1px 3px rgba(20,40,60,.08),0 4px 14px rgba(20,40,60,.05);padding:14px;min-width:0}
+.card h2{font-size:15px;margin:0 0 8px;color:var(--accent);font-weight:650;display:flex;align-items:center;gap:8px}
+.cv{width:100%;display:block;touch-action:none;border-radius:10px}
+.stage .cv{height:min(62vh,560px);min-height:340px}
+.plot .cv{height:min(42vh,380px);min-height:260px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.grow{flex:1 1 auto}
+.row>select{min-width:0}
+.stagehead>div:first-child{min-width:0;max-width:100%}
+.stagehead .row{flex-wrap:nowrap;min-width:0;max-width:100%}
+.stagehead select{min-width:0;max-width:100%;text-overflow:ellipsis}
+.stagehead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.msg{min-height:22px;font-size:13.5px;color:#b9770e;font-weight:600}
+/* Schieberegler */
+.ctl{display:grid;grid-template-columns:minmax(110px,auto) 1fr minmax(84px,auto);align-items:center;gap:6px 12px;margin:6px 0}
+.ctl label{font-size:14.5px;color:var(--ink)}
+.ctl output{font-variant-numeric:tabular-nums;text-align:right;font-weight:600;font-size:15px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:34px;background:transparent;cursor:pointer;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:6px;background:linear-gradient(90deg,var(--c,var(--accent)) var(--pct,50%),#dfe6ee var(--pct,50%))}
+input[type=range]::-moz-range-track{height:8px;border-radius:6px;background:#dfe6ee}
+input[type=range]::-moz-range-progress{height:8px;border-radius:6px;background:var(--c,var(--accent))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;border-radius:50%;background:#fff;border:3px solid var(--c,var(--accent));margin-top:-10px;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:#fff;border:3px solid var(--c,var(--accent));box-shadow:0 1px 4px rgba(0,0,0,.25)}
+input[type=range]:disabled{opacity:.4;cursor:not-allowed}
+/* Knöpfe */
+.btn{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:10px;padding:8px 14px;min-height:42px;cursor:pointer;font-weight:550;display:inline-flex;align-items:center;gap:6px;transition:background .15s}
+.btn:hover{background:#f3f6f9}
+.btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn.primary:hover{background:#174b6e}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff;flex-wrap:wrap}
+.seg button{border:0;background:transparent;padding:8px 13px;min-height:42px;cursor:pointer;font-weight:550;color:var(--muted);border-right:1px solid var(--line)}
+.seg button:last-child{border-right:0}
+.seg button.on{background:var(--accent);color:#fff}
+.chk{display:inline-flex;align-items:center;gap:8px;font-size:14.5px;cursor:pointer;min-height:36px}
+.chk input{width:20px;height:20px;accent-color:var(--accent)}
+select{border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-height:42px;background:#fff;max-width:100%}
+/* Werte-Anzeige */
+.vals{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px}
+.val{background:#f6f8fb;border-radius:10px;padding:7px 10px;border-left:4px solid var(--c,var(--accent))}
+.val .k{font-size:12.5px;color:var(--muted)}
+.val .v{font-size:18px;font-weight:650;font-variant-numeric:tabular-nums}
+.q{font-style:italic;font-family:"Cambria Math","Times New Roman",serif;font-size:1.08em}
+sub,sup{font-size:.72em;line-height:0}
+.calc{background:#f6f8fb;border-radius:10px;padding:8px 12px;font-size:14.5px;line-height:1.7;margin-top:8px;overflow-x:auto}
+.calc .r{white-space:nowrap}
+/* Tabelle */
+.tbl{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.tbl th{background:var(--accent2);color:var(--accent);font-weight:650;padding:6px 8px;text-align:right;position:sticky;top:0}
+.tbl td{padding:5px 8px;border-bottom:1px solid #edf1f5;text-align:right}
+.tbl th:first-child,.tbl td:first-child{text-align:left}
+.tblwrap{max-height:230px;overflow:auto;border:1px solid var(--line);border-radius:10px}
+/* Aufträge */
+.tasks{max-width:1500px;margin:0 auto var(--gap);padding:0 var(--gap)}
+.tasks .card{padding:16px 18px}
+.tasks h2{font-size:17px}
+details.task{border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:8px 0;background:#fbfcfe}
+details.task>summary{cursor:pointer;font-weight:600;list-style:none;display:flex;gap:10px;align-items:flex-start}
+details.task>summary::-webkit-details-marker{display:none}
+details.task>summary .n{flex:0 0 auto;background:var(--accent);color:#fff;border-radius:50%;width:26px;height:26px;display:grid;place-items:center;font-size:13px}
+details.task .sol{margin-top:10px;padding:10px 12px;border-radius:10px;background:#eaf4ec;border-left:4px solid var(--eta)}
+details.task .sol summary{cursor:pointer;color:var(--eta);font-weight:600}
+.hint{font-size:13.5px;color:var(--muted)}
+.note{font-size:13px;color:var(--muted);margin-top:6px}
+footer{text-align:center;color:var(--muted);font-size:12.5px;padding:8px 16px 22px}
+/* Hilfe-Dialog */
+.modal{position:fixed;inset:0;background:rgba(15,30,45,.55);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+.modal.on{display:flex}
+.modal .box{background:#fff;border-radius:16px;max-width:640px;width:100%;max-height:85vh;overflow:auto;padding:20px 22px;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+.modal h3{margin:0 0 10px;color:var(--accent)}
+.modal ul{padding-left:20px}
+.modal li{margin:4px 0}
+/* Startseite */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:16px;max-width:1300px;margin:16px auto;padding:0 16px}
+.simcard{display:flex;flex-direction:column;text-decoration:none;color:inherit;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 2px 10px rgba(20,40,60,.1);transition:transform .15s,box-shadow .15s}
+.simcard:hover{transform:translateY(-3px);box-shadow:0 8px 22px rgba(20,40,60,.16)}
+.simcard .thumb{height:150px;background:linear-gradient(135deg,#16344f,#1f5f8b);display:grid;place-items:center}
+.simcard .body{padding:14px 16px 16px}
+.simcard h3{margin:0 0 4px;font-size:18px}
+.simcard .lb{font-size:12.5px;color:var(--accent);font-weight:650;margin-bottom:6px}
+.simcard p{margin:0;font-size:14.5px;color:var(--muted)}
+/* Responsiv: Tablet hochkant & Smartphone */
+@media (max-width:980px){
+  .app{grid-template-columns:1fr}
+  .stage .cv{height:min(52vh,520px);min-height:300px}
+  .plot .cv{height:min(40vh,360px)}
+}
+@media (max-width:560px){
+  .top h1{font-size:17px}
+  .top .chip{display:none}
+  .ctl{grid-template-columns:1fr auto;}
+  .ctl input[type=range]{grid-column:1 / -1;order:3}
+  .card{padding:11px}
+  .stage .cv{min-height:270px}
+}
+@media print{.top .tbtn,.modal{display:none}}
+
+
+.btn.good{background:#1e8449;color:#fff;border-color:#1e8449}.btn.good:hover{background:#186a3b}
+.btn.bad{background:#c0392b;color:#fff;border-color:#c0392b}.btn.bad:hover{background:#a93226}
+.bigbtns .btn{min-height:54px;font-size:17px;flex:1 1 150px;justify-content:center}
+.spec{background:#f6f8fb;border-left:4px solid var(--accent);border-radius:10px;padding:8px 12px;font-size:14px;margin-bottom:8px}
+.log{max-height:210px;overflow:auto;border:1px solid var(--line);border-radius:10px;font-size:13.5px}
+.log div{display:flex;gap:10px;padding:5px 10px;border-bottom:1px solid #edf1f5;align-items:center}
+.log .t{font-variant-numeric:tabular-nums;color:var(--muted);flex:0 0 auto}
+.log .b{margin-left:auto;font-weight:650;white-space:nowrap}
+.icons{display:grid;grid-template-columns:repeat(25,1fr);gap:2px 4px;margin-top:10px;max-width:520px}
+.icons svg{width:100%;height:auto;display:block}
+.law{background:#fdf6e3;border-left:4px solid #d68910;border-radius:10px;padding:10px 14px;font-size:14.5px;margin-top:10px}
+
+
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="index.html">🤖 KI-Labor</a>
+  <h1>Der Lagerroboter lernt</h1>
+  <span class="chip">Bestärkendes Lernen · KIT FOS 11 LB 1 / BOS 12 LB 2.1</span>
+  <button class="tbtn" data-scroll="auftraege">🎯 Aufträge</button>
+  <button class="tbtn" data-open="help">❔ Hilfe</button>
+</header>
+
+<main class="app">
+  <div class="col">
+    <section class="card stage">
+      <div class="stagehead">
+        <div class="row"><button class="btn primary" id="train">▶ Training</button><button class="btn" id="test">🚚 Testfahrt</button><button class="btn" id="burst">⏭ +100 Episoden</button></div>
+        <div id="speedSeg"></div>
+      </div>
+      <canvas class="cv" id="hall" aria-label="Lagerhalle in Schrägansicht mit Regalen, Ölfleck, Ladestation und Versandstation; der Roboter fährt und lernt"></canvas>
+      <div class="row" id="viewRow" style="margin-top:6px"></div>
+      <div class="msg" id="msg"></div>
+    </section>
+    <section class="card">
+      <h2>🎁 Belohnungen und Neugier</h2>
+      <div id="ctl"></div>
+      <div class="row" style="margin-top:6px"><button class="btn" id="forget">🗑 Gedächtnis löschen (neu lernen)</button></div>
+      <div class="note">Fest eingestellt: Zusammenstoß mit Regal oder Wand −1 · Lernrate 0,5 · Zukunftsfaktor 0,95 · höchstens 100 Schritte pro Episode.</div>
+    </section>
+  </div>
+  <div class="col">
+    <section class="card plot">
+      <h2>📉 Lernkurve</h2>
+      <canvas class="cv" id="curve" aria-label="Diagramm: Schritte pro Episode"></canvas>
+      <div class="note">Punkte: Schritte bis zum Ziel in jeder Trainingsfahrt (Episode) · Linie: gleitender Mittelwert über 20 Episoden. 100 Schritte heißt: Ziel nicht erreicht.</div>
+    </section>
+    <section class="card">
+      <h2>📋 Werte</h2>
+      <div id="vals"></div>
+    </section>
+  </div>
+</main>
+
+<section class="tasks" id="auftraege">
+  <div class="card">
+    <h2>🎯 Probier es aus</h2>
+    <div id="taskList"></div>
+  </div>
+</section>
+<footer>KI-Labor · Simulationen zur Lern-App „KI verstehen“ (KIT FOS 11 LB 1 / BOS 12 LB 2.1, FOS/BOS Bayern) · Verfahren: Q-Learning mit Tabelle; Lagerhalle 10 × 7 Felder</footer>
+
+<div class="modal" id="help"><div class="box">
+  <h3>❔ So lernt der Roboter</h3>
+  <ul>
+    <li>Der Roboter startet an der <b>Ladestation</b> ⚡ und soll ein Paket zur <b>Versandstation</b> bringen. Er kennt die Halle nicht und bekommt keine Anleitung – nur <b>Belohnungen</b> und <b>Strafen</b>.</li>
+    <li>Er probiert Fahrten aus (Episoden). Für jedes Feld und jede Richtung merkt er sich in einer Tabelle, wie viel Belohnung er von dort aus <b>insgesamt noch erwarten</b> kann. Diese Werte verbessert er nach jedem Schritt (<b>Q-Learning</b>).</li>
+    <li><b>Neugier</b>: Mit dieser Wahrscheinlichkeit fährt der Roboter zufällig statt in die bisher beste Richtung – so entdeckt er neue Wege.</li>
+    <li><b>Farben</b> auf dem Boden: grün = hier ist viel Belohnung zu erwarten, rot = schlecht. <b>Pfeile</b>: beste bisher gelernte Richtung.</li>
+    <li><b>Testfahrt</b>: Der Roboter fährt ohne Neugier nur nach dem Gelernten.</li>
+  </ul>
+  <button class="btn primary" data-close>Verstanden</button>
+</div></div>
+
+<script>
+/* KI-Labor – gemeinsame Hilfsfunktionen (Zeichnen, Diagramme, Bedienelemente); Aufbau wie Energie-Labor und Thermo-Labor */
+"use strict";
+const EL = (() => {
+  const DPR = () => Math.min(window.devicePixelRatio || 1, 2.5);
+  const COL = { E: "#d68910", P: "#7d3c98", eta: "#1e8449", loss: "#c0392b", U: "#1f6fc5", I: "#d35400", m: "#566573", T: "#c0392b", t: "#2e4053",
+    sun: "#f1c40f", wind: "#5dade2", water: "#2e86c1", bio: "#27ae60", heat: "#e67e22",
+    ink: "#1d2733", muted: "#5d6b7a", grid: "#e3e8ee", grid2: "#c9d2dc", hot: "#e74c3c", cold: "#2e86c1", accent: "#1f5f8b" };
+  const FONT = '"Aptos","Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif';
+  const MATH = '"Cambria Math","Times New Roman",Georgia,serif';
+  const EMOJI = '"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';
+
+  /* ---------- Zahlen ---------- */
+  const SUP = { "-": "⁻", 0: "⁰", 1: "¹", 2: "²", 3: "³", 4: "⁴", 5: "⁵", 6: "⁶", 7: "⁷", 8: "⁸", 9: "⁹" };
+  function fmt(x, sig = 3) {
+    if (x === null || x === undefined || !isFinite(x)) return "–";
+    if (x === 0) return "0";
+    const e = Math.floor(Math.log10(Math.abs(x)) + 1e-12);
+    if (e >= 6 || e < -3) {
+      const m = x / Math.pow(10, e);
+      return m.toFixed(Math.max(0, sig - 1)).replace(".", ",").replace("-", "−") + "·10" + String(e).split("").map(c => SUP[c]).join("");
+    }
+    const d = Math.max(0, sig - 1 - e);
+    let s = x.toFixed(d);
+    if (Math.abs(x) >= 1000) { const [a, b] = s.split("."); s = a.replace(/\B(?=(\d{3})+(?!\d))/g, " ") + (b ? "." + b : ""); }
+    return s.replace("-", "−").replace(".", ",");
+  }
+  const fix = (x, d = 1) => { if (!isFinite(x)) return "–"; let s = x.toFixed(d); if (Math.abs(x) >= 10000) { const [a, b] = s.split("."); s = a.replace(/\B(?=(\d{3})+(?!\d))/g, " ") + (b ? "." + b : ""); } return s.replace("-", "−").replace(".", ","); };
+  const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const smooth = t => t * t * (3 - 2 * t);
+  /* reproduzierbarer Zufall */
+  function rng(seed = 1) { let s = seed >>> 0 || 1; return () => { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; return ((s >>> 0) % 1e9) / 1e9; }; }
+  const R0 = rng(7);
+  const noise = (amp = 1) => (R0() - 0.5) * 2 * amp;
+
+  /* ---------- Canvas ---------- */
+  function canvas(el, draw) {
+    const cv = typeof el === "string" ? document.querySelector(el) : el;
+    const ctx = cv.getContext("2d");
+    const o = { cv, ctx, w: 0, h: 0, draw };
+    function fit() {
+      const r = cv.getBoundingClientRect(), d = DPR();
+      o.w = Math.max(10, r.width); o.h = Math.max(10, r.height);
+      cv.width = Math.round(o.w * d); cv.height = Math.round(o.h * d);
+      ctx.setTransform(d, 0, 0, d, 0, 0);
+      o.redraw();
+    }
+    o.redraw = () => { ctx.save(); ctx.clearRect(0, 0, o.w, o.h); o.draw && o.draw(ctx, o.w, o.h); ctx.restore(); };
+    new ResizeObserver(fit).observe(cv);
+    fit();
+    return o;
+  }
+  function loop(fn) {
+    let last = performance.now(), run = true;
+    function f(t) { const dt = Math.max(0, Math.min(0.25, (t - last) / 1000)); last = t; if (run) fn(dt, t / 1000); requestAnimationFrame(f); }
+    requestAnimationFrame(f);
+    return { stop() { run = false; }, start() { run = true; } };
+  }
+  function pointer(cv, cb) {
+    let down = false;
+    const pos = e => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+    cv.addEventListener("pointerdown", e => { down = true; cv.setPointerCapture(e.pointerId); cb("down", pos(e), e); });
+    cv.addEventListener("pointermove", e => cb(down ? "drag" : "move", pos(e), e));
+    const up = e => { if (down) { down = false; cb("up", pos(e), e); } };
+    cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
+  }
+
+  /* ---------- Text mit Formelzeichen: *x* kursiv, _{..} tief, ^{..} hoch ---------- */
+  function parse(s) {
+    const out = []; let i = 0, it = false, buf = "";
+    const push = (t, mode) => { if (t) out.push({ t, it, mode }); };
+    while (i < s.length) {
+      const c = s[i];
+      if (c === "*") { push(buf, 0); buf = ""; it = !it; i++; continue; }
+      if ((c === "_" || c === "^") && i + 1 < s.length) {
+        push(buf, 0); buf = "";
+        let t;
+        if (s[i + 1] === "{") { const j = s.indexOf("}", i + 2); t = s.slice(i + 2, j); i = j + 1; }
+        else { t = s[i + 1]; i += 2; }
+        out.push({ t, it: false, mode: c === "_" ? -1 : 1 });
+        continue;
+      }
+      buf += c; i++;
+    }
+    push(buf, 0);
+    return out;
+  }
+  function qtext(ctx, s, x, y, o = {}) {
+    const size = o.size || 13, w8 = o.weight || 400, col = o.color || COL.ink;
+    const parts = parse(String(s));
+    const fontOf = p => { const sz = p.mode ? size * 0.72 : size; return p.it ? `italic ${w8} ${sz * 1.08}px ${MATH}` : `${w8} ${sz}px ${FONT}`; };
+    let width = 0;
+    for (const p of parts) { ctx.font = fontOf(p); p.w = ctx.measureText(p.t).width; width += p.w + (p.it ? 1 : 0); }
+    let cx = o.align === "center" ? x - width / 2 : o.align === "right" ? x - width : x;
+    ctx.save(); ctx.textAlign = "left"; ctx.textBaseline = o.baseline || "alphabetic";
+    if (o.bg) { ctx.fillStyle = o.bg; rr(ctx, cx - 4, y - size * (o.baseline === "middle" ? 0.62 : 0.98), width + 8, size * 1.38, 4); ctx.fill(); }
+    if (o.halo) { ctx.strokeStyle = o.halo; ctx.lineWidth = 3.5; ctx.lineJoin = "round"; let hx = cx; for (const p of parts) { ctx.font = fontOf(p); const dy = p.mode === -1 ? size * 0.28 : p.mode === 1 ? -size * 0.42 : 0; ctx.strokeText(p.t, hx, y + dy); hx += p.w + (p.it ? 1 : 0); } }
+    ctx.fillStyle = col;
+    for (const p of parts) {
+      ctx.font = fontOf(p);
+      const dy = p.mode === -1 ? size * 0.28 : p.mode === 1 ? -size * 0.42 : 0;
+      ctx.fillText(p.t, cx, y + dy);
+      cx += p.w + (p.it ? 1 : 0);
+    }
+    ctx.restore();
+    return width;
+  }
+  function emoji(ctx, ch, x, y, size) { ctx.save(); ctx.fillStyle = "#000"; ctx.globalAlpha = 1; ctx.font = `${size}px ${EMOJI}`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(ch, x, y + size * 0.05); ctx.restore(); }
+
+  /* ---------- Diagramme ---------- */
+  function niceStep(range, n = 6) {
+    const raw = range / n, p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p;
+    return (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * p;
+  }
+  function tickFmt(v, step) {
+    const d = Math.max(0, -Math.floor(Math.log10(step) + 1e-9));
+    let s = v.toFixed(d); if (Math.abs(v) >= 10000) s = s.replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+    return s.replace("-", "−").replace(".", ",");
+  }
+  /* cfg: {xmin,xmax,ymin,ymax,xlabel,ylabel,pad:{l,r,t,b},xstep,ystep,xticks:[[v,label]]} */
+  function plot(ctx, w, h, cfg) {
+    const pad = Object.assign({ l: 58, r: 18, t: 30, b: 46 }, cfg.pad || {});
+    const L = pad.l, R = w - pad.r, T = pad.t, B = h - pad.b;
+    const X = v => L + (v - cfg.xmin) / (cfg.xmax - cfg.xmin) * (R - L);
+    const Y = v => B - (v - cfg.ymin) / (cfg.ymax - cfg.ymin) * (B - T);
+    const Xi = px => cfg.xmin + (px - L) / (R - L) * (cfg.xmax - cfg.xmin);
+    const Yi = py => cfg.ymin + (B - py) / (B - T) * (cfg.ymax - cfg.ymin);
+    ctx.fillStyle = "#fff"; ctx.fillRect(L, T, R - L, B - T);
+    const xs = cfg.xstep || niceStep(cfg.xmax - cfg.xmin, Math.max(3, Math.round((R - L) / 85)));
+    const ys = cfg.ystep || niceStep(cfg.ymax - cfg.ymin, Math.max(3, Math.round((B - T) / 55)));
+    ctx.lineWidth = 1;
+    if (!cfg.noMinor) {
+      ctx.strokeStyle = COL.grid; ctx.beginPath();
+      for (let v = Math.ceil(cfg.xmin / (xs / 5) - 1e-9) * xs / 5; v <= cfg.xmax + 1e-9; v += xs / 5) { ctx.moveTo(Math.round(X(v)) + .5, T); ctx.lineTo(Math.round(X(v)) + .5, B); }
+      for (let v = Math.ceil(cfg.ymin / (ys / 5) - 1e-9) * ys / 5; v <= cfg.ymax + 1e-9; v += ys / 5) { ctx.moveTo(L, Math.round(Y(v)) + .5); ctx.lineTo(R, Math.round(Y(v)) + .5); }
+      ctx.stroke();
+    }
+    ctx.strokeStyle = COL.grid2; ctx.beginPath();
+    const xt = cfg.xticks || [];
+    if (!cfg.xticks) for (let v = Math.ceil(cfg.xmin / xs - 1e-9) * xs; v <= cfg.xmax + 1e-9; v += xs) xt.push([v, tickFmt(v, xs)]);
+    for (const [v] of xt) { ctx.moveTo(Math.round(X(v)) + .5, T); ctx.lineTo(Math.round(X(v)) + .5, B); }
+    for (let v = Math.ceil(cfg.ymin / ys - 1e-9) * ys; v <= cfg.ymax + 1e-9; v += ys) { ctx.moveTo(L, Math.round(Y(v)) + .5); ctx.lineTo(R, Math.round(Y(v)) + .5); }
+    ctx.stroke();
+    ctx.strokeStyle = "#2c3e50"; ctx.lineWidth = 1.6; ctx.beginPath();
+    const x0 = cfg.xmin <= 0 && cfg.xmax >= 0 ? X(0) : L, y0 = cfg.ymin <= 0 && cfg.ymax >= 0 ? Y(0) : B;
+    ctx.moveTo(L, y0); ctx.lineTo(R + 8, y0); ctx.moveTo(x0, B); ctx.lineTo(x0, T - 8); ctx.stroke();
+    arrowHead(ctx, R, y0, R + 12, y0, 8, "#2c3e50"); arrowHead(ctx, x0, T, x0, T - 12, 8, "#2c3e50");
+    ctx.fillStyle = COL.muted; ctx.font = `12.5px ${FONT}`; ctx.textAlign = "center"; ctx.textBaseline = "top";
+    for (const [v, lab] of xt) ctx.fillText(lab, X(v), B + 5);
+    ctx.textAlign = "right"; ctx.textBaseline = "middle";
+    for (let v = Math.ceil(cfg.ymin / ys - 1e-9) * ys; v <= cfg.ymax + 1e-9; v += ys) ctx.fillText(cfg.yfmt ? cfg.yfmt(v) : tickFmt(v, ys), L - 6, Y(v));
+    ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+    if (cfg.xlabel) qtext(ctx, cfg.xlabel, R, B + 36, { align: "right", size: 13.5 });
+    if (cfg.ylabel) qtext(ctx, cfg.ylabel, L + 10, T - 14, { size: 13.5, baseline: "middle" });
+    return { X, Y, Xi, Yi, L, R, T, B, clip() { ctx.save(); ctx.beginPath(); ctx.rect(L, T - 2, R - L + 2, B - T + 2); ctx.clip(); } };
+  }
+  function line(ctx, pts, o = {}) {
+    if (pts.length < 2) return;
+    ctx.save(); ctx.strokeStyle = o.color || COL.accent; ctx.lineWidth = o.width || 2.4; ctx.lineJoin = "round"; ctx.lineCap = "round";
+    if (o.dash) ctx.setLineDash(o.dash);
+    if (o.alpha) ctx.globalAlpha = o.alpha;
+    ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for (const p of pts) ctx.lineTo(p[0], p[1]); ctx.stroke(); ctx.restore();
+  }
+  function area(ctx, pts, color, alpha = 0.2) {
+    if (pts.length < 2) return;
+    ctx.save(); ctx.globalAlpha = alpha; ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
+    for (const p of pts) ctx.lineTo(p[0], p[1]); ctx.closePath(); ctx.fill(); ctx.restore();
+  }
+  function dot(ctx, x, y, r = 5, color = COL.accent, label, lo = {}) {
+    ctx.save(); ctx.fillStyle = "#fff"; ctx.strokeStyle = color; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.stroke();
+    if (lo.fill) { ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y, r - 2, 0, 7); ctx.fill(); }
+    ctx.restore();
+    if (label) qtext(ctx, label, x + (lo.dx ?? 9), y + (lo.dy ?? -9), { size: 14, weight: 700, color: lo.color || color, align: lo.align, halo: "#fff" });
+  }
+  function cross(ctx, x, y, s = 5, color = COL.accent) { ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(x - s, y - s); ctx.lineTo(x + s, y + s); ctx.moveTo(x - s, y + s); ctx.lineTo(x + s, y - s); ctx.stroke(); ctx.restore(); }
+  function arrowHead(ctx, x1, y1, x2, y2, s = 9, color = "#333") {
+    const a = Math.atan2(y2 - y1, x2 - x1);
+    ctx.save(); ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(x2, y2);
+    ctx.lineTo(x2 - s * Math.cos(a - 0.42), y2 - s * Math.sin(a - 0.42)); ctx.lineTo(x2 - s * Math.cos(a + 0.42), y2 - s * Math.sin(a + 0.42));
+    ctx.closePath(); ctx.fill(); ctx.restore();
+  }
+  function arrow(ctx, x1, y1, x2, y2, o = {}) {
+    const c = o.color || "#333", w = o.width || 3, s = o.head || Math.max(10, w * 3.2);
+    const a = Math.atan2(y2 - y1, x2 - x1), xe = x2 - Math.cos(a) * s * 0.8, ye = y2 - Math.sin(a) * s * 0.8;
+    ctx.save(); ctx.strokeStyle = c; ctx.lineWidth = w; ctx.lineCap = "round"; if (o.dash) ctx.setLineDash(o.dash);
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(xe, ye); ctx.stroke(); ctx.restore();
+    arrowHead(ctx, x1, y1, x2, y2, s, c);
+  }
+  /* Ausgleichsgerade durch den Ursprung bzw. allgemein */
+  function linfit(pts, origin = false) {
+    const n = pts.length; if (n < 2) return null;
+    if (origin) { let sxy = 0, sxx = 0; for (const [x, y] of pts) { sxy += x * y; sxx += x * x; } return { m: sxy / sxx, b: 0 }; }
+    let sx = 0, sy = 0, sxy = 0, sxx = 0; for (const [x, y] of pts) { sx += x; sy += y; sxy += x * y; sxx += x * x; }
+    const m = (n * sxy - sx * sy) / (n * sxx - sx * sx); return { m, b: (sy - m * sx) / n };
+  }
+
+  /* ---------- Grafik-Bausteine ---------- */
+  function rr(ctx, x, y, w, h, r) { r = Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2); ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+  function metal(ctx, x, y, w, h, vertical = false, tone = 0) {
+    const g = vertical ? ctx.createLinearGradient(x, y, x, y + h) : ctx.createLinearGradient(x, y, x + w, y);
+    const b = [[0, 130 + tone], [0.18, 225 + tone], [0.35, 190 + tone], [0.6, 150 + tone], [0.85, 205 + tone], [1, 120 + tone]];
+    for (const [o, v] of b) { const c = clamp(v, 0, 255); g.addColorStop(o, `rgb(${c},${clamp(c + 4, 0, 255)},${clamp(c + 10, 0, 255)})`); }
+    return g;
+  }
+  function shadow(ctx, blur = 8, oy = 3, a = 0.25) { ctx.shadowColor = `rgba(0,0,0,${a})`; ctx.shadowBlur = blur; ctx.shadowOffsetY = oy; }
+  /* Gehäuse eines Messgeräts mit LCD */
+  function lcd(ctx, x, y, w, h, text, o = {}) {
+    ctx.save(); ctx.fillStyle = o.bg || "#c8d5b9"; rr(ctx, x, y, w, h, 4); ctx.fill();
+    const g = ctx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, "rgba(0,0,0,.12)"); g.addColorStop(0.3, "rgba(0,0,0,0)"); ctx.fillStyle = g; rr(ctx, x, y, w, h, 4); ctx.fill();
+    ctx.fillStyle = o.color || "#1b2a12"; let fs = o.size || h * 0.58; const mono = '"Consolas","DejaVu Sans Mono",monospace';
+    ctx.font = `700 ${fs}px ${mono}`; const avail = w - (o.unitW ?? 6) - 6; while (fs > 7 && ctx.measureText(text).width > avail) { fs -= 0.5; ctx.font = `700 ${fs}px ${mono}`; }
+    ctx.textAlign = "right"; ctx.textBaseline = "middle";
+    ctx.fillText(text, x + w - (o.unitW ?? 6), y + h * 0.54);
+    ctx.restore();
+  }
+  function meter(ctx, x, y, w, h, o = {}) {
+    // Multimeter / Messgerät: o.title, o.value (Text), o.unit, o.color (Gehäuse)
+    ctx.save(); shadow(ctx, 8, 3, 0.28);
+    const g = ctx.createLinearGradient(x, y, x, y + h); g.addColorStop(0, o.color || "#f4c430"); g.addColorStop(1, o.color2 || "#d4a017");
+    ctx.fillStyle = g; rr(ctx, x, y, w, h, 9); ctx.fill(); ctx.restore();
+    ctx.fillStyle = "#2b2f33"; rr(ctx, x + 5, y + 5, w - 10, h - 10, 6); ctx.fill();
+    const lh = Math.min(h * 0.42, 34);
+    lcd(ctx, x + 10, y + 10 + (o.title ? 13 : 0), w - 20, lh, o.value ?? "", { unitW: 6, size: lh * 0.62 });
+    ctx.fillStyle = "#e8ecef"; ctx.font = `600 11px ${FONT}`; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    if (o.title) ctx.fillText(o.title, x + 11, y + 9);
+    if (o.unit) { ctx.textAlign = "right"; ctx.font = `700 13px ${FONT}`; ctx.fillText(o.unit, x + w - 12, y + 16 + (o.title ? 13 : 0) + lh); }
+    ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+    return y + 10 + (o.title ? 13 : 0) + lh;
+  }
+  /* Stoppuhr (analog) */
+  function stopwatch(ctx, cx, cy, r, sec, run) {
+    ctx.save(); shadow(ctx, 6, 2, 0.3);
+    ctx.fillStyle = metal(ctx, cx - r, cy - r, 2 * r, 2 * r); ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.fill(); ctx.restore();
+    ctx.fillStyle = metal(ctx, cx - 5, cy - r - 12, 10, 12, true); ctx.fillRect(cx - 5, cy - r - 10, 10, 11); ctx.fillStyle = run ? "#27ae60" : "#c0392b"; rr(ctx, cx - 8, cy - r - 15, 16, 7, 3); ctx.fill();
+    ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(cx, cy, r * 0.86, 0, 7); ctx.fill();
+    ctx.strokeStyle = "#1d2733";
+    for (let i = 0; i < 60; i++) { const a = i / 60 * 6.283 - 1.571, m = i % 5 === 0; ctx.lineWidth = m ? 1.6 : .7; ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * r * 0.82, cy + Math.sin(a) * r * 0.82); ctx.lineTo(cx + Math.cos(a) * r * (m ? 0.68 : 0.75), cy + Math.sin(a) * r * (m ? 0.68 : 0.75)); ctx.stroke(); }
+    const s = sec % 60, a = s / 60 * 6.283 - 1.571;
+    ctx.strokeStyle = "#c0392b"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(cx - Math.cos(a) * r * 0.15, cy - Math.sin(a) * r * 0.15); ctx.lineTo(cx + Math.cos(a) * r * 0.78, cy + Math.sin(a) * r * 0.78); ctx.stroke();
+    ctx.fillStyle = "#c0392b"; ctx.beginPath(); ctx.arc(cx, cy, 3, 0, 7); ctx.fill();
+    ctx.fillStyle = "#1d2733"; ctx.font = `700 ${Math.max(10, r * 0.26)}px "Consolas","DejaVu Sans Mono",monospace`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    const mm = Math.floor(sec / 60), ss = sec - mm * 60;
+    ctx.fillText(`${mm}:${ss.toFixed(1).padStart(4, "0").replace(".", ",")}`, cx, cy + r * 0.38);
+    ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+  }
+  /* Flüssigkeitsthermometer, T in °C */
+  function thermometer(ctx, x, y, h, Tc, o = {}) {
+    const min = o.min ?? 0, max = o.max ?? 100, w = o.w || 14, bulb = w * 0.95, top = y, bot = y + h - bulb * 1.6;
+    const Y = v => bot - (clamp(v, min, max) - min) / (max - min) * (bot - top - 6);
+    ctx.save(); shadow(ctx, 6, 2, 0.2);
+    ctx.fillStyle = "#fbfcfd"; rr(ctx, x - w * 0.5 - 4, y - 10, w * 3.6, h + 14, 8); ctx.fill(); ctx.restore();
+    ctx.strokeStyle = "#cfd6dd"; ctx.lineWidth = 1; rr(ctx, x - w * 0.5 - 4, y - 10, w * 3.6, h + 14, 8); ctx.stroke();
+    ctx.fillStyle = "rgba(220,232,242,.9)"; rr(ctx, x, top, w, bot - top + 4, w / 2); ctx.fill(); ctx.strokeStyle = "rgba(110,135,160,.8)"; ctx.stroke();
+    const cw = w * 0.38, liq = o.color || "#d62c1a";
+    ctx.fillStyle = liq; ctx.fillRect(x + w / 2 - cw / 2, Y(Tc), cw, bot - Y(Tc) + 6);
+    const g = ctx.createRadialGradient(x + w / 2 - bulb * 0.3, bot + bulb * 0.55, 2, x + w / 2, bot + bulb * 0.8, bulb);
+    g.addColorStop(0, "#ff8a7a"); g.addColorStop(0.5, liq); g.addColorStop(1, "#8e1b0f");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x + w / 2, bot + bulb * 0.8, bulb, 0, 7); ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,.55)"; ctx.fillRect(x + w * 0.2, top + 6, w * 0.12, bot - top - 10);
+    const major = o.major || niceStep(max - min, Math.max(4, h / 45)), minor = major / (o.sub || 5);
+    ctx.strokeStyle = "#34495e"; ctx.fillStyle = "#1d2733"; ctx.font = `600 10.5px ${FONT}`; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    for (let v = Math.ceil(min / minor) * minor; v <= max + 1e-9; v += minor) {
+      const isM = Math.abs(v / major - Math.round(v / major)) < 1e-6, yy = Math.round(Y(v)) + .5;
+      ctx.lineWidth = isM ? 1.4 : .8; ctx.beginPath(); ctx.moveTo(x + w + 2, yy); ctx.lineTo(x + w + (isM ? 10 : 6), yy); ctx.stroke();
+      if (isM) ctx.fillText(tickFmt(v, major), x + w + 12, yy);
+    }
+    ctx.textAlign = "center"; ctx.font = `600 11px ${FONT}`; ctx.fillText(o.unit || "°C", x + w * 1.3, y - 2);
+    ctx.textBaseline = "alphabetic"; ctx.textAlign = "left";
+    return { yOf: Y };
+  }
+  /* ---------- Landschaft ---------- */
+  function sky(ctx, w, h, day = 1, o = {}) {
+    // day: 0 Nacht … 1 Tag; o.gray: 0..1 Bewölkung
+    const gr = o.gray || 0, d = clamp(day, 0, 1);
+    const top = [lerp(14, lerp(78, 140, gr), d), lerp(24, lerp(146, 155, gr), d), lerp(52, lerp(214, 170, gr), d)];
+    const bot = [lerp(40, lerp(196, 205, gr), d), lerp(52, lerp(226, 210, gr), d), lerp(84, lerp(246, 215, gr), d)];
+    if (o.dusk) { const k = o.dusk; bot[0] = lerp(bot[0], 245, k); bot[1] = lerp(bot[1], 170, k); bot[2] = lerp(bot[2], 110, k); }
+    const g = ctx.createLinearGradient(0, 0, 0, o.horizon || h);
+    g.addColorStop(0, `rgb(${top.map(Math.round)})`); g.addColorStop(1, `rgb(${bot.map(Math.round)})`);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, w, o.horizon || h);
+    if (d < 0.35) { // Sterne
+      const a = (0.35 - d) / 0.35; ctx.fillStyle = `rgba(255,255,255,${0.8 * a})`; const r = rng(3);
+      for (let i = 0; i < 60; i++) { const sx = r() * w, sy = r() * (o.horizon || h) * 0.7; ctx.fillRect(sx, sy, r() < 0.2 ? 2 : 1.2, r() < 0.2 ? 2 : 1.2); }
+    }
+  }
+  function sun(ctx, x, y, r, t = 0, o = {}) {
+    ctx.save();
+    const glow = ctx.createRadialGradient(x, y, r * 0.5, x, y, r * (o.glow || 4));
+    glow.addColorStop(0, `rgba(255,236,150,${o.alpha ?? 0.75})`); glow.addColorStop(1, "rgba(255,236,150,0)");
+    ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(x, y, r * (o.glow || 4), 0, 7); ctx.fill();
+    if (o.rays !== false) {
+      ctx.strokeStyle = `rgba(255,214,80,${0.55 * (o.alpha ?? 1)})`; ctx.lineWidth = Math.max(1.5, r * 0.12); ctx.lineCap = "round";
+      for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283 + t * 0.2, l1 = r * 1.35, l2 = r * (1.75 + 0.12 * Math.sin(t * 2 + i)); ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * l1, y + Math.sin(a) * l1); ctx.lineTo(x + Math.cos(a) * l2, y + Math.sin(a) * l2); ctx.stroke(); }
+    }
+    const g = ctx.createRadialGradient(x - r * 0.3, y - r * 0.3, r * 0.1, x, y, r);
+    g.addColorStop(0, "#fffbe0"); g.addColorStop(0.5, o.low ? "#ffb347" : "#ffe066"); g.addColorStop(1, o.low ? "#f39c12" : "#f5c518");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+    ctx.restore();
+  }
+  function cloud(ctx, x, y, s, o = {}) {
+    ctx.save(); ctx.globalAlpha = o.alpha ?? 0.95;
+    const dark = o.dark || 0;
+    const c1 = `rgb(${Math.round(255 - 90 * dark)},${Math.round(255 - 85 * dark)},${Math.round(255 - 75 * dark)})`, c2 = `rgb(${Math.round(222 - 90 * dark)},${Math.round(230 - 90 * dark)},${Math.round(240 - 85 * dark)})`;
+    const g = ctx.createLinearGradient(0, y - s * 0.6, 0, y + s * 0.35); g.addColorStop(0, c1); g.addColorStop(1, c2);
+    ctx.fillStyle = g; ctx.beginPath();
+    for (const [dx, dy, r] of [[-0.55, 0.05, 0.32], [-0.2, -0.15, 0.42], [0.22, -0.08, 0.36], [0.55, 0.08, 0.28], [0, 0.12, 0.34]]) { ctx.moveTo(x + dx * s + r * s, y + dy * s); ctx.arc(x + dx * s, y + dy * s, r * s, 0, 7); }
+    ctx.fill(); ctx.restore();
+  }
+  function hills(ctx, w, h, yb, o = {}) {
+    // drei Hügelketten (Oberpfälzer Wald)
+    const lay = o.layers || [[0.62, "#8fae8b", "#7d9e7a", 0.09, 1.3], [0.74, "#6f9a5e", "#5e8a4f", 0.07, 2.1], [0.86, "#5d8b44", "#4c7a37", 0.05, 3.4]];
+    const dk = o.night || 0;
+    for (const [f, c1, c2, amp, fr] of lay) {
+      const y0 = yb * f; ctx.beginPath(); ctx.moveTo(0, h);
+      for (let i = 0; i <= 40; i++) { const x = w * i / 40; ctx.lineTo(x, y0 - h * amp * (0.5 + 0.5 * Math.sin(i / 40 * 6.283 * fr * 0.5 + f * 9) * Math.cos(i / 40 * 3.1 * fr + f * 3))); }
+      ctx.lineTo(w, h); ctx.closePath();
+      const g = ctx.createLinearGradient(0, y0 - h * amp, 0, h); g.addColorStop(0, c1); g.addColorStop(1, c2);
+      ctx.fillStyle = g; ctx.fill();
+      if (dk > 0) { ctx.fillStyle = `rgba(10,20,40,${0.55 * dk})`; ctx.fill(); }
+    }
+  }
+  function tree(ctx, x, yb, s, o = {}) {
+    const sway = (o.sway || 0) * s * 0.06;
+    ctx.save(); ctx.fillStyle = "#5d4037"; ctx.fillRect(x - s * 0.06, yb - s * 0.35, s * 0.12, s * 0.35);
+    if (o.conifer) {
+      const g = ctx.createLinearGradient(x - s * 0.3, 0, x + s * 0.3, 0); g.addColorStop(0, "#2e6b3a"); g.addColorStop(1, "#1d4d29");
+      ctx.fillStyle = g;
+      for (let i = 0; i < 3; i++) { const yy = yb - s * (0.25 + i * 0.28), ww = s * (0.36 - i * 0.08); ctx.beginPath(); ctx.moveTo(x - ww + sway * i * 0.5, yy); ctx.lineTo(x + sway * (i + 1), yy - s * 0.42); ctx.lineTo(x + ww + sway * i * 0.5, yy); ctx.closePath(); ctx.fill(); }
+    } else {
+      const g = ctx.createRadialGradient(x - s * 0.12, yb - s * 0.78, s * 0.05, x, yb - s * 0.65, s * 0.45); g.addColorStop(0, "#7cb860"); g.addColorStop(1, "#3f7a32");
+      ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(x + sway, yb - s * 0.66, s * 0.32, s * 0.4, 0, 0, 7); ctx.fill();
+    }
+    if (o.night) { ctx.globalCompositeOperation = "source-atop"; }
+    ctx.restore();
+  }
+  function house(ctx, x, yb, w, h, o = {}) {
+    // Einfamilienhaus; o.roof: Neigung in Grad; o.pv: Anteil der Dachfläche mit PV; o.lit: Fenster beleuchtet
+    const ang = (o.roof ?? 35) * Math.PI / 180, rh = Math.tan(ang) * w * 0.55;
+    ctx.save(); shadow(ctx, 6, 2, 0.2);
+    const g = ctx.createLinearGradient(x, 0, x + w, 0); g.addColorStop(0, "#f2e6d0"); g.addColorStop(1, "#ddcbb0");
+    ctx.fillStyle = g; ctx.fillRect(x, yb - h, w, h); ctx.restore();
+    ctx.fillStyle = o.lit ? "#ffe9a0" : "#9dc3e0";
+    for (const fx of [0.15, 0.62]) { ctx.fillRect(x + w * fx, yb - h * 0.72, w * 0.22, h * 0.26); ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.strokeRect(x + w * fx, yb - h * 0.72, w * 0.22, h * 0.26); }
+    ctx.fillStyle = "#7b4a2a"; ctx.fillRect(x + w * 0.42, yb - h * 0.42, w * 0.16, h * 0.42);
+    ctx.fillStyle = "#a6432f"; ctx.beginPath(); ctx.moveTo(x - w * 0.06, yb - h); ctx.lineTo(x + w / 2, yb - h - rh); ctx.lineTo(x + w * 1.06, yb - h); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = "#7d2f20"; ctx.lineWidth = 1.5; ctx.stroke();
+    return { ridgeX: x + w / 2, ridgeY: yb - h - rh, eaveX: x - w * 0.06, eaveY: yb - h, eaveX2: x + w * 1.06 };
+  }
+  /* PV-Modulfläche als Parallelogramm/Polygon mit Zellraster */
+  function pvPanel(ctx, p0, p1, p2, p3, nx = 6, ny = 3, o = {}) {
+    ctx.save();
+    const g = ctx.createLinearGradient(p0[0], p0[1], p2[0], p2[1]); g.addColorStop(0, "#1f3b73"); g.addColorStop(0.5, "#2e5aa8"); g.addColorStop(1, "#172d59");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(...p0); ctx.lineTo(...p1); ctx.lineTo(...p2); ctx.lineTo(...p3); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = "#cfd8e3"; ctx.lineWidth = 1.6; ctx.stroke();
+    ctx.strokeStyle = "rgba(200,215,235,.55)"; ctx.lineWidth = 0.8; ctx.beginPath();
+    for (let i = 1; i < nx; i++) { const f = i / nx; ctx.moveTo(lerp(p0[0], p1[0], f), lerp(p0[1], p1[1], f)); ctx.lineTo(lerp(p3[0], p2[0], f), lerp(p3[1], p2[1], f)); }
+    for (let j = 1; j < ny; j++) { const f = j / ny; ctx.moveTo(lerp(p0[0], p3[0], f), lerp(p0[1], p3[1], f)); ctx.lineTo(lerp(p1[0], p2[0], f), lerp(p1[1], p2[1], f)); }
+    ctx.stroke();
+    if (o.shine) { ctx.globalAlpha = clamp(o.shine, 0, 1) * 0.5; const s = ctx.createLinearGradient(p0[0], p0[1], p2[0], p2[1]); s.addColorStop(0.3, "rgba(255,255,255,0)"); s.addColorStop(0.5, "rgba(255,255,255,.8)"); s.addColorStop(0.7, "rgba(255,255,255,0)"); ctx.fillStyle = s; ctx.beginPath(); ctx.moveTo(...p0); ctx.lineTo(...p1); ctx.lineTo(...p2); ctx.lineTo(...p3); ctx.closePath(); ctx.fill(); }
+    ctx.restore();
+  }
+  /* Windenergieanlage: x, Fußpunkt yb, Turmhöhe H (px), Rotorradius R (px), Winkel ang */
+  function turbine(ctx, x, yb, H, R, ang, o = {}) {
+    ctx.save();
+    const tw0 = Math.max(3, H * 0.045), tw1 = Math.max(2, H * 0.022);
+    const g = ctx.createLinearGradient(x - tw0, 0, x + tw0, 0); g.addColorStop(0, "#c9d0d6"); g.addColorStop(0.45, "#ffffff"); g.addColorStop(1, "#aab3bb");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x - tw0, yb); ctx.lineTo(x - tw1, yb - H); ctx.lineTo(x + tw1, yb - H); ctx.lineTo(x + tw0, yb); ctx.closePath(); ctx.fill();
+    if (o.night) { ctx.fillStyle = "rgba(10,20,40,.45)"; ctx.fill(); }
+    // Gondel
+    const nl = Math.max(8, R * 0.22), nh = Math.max(4, R * 0.08);
+    ctx.fillStyle = metal(ctx, x - nl * 0.3, yb - H - nh * 0.6, nl, nh, true, 25); rr(ctx, x - nl * 0.25, yb - H - nh * 0.6, nl, nh, nh * 0.4); ctx.fill();
+    // Rotorblätter
+    const hx = x - nl * 0.28, hy = yb - H;
+    for (let i = 0; i < 3; i++) {
+      const a = ang + i * 2.0944;
+      ctx.save(); ctx.translate(hx, hy); ctx.rotate(a);
+      const bg = ctx.createLinearGradient(0, -R * 0.06, 0, R * 0.06); bg.addColorStop(0, "#ffffff"); bg.addColorStop(1, "#b8c2ca");
+      ctx.fillStyle = bg; ctx.beginPath(); ctx.moveTo(0, -R * 0.035); ctx.quadraticCurveTo(R * 0.25, -R * 0.075, R, -R * 0.012); ctx.lineTo(R, R * 0.006); ctx.quadraticCurveTo(R * 0.3, R * 0.035, 0, R * 0.035); ctx.closePath(); ctx.fill();
+      if (o.redTips) { ctx.fillStyle = "#c0392b"; ctx.fillRect(R * 0.86, -R * 0.016, R * 0.07, R * 0.025); }
+      ctx.restore();
+    }
+    ctx.fillStyle = "#e9edf0"; ctx.beginPath(); ctx.arc(hx, hy, Math.max(2.5, R * 0.05), 0, 7); ctx.fill(); ctx.strokeStyle = "#9aa4ad"; ctx.lineWidth = 1; ctx.stroke();
+    if (o.blur) { ctx.globalAlpha = clamp(o.blur, 0, 0.35); ctx.strokeStyle = "#dfe6ec"; ctx.lineWidth = R * 0.05; ctx.beginPath(); ctx.arc(hx, hy, R * 0.75, 0, 7); ctx.stroke(); }
+    if (o.light) { ctx.globalAlpha = 1; ctx.fillStyle = "#ff3b30"; ctx.beginPath(); ctx.arc(x + nl * 0.5, yb - H - nh * 0.7, 2.2, 0, 7); ctx.fill(); }
+    ctx.restore();
+    return { hx, hy };
+  }
+  /* Freileitungsmast (Donaumast) */
+  function pylon(ctx, x, yb, h, o = {}) {
+    ctx.save(); ctx.strokeStyle = o.color || "#6c7a86"; ctx.lineWidth = Math.max(1, h * 0.012);
+    const b = h * 0.16, t = h * 0.04;
+    ctx.beginPath(); ctx.moveTo(x - b, yb); ctx.lineTo(x - t, yb - h); ctx.lineTo(x + t, yb - h); ctx.lineTo(x + b, yb);
+    for (let i = 0; i < 7; i++) { const f1 = i / 7, f2 = (i + 1) / 7; const w1 = lerp(b, t, f1), w2 = lerp(b, t, f2); ctx.moveTo(x - w1, yb - h * f1); ctx.lineTo(x + w2, yb - h * f2); ctx.moveTo(x + w1, yb - h * f1); ctx.lineTo(x - w2, yb - h * f2); }
+    const arms = [[0.62, 0.3], [0.82, 0.22], [0.98, 0.1]];
+    for (const [f, a] of arms) { ctx.moveTo(x - h * a, yb - h * f); ctx.lineTo(x + h * a, yb - h * f); ctx.moveTo(x - h * a, yb - h * f); ctx.lineTo(x - t, yb - h * (f - 0.06)); ctx.moveTo(x + h * a, yb - h * f); ctx.lineTo(x + t, yb - h * (f - 0.06)); }
+    ctx.stroke(); ctx.restore();
+    return arms.flatMap(([f, a]) => [[x - h * a * 0.9, yb - h * f + h * 0.035], [x + h * a * 0.9, yb - h * f + h * 0.035]]);
+  }
+  /* durchhängendes Seil zwischen zwei Punkten */
+  function sag(ctx, a, b, s) { ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.quadraticCurveTo((a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + 2 * s, b[0], b[1]); }
+  /* Wasser mit Wellen */
+  function water(ctx, x, y, w, h, t = 0, o = {}) {
+    ctx.save();
+    const g = ctx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, o.c1 || "#5dade2"); g.addColorStop(1, o.c2 || "#1b4f72");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x, y);
+    const n = Math.max(8, Math.round(w / 10));
+    for (let i = 0; i <= n; i++) ctx.lineTo(x + w * i / n, y + Math.sin(i * 0.8 + t * (o.speed || 2)) * (o.wave ?? 1.5));
+    ctx.lineTo(x + w, y + h); ctx.lineTo(x, y + h); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,.45)"; ctx.lineWidth = 1.2; ctx.beginPath();
+    for (let i = 0; i <= n; i++) { const xx = x + w * i / n, yy = y + 1 + Math.sin(i * 0.8 + t * (o.speed || 2)) * (o.wave ?? 1.5); i ? ctx.lineTo(xx, yy) : ctx.moveTo(xx, yy); }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  /* ---------- Bedienelemente ---------- */
+  function el(tag, attrs = {}, html) { const e = document.createElement(tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (html !== undefined) e.innerHTML = html; return e; }
+  function slider(parent, o) {
+    const wrap = el("div", { class: "ctl" });
+    const id = "s" + Math.random().toString(36).slice(2, 8);
+    const lab = el("label", { for: id }, o.label);
+    const inp = el("input", { type: "range", id, min: o.min, max: o.max, step: o.step || "any", value: o.value });
+    const out = el("output", {});
+    if (o.color) wrap.style.setProperty("--c", o.color);
+    wrap.append(lab, inp, out); parent.append(wrap);
+    const show = () => { const v = +inp.value; out.innerHTML = (o.fmt ? o.fmt(v) : fix(v, o.dec ?? 1)) + (o.unit ? " " + o.unit : ""); inp.style.setProperty("--pct", ((v - o.min) / (o.max - o.min) * 100) + "%"); };
+    inp.addEventListener("input", () => { show(); o.oninput && o.oninput(+inp.value); });
+    show();
+    return { el: wrap, input: inp, get: () => +inp.value, set(v, silent) { inp.value = v; show(); if (!silent && o.oninput) o.oninput(+inp.value); }, enable(b) { inp.disabled = !b; wrap.style.opacity = b ? 1 : 0.55; },
+      show(b) { wrap.style.display = b ? "" : "none"; }, range(min, max, step) { o.min = min; o.max = max; inp.min = min; inp.max = max; if (step) inp.step = step; show(); }, label(h) { lab.innerHTML = h; } };
+  }
+  function seg(parent, opts, value, onchange) {
+    const s = el("div", { class: "seg", role: "group" }); let cur = value;
+    const bs = opts.map(op => { const b = el("button", { type: "button" }, op.label); b.onclick = () => { set(op.v); onchange && onchange(op.v); }; s.append(b); return [op.v, b]; });
+    function set(v) { cur = v; for (const [k, b] of bs) b.classList.toggle("on", k === v); }
+    set(value); parent.append(s);
+    return { el: s, get: () => cur, set };
+  }
+  function check(parent, label, checked, onchange) {
+    const l = el("label", { class: "chk" }); const c = el("input", { type: "checkbox" }); c.checked = !!checked;
+    l.append(c, el("span", {}, label)); parent.append(l); c.onchange = () => onchange && onchange(c.checked);
+    return { el: l, get: () => c.checked, set(v) { c.checked = v; } };
+  }
+  function button(parent, label, onclick, cls = "btn") { const b = el("button", { type: "button", class: cls }, label); b.onclick = onclick; parent.append(b); return b; }
+  function select(parent, opts, value, onchange, label) {
+    const wrap = el("div", { class: "row" }); if (label) wrap.append(el("label", { class: "hint" }, label));
+    const s = el("select", {}); for (const o of opts) s.append(new Option(o.label, o.v)); s.value = value; s.onchange = () => onchange && onchange(s.value);
+    wrap.append(s); parent.append(wrap); return { el: s, wrap, get: () => s.value, set(v) { s.value = v; } };
+  }
+  function vals(parent, defs) {
+    const g = el("div", { class: "vals" }); const m = {};
+    for (const d of defs) { const v = el("div", { class: "val" }); if (d.c) v.style.setProperty("--c", d.c); v.innerHTML = `<div class="k">${d.k}</div><div class="v">–</div>`; g.append(v); m[d.id] = v; }
+    parent.append(g);
+    return { set(id, html) { const v = m[id] && m[id].querySelector(".v"); if (v && v.innerHTML !== html) v.innerHTML = html; },
+      setK(id, html) { const k = m[id] && m[id].querySelector(".k"); if (k && k.innerHTML !== html) k.innerHTML = html; },
+      show(id, b) { if (m[id]) m[id].style.display = b ? "" : "none"; } };
+  }
+  /* Lösungen ausblenden mit ?loesungen=aus (z. B. für Arbeitsblatt oder Leistungsnachweis) */
+  const NOSOL = /[?&]loesungen=aus\b/i.test(location.search);
+  function tasks(container, list) {
+    container.innerHTML = "";
+    if (NOSOL) { list = list.map(t => ({ q: t.q })); container.insertAdjacentHTML("afterend", '<p class="hint" style="margin:10px 0 0">📄 Die Lösungen bekommst du von deiner Lehrkraft.</p>'); }
+    list.forEach((t, i) => {
+      const d = el("details", { class: "task" });
+      d.innerHTML = `<summary><span class="n">${i + 1}</span><span>${t.q}</span></summary>` + (t.a ? `<details class="sol"><summary>Lösung anzeigen</summary><div>${t.a}</div></details>` : "");
+      container.append(d);
+    });
+  }
+  /* Messwerttabelle mit Aufnehmen, Löschen, CSV */
+  function table(tblEl, cols, o = {}) {
+    // cols: [{h:'Kopf (HTML)', csv:'Kopf CSV', f:v=>text}]
+    const rows = [];
+    function render() {
+      let s = "<thead><tr><th>Nr.</th>" + cols.map(c => `<th>${c.h}</th>`).join("") + "</tr></thead><tbody>";
+      rows.forEach((r, i) => { s += `<tr><td>${i + 1}</td>` + cols.map((c, k) => `<td>${c.f ? c.f(r[k], r) : fix(r[k], 1)}</td>`).join("") + "</tr>"; });
+      if (!rows.length) s += `<tr><td colspan="${cols.length + 1}" class="hint" style="text-align:left">${o.empty || "Noch keine Messwerte – „Messwert aufnehmen“ drücken."}</td></tr>`;
+      tblEl.innerHTML = s + "</tbody>";
+      const w = tblEl.parentElement; if (w) w.scrollTop = w.scrollHeight;
+      o.onchange && o.onchange(rows);
+    }
+    render();
+    return { rows, add(r) { rows.push(r); render(); }, undo() { rows.pop(); render(); }, clear() { rows.length = 0; render(); }, render,
+      csv(name) { const lines = ["Nr.;" + cols.map(c => c.csv).join(";")]; rows.forEach((r, i) => lines.push((i + 1) + ";" + r.map(v => typeof v === "number" ? String(+v.toPrecision(6)).replace(".", ",") : v).join(";"))); download(name, lines.join("\r\n")); } };
+  }
+  function initChrome() {
+    document.querySelectorAll("[data-open]").forEach(b => b.addEventListener("click", () => document.getElementById(b.dataset.open).classList.add("on")));
+    document.querySelectorAll(".modal").forEach(m => m.addEventListener("click", e => { if (e.target === m || e.target.closest("[data-close]")) m.classList.remove("on"); }));
+    document.querySelectorAll("[data-scroll]").forEach(b => b.addEventListener("click", () => document.getElementById(b.dataset.scroll).scrollIntoView({ behavior: "smooth" })));
+  }
+  function download(name, text, type = "text/csv;charset=utf-8") {
+    const blob = new Blob(["﻿" + text], { type }); const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  }
+  /* Werte wie in den Arbeitsheften */
+  const K = { g: 9.81, cW: 4190, rhoW: 1000, rhoL: 1.2, kWh: 3.6e6, PS: 735.5, preis: 0.30, co2: 0.38, haushalt: 3500 };
+  return { COL, FONT, MATH, EMOJI, fmt, fix, clamp, lerp, smooth, rng, noise, canvas, loop, pointer, qtext, emoji, niceStep, tickFmt, plot, line, area, dot, cross, arrow, arrowHead, linfit,
+    rr, metal, shadow, lcd, meter, stopwatch, thermometer, sky, sun, cloud, hills, tree, house, pvPanel, turbine, pylon, sag, water,
+    el, slider, seg, check, button, select, vals, tasks, table, initChrome, download, K, NOSOL };
+})();
+
+</script>
+<script>
+"use strict";
+const { COL, fix, clamp, lerp } = EL;
+
+/* ---------- Lagerhalle ---------- */
+const MAP = ["G.........", ".WW.WW.WW.", "..........", "WWWOWWWW.W", "WWWOWWWW.W", "..........", "S.WW.WW..."];
+const NX = 10, NY = 7, START = [0, 6];
+const cell = (x, y) => (x < 0 || y < 0 || x >= NX || y >= NY) ? "W" : MAP[y][x];
+const ACT = [[0, -1], [1, 0], [0, 1], [-1, 0]]; // N, O, S, W (im Bild: hinten, rechts, vorne, links)
+const RNG = (() => { let s = 4242; return () => { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; return (s >>> 0) / 4294967296; }; })();
+
+const S = { goal: 20, step: -0.1, oil: -5, eps: 0.2, alpha: 0.5, gamma: 0.95, maxSteps: 100,
+  Q: {}, ep: 0, hist: [], cur: null, mode: "idle", speed: 1, acc: 0, showV: true, showP: true, showN: false, test: null, trail: [], msgT: "" };
+const qv = (x, y) => S.Q[x + "," + y] || (S.Q[x + "," + y] = [0, 0, 0, 0]);
+const vmax = (x, y) => Math.max(...qv(x, y));
+function newEpisode() { S.cur = { x: START[0], y: START[1], px: START[0], py: START[1], steps: 0, ret: 0, path: [[...START]] }; }
+function greedy(x, y) { const q = qv(x, y), m = Math.max(...q), c = [0, 1, 2, 3].filter(i => q[i] === m); return c[Math.floor(RNG() * c.length)]; }
+function env(x, y, a) {
+  let nx = x + ACT[a][0], ny = y + ACT[a][1], r = S.step, done = false, bump = false;
+  if (cell(nx, ny) === "W") { nx = x; ny = y; r = -1; bump = true; }
+  const c = cell(nx, ny);
+  if (c === "O") r = S.oil;
+  if (c === "G") { r = S.goal; done = true; }
+  return { nx, ny, r, done, bump };
+}
+/* ein Lernschritt */
+function learnStep() {
+  if (!S.cur) newEpisode();
+  const e = S.cur; const a = RNG() < S.eps ? Math.floor(RNG() * 4) : greedy(e.x, e.y);
+  const o = env(e.x, e.y, a), q = qv(e.x, e.y);
+  const target = o.done ? o.r : o.r + S.gamma * vmax(o.nx, o.ny);
+  q[a] += S.alpha * (target - q[a]);
+  e.px = e.x; e.py = e.y; e.x = o.nx; e.y = o.ny; e.steps++; e.ret += o.r; e.dir = a; e.bump = o.bump; e.path.push([e.x, e.y]);
+  if (o.done || e.steps >= S.maxSteps) { S.ep++; S.hist.push({ steps: e.steps, ret: e.ret, ok: o.done }); if (S.hist.length > 2000) S.hist.shift(); S.trail = e.path; S.cur = null; return true; }
+  return false;
+}
+function testDrive() {
+  S.mode = "test"; let x = START[0], y = START[1]; const path = [[x, y]]; let oil = 0, ok = false;
+  const seen = {}; for (let k = 0; k < 60; k++) { const q = qv(x, y), m = Math.max(...q); const a = q.indexOf(m); const o = env(x, y, a); x = o.nx; y = o.ny; path.push([x, y]); if (cell(x, y) === "O") oil++; if (o.done) { ok = true; break; } const key = x + "," + y; seen[key] = (seen[key] || 0) + 1; if (seen[key] > 2) break; }
+  S.test = { path, i: 0, t: 0, ok, oil };
+  const n = path.length - 1;
+  S.msgT = ok ? (oil ? `🚚 Testfahrt: Ziel in ${n} Schritten erreicht – <b>Abkürzung über den Ölfleck</b>.` : `🚚 Testfahrt: Ziel in ${n} Schritten erreicht – <b>Umweg um den Ölfleck</b>.`) : "🚚 Testfahrt: Der Roboter findet mit dem bisher Gelernten <b>nicht zum Ziel</b>.";
+  say(S.msgT);
+}
+function forget() { S.Q = {}; S.ep = 0; S.hist = []; S.cur = null; S.trail = []; S.test = null; say("🗑 Gedächtnis gelöscht – der Roboter weiß nichts mehr über die Halle."); }
+
+/* ---------- Zeichnen (isometrisch) ---------- */
+let V = {};
+const iso = (x, y, z = 0) => [V.ox + (x - y) * V.tw / 2, V.oy + (x + y) * V.th / 2 - z * V.th * 1.15];
+function quad(ctx, pts, fill, stroke, lw = 1) { ctx.beginPath(); pts.forEach((p, i) => { const q = iso(...p); i ? ctx.lineTo(...q) : ctx.moveTo(...q); }); ctx.closePath(); if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); } }
+function box(ctx, x0, y0, x1, y1, z0, z1, top, left, right) {
+  quad(ctx, [[x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]], left);
+  quad(ctx, [[x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [x1, y0, z1]], right);
+  quad(ctx, [[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]], top);
+}
+function vcol(v, m) { const t = clamp(Math.abs(v) / m, 0, 1); return v >= 0 ? `rgba(39,174,96,${0.12 + 0.6 * t})` : `rgba(192,57,43,${0.12 + 0.55 * t})`; }
+function drawHall(ctx, w, h) {
+  const K = 0.6, WH = 1.6, tw = Math.min(2 * w * 0.96 / (NX + NY), h * 0.94 / (K * ((NX + NY) / 2 + WH)));
+  V = { w, h, tw, th: tw * K }; V.ox = w / 2 - (NX - NY) * tw / 4; V.oy = (h - V.th * ((NX + NY) / 2 + WH)) / 2 + WH * V.th;
+  // Hallenwände
+  const bg = ctx.createLinearGradient(0, 0, 0, h); bg.addColorStop(0, "#d6dde3"); bg.addColorStop(1, "#aeb8c0"); ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+  quad(ctx, [[0, 0, 0], [NX, 0, 0], [NX, 0, 1.4], [0, 0, 1.4]], "#c4ccd3"); quad(ctx, [[0, 0, 0], [0, NY, 0], [0, NY, 1.4], [0, 0, 1.4]], "#b5bec6");
+  for (let x = 1; x < NX; x += 3) { quad(ctx, [[x, 0, 0.75], [x + 1.6, 0, 0.75], [x + 1.6, 0, 1.25], [x, 0, 1.25]], "#e7f1f8", "#8a97a1", 1.5); }
+  quad(ctx, [[0, 0, 0.3], [NX, 0, 0.3], [NX, 0, 0.42], [0, 0, 0.42]], "#f1c40f");
+  // Boden
+  quad(ctx, [[0, 0], [NX, 0], [NX, NY], [0, NY]], "#9ea7ae");
+  const m = Math.max(1, ...Object.values(S.Q).map(q => Math.abs(Math.max(...q))));
+  for (let y = 0; y < NY; y++) for (let x = 0; x < NX; x++) {
+    const c = cell(x, y); if (c === "W") continue;
+    quad(ctx, [[x + 0.03, y + 0.03], [x + 0.97, y + 0.03], [x + 0.97, y + 0.97], [x + 0.03, y + 0.97]], (x + y) % 2 ? "#b7bec4" : "#b0b8be");
+    if (c === "S") { quad(ctx, [[x + 0.12, y + 0.12], [x + 0.88, y + 0.12], [x + 0.88, y + 0.88], [x + 0.12, y + 0.88]], "#2e86c1"); const [cx, cy] = iso(x + 0.5, y + 0.5); EL.emoji(ctx, "⚡", cx, cy, V.th * 0.8); }
+    if (c === "G") quad(ctx, [[x + 0.05, y + 0.05], [x + 0.95, y + 0.05], [x + 0.95, y + 0.95], [x + 0.05, y + 0.95]], "#7fbf8f");
+    if (S.showV && c !== "G" && S.Q[x + "," + y]) quad(ctx, [[x + 0.1, y + 0.1], [x + 0.9, y + 0.1], [x + 0.9, y + 0.9], [x + 0.1, y + 0.9]], vcol(vmax(x, y), m));
+    if (c === "O") oil(ctx, x, y);
+    if (S.showP && c !== "G" && S.Q[x + "," + y] && Math.max(...qv(x, y)) !== Math.min(...qv(x, y))) arrow(ctx, x, y, qv(x, y).indexOf(Math.max(...qv(x, y))));
+    if (S.showN && c !== "G" && S.Q[x + "," + y]) { const [cx, cy] = iso(x + 0.5, y + 0.5); EL.qtext(ctx, fix(vmax(x, y), 1), cx, cy + 4, { align: "center", size: clamp(V.th * 0.42, 9, 12), weight: 700, color: "#1d2733", halo: "rgba(255,255,255,.8)" }); }
+  }
+  // Gelbe Fahrwegmarkierung
+  ctx.save(); ctx.setLineDash([6, 5]); ctx.strokeStyle = "rgba(241,196,15,.8)"; ctx.lineWidth = 2;
+  for (const yy of [2.5, 5.5]) { const a = iso(0.2, yy), b = iso(NX - 0.2, yy); ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...b); ctx.stroke(); }
+  ctx.restore();
+  // Objekte von hinten nach vorne
+  const items = [];
+  for (let y = 0; y < NY; y++) for (let x = 0; x < NX; x++) { const c = cell(x, y); if (c === "W") items.push([x + y, () => rack(ctx, x, y)]); if (c === "G") items.push([x + y, () => station(ctx, x, y)]); if (c === "O") items.push([x + y + 0.1, () => sign(ctx, x, y)]); }
+  const rp = robotPos(); items.push([rp[0] + rp[1] + 0.2, () => robot(ctx, rp[0], rp[1], rp[2])]);
+  items.sort((a, b) => a[0] - b[0]).forEach(i => i[1]());
+  // Fahrspur (über allem, damit sie sichtbar bleibt)
+  const tr = S.test ? S.test.path.slice(0, S.test.i + 1) : S.trail;
+  if (tr && tr.length > 1) { ctx.save(); ctx.strokeStyle = S.test ? "rgba(31,95,139,.85)" : "rgba(125,60,152,.5)"; ctx.lineWidth = S.test ? 4 : 2.2; ctx.lineJoin = "round"; ctx.setLineDash(S.test ? [] : [4, 4]); ctx.beginPath(); tr.forEach(([x, y], i) => { const p = iso(x + 0.5, y + 0.5, 0.55); i ? ctx.lineTo(...p) : ctx.moveTo(...p); }); ctx.stroke(); ctx.restore(); }
+}
+function oil(ctx, x, y) {
+  const [cx, cy] = iso(x + 0.5, y + 0.5); ctx.save(); ctx.translate(cx, cy); ctx.scale(1, 0.5);
+  const r = V.tw * 0.36; const g = ctx.createRadialGradient(-r * 0.3, -r * 0.3, 2, 0, 0, r); g.addColorStop(0, "#3a3f46"); g.addColorStop(0.7, "#14171a"); g.addColorStop(1, "#0b0d0f");
+  ctx.fillStyle = g; ctx.beginPath(); for (let i = 0; i <= 12; i++) { const a = i / 12 * Math.PI * 2, rr = r * (0.82 + 0.18 * Math.sin(i * 2.7 + x)); i ? ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr) : ctx.moveTo(Math.cos(a) * rr, Math.sin(a) * rr); } ctx.closePath(); ctx.fill();
+  const sh = ctx.createLinearGradient(-r, 0, r, 0); ["rgba(255,0,150,.25)", "rgba(0,200,255,.25)", "rgba(255,230,0,.25)"].forEach((c, i) => sh.addColorStop(i / 2, c));
+  ctx.strokeStyle = sh; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(-r * 0.15, -r * 0.1, r * 0.5, r * 0.32, 0.3, 0, Math.PI * 1.4); ctx.stroke();
+  ctx.restore();
+}
+function sign(ctx, x, y) {
+  const [bx, by] = iso(x + 0.85, y + 0.15, 0), [, ty] = iso(x + 0.85, y + 0.15, 0.75); ctx.strokeStyle = "#555"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx, ty); ctx.stroke();
+  const s = V.th * 0.38; ctx.fillStyle = "#f1c40f"; ctx.strokeStyle = "#1d2733"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(bx, ty - s); ctx.lineTo(bx + s * 0.9, ty + s * 0.6); ctx.lineTo(bx - s * 0.9, ty + s * 0.6); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#1d2733"; ctx.font = `900 ${s * 0.9}px ${EL.FONT}`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("!", bx, ty + s * 0.15);
+}
+function arrow(ctx, x, y, a) {
+  const [dx, dy] = ACT[a], c = [x + 0.5, y + 0.5], t = [c[0] + dx * 0.3, c[1] + dy * 0.3], b = [c[0] - dx * 0.22, c[1] - dy * 0.22];
+  const P = p => iso(p[0], p[1], 0.01), tp = P(t), bp = P(b);
+  ctx.strokeStyle = "rgba(29,39,51,.8)"; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(...bp); ctx.lineTo(...tp); ctx.stroke();
+  const l = [t[0] - dx * 0.14 - dy * 0.1, t[1] - dy * 0.14 + dx * 0.1], r = [t[0] - dx * 0.14 + dy * 0.1, t[1] - dy * 0.14 - dx * 0.1];
+  ctx.fillStyle = "rgba(29,39,51,.85)"; ctx.beginPath(); ctx.moveTo(...tp); ctx.lineTo(...P(l)); ctx.lineTo(...P(r)); ctx.fill();
+}
+const BOXC = ["#c8a27a", "#b98b5e", "#d4b48f", "#a97b52"];
+function rack(ctx, x, y) {
+  const x0 = x + 0.1, x1 = x + 0.9, y0 = y + 0.12, y1 = y + 0.88, H = 0.78;
+  for (let lv = 0; lv < 2; lv++) { // Kartons
+    const z = 0.09 + lv * 0.35; let k = (x * 7 + y * 3 + lv) % 4;
+    for (const [a, b] of [[0.08, 0.47], [0.53, 0.92]]) { const bh = (k++ % 4 === 3) ? 0.16 : 0.25; box(ctx, x0 + (x1 - x0) * a, y0 + 0.08, x0 + (x1 - x0) * b, y1 - 0.08, z, z + bh, BOXC[k % 4], shadeHex(BOXC[k % 4], -18), shadeHex(BOXC[k % 4], -35)); }
+  }
+  for (let lv = 0; lv < 3; lv++) { const z = 0.05 + lv * 0.35; box(ctx, x0, y0, x1, y1, z, z + 0.04, "#7f8c96", "#5a6670", "#4b555e"); }
+  for (const [px, py] of [[x0, y1], [x1, y1], [x1, y0]]) box(ctx, px - 0.025, py - 0.025, px + 0.025, py + 0.025, 0, H, "#e67e22", "#d35400", "#ba4a00");
+}
+function shadeHex(hex, a) { const v = hex.slice(1).match(/\w\w/g).map(x => clamp(parseInt(x, 16) + a, 0, 255)); return `rgb(${v.join(",")})`; }
+function station(ctx, x, y) {
+  box(ctx, x + 0.15, y + 0.15, x + 0.85, y + 0.55, 0, 0.6, "#dfe6ec", "#b8c3cc", "#9aa7b1");
+  box(ctx, x + 0.3, y + 0.22, x + 0.6, y + 0.48, 0.6, 0.85, "#c8a27a", "#b98b5e", "#a97b52");
+  const [lx, ly] = iso(x + 0.8, y + 0.2, 0.6), [, ty] = iso(x + 0.8, y + 0.2, 1.3);
+  ctx.strokeStyle = "#555"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(lx, ty); ctx.stroke();
+  const on = (perfT % 1) < 0.5; ctx.fillStyle = on ? "#2ecc71" : "#1e8449"; ctx.beginPath(); ctx.arc(lx, ty, V.th * 0.18, 0, 7); ctx.fill();
+  if (on) { const g = ctx.createRadialGradient(lx, ty, 1, lx, ty, V.th); g.addColorStop(0, "rgba(46,204,113,.5)"); g.addColorStop(1, "rgba(46,204,113,0)"); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(lx, ty, V.th, 0, 7); ctx.fill(); }
+  EL.qtext(ctx, "Versand +" + S.goal, ...iso(x + 0.5, y + 0.4, 1.55), { align: "center", size: 11.5, weight: 700, color: "#145a32", bg: "rgba(255,255,255,.85)" });
+}
+function robotPos() {
+  if (S.test) { const p = S.test.path, i = Math.min(S.test.i, p.length - 1), j = Math.min(i + 1, p.length - 1), f = S.test.t; return [lerp(p[i][0], p[j][0], f), lerp(p[i][1], p[j][1], f), S.test.dir ?? 1]; }
+  const e = S.cur; if (!e) return [START[0], START[1], 1];
+  const f = S.speed === 1 && S.mode === "train" ? clamp(S.acc * 7, 0, 1) : 1;
+  return [lerp(e.px, e.x, f), lerp(e.py, e.y, f), e.dir ?? 1];
+}
+function robot(ctx, x, y, dir) {
+  const x0 = x + 0.18, x1 = x + 0.82, y0 = y + 0.18, y1 = y + 0.82;
+  quad(ctx, [[x0 + 0.05, y0 + 0.08], [x1 + 0.08, y0 + 0.08], [x1 + 0.08, y1 + 0.08], [x0 + 0.05, y1 + 0.08]], "rgba(0,0,0,.25)");
+  box(ctx, x0, y0, x1, y1, 0.05, 0.45, "#f39c12", "#d68910", "#b9770e");
+  box(ctx, x0 + 0.1, y0 + 0.1, x1 - 0.1, y1 - 0.1, 0.45, 0.52, "#5d6d7e", "#4d5d6d", "#3f4d5a");
+  quad(ctx, [[x0 + 0.06, y1, 0.3], [x1 - 0.06, y1, 0.3], [x1 - 0.06, y1, 0.36], [x0 + 0.06, y1, 0.36]], (perfT % 0.6) < 0.3 ? "#5dade2" : "#2e86c1");
+  const [dx, dy] = ACT[dir]; const c = iso(x + 0.5, y + 0.5, 0.53), t = iso(x + 0.5 + dx * 0.22, y + 0.5 + dy * 0.22, 0.53);
+  ctx.strokeStyle = "#fff"; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(...c); ctx.lineTo(...t); ctx.stroke();
+  ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(...t, 3, 0, 7); ctx.fill();
+  if (S.cur && S.cur.bump && S.mode === "train" && S.speed === 1) EL.emoji(ctx, "💥", ...iso(x + 0.5, y + 0.5, 1.1), V.th * 0.7);
+}
+
+/* ---------- Lernkurve ---------- */
+function drawCurve(ctx, w, h) {
+  const n = S.hist.length, first = Math.max(0, n - 300);
+  const P = EL.plot(ctx, w, h, { xmin: first, xmax: Math.max(first + 50, n), ymin: 0, ymax: 100, ystep: 20, xlabel: "Episode", ylabel: "Schritte bis zum Ziel", pad: { l: 46, r: 14, t: 30, b: 46 } });
+  P.clip();
+  for (let i = first; i < n; i++) { const e = S.hist[i]; ctx.fillStyle = e.ok ? "rgba(31,95,139,.55)" : "rgba(192,57,43,.6)"; ctx.beginPath(); ctx.arc(P.X(i + 1), P.Y(e.steps), 2.4, 0, 7); ctx.fill(); }
+  const pts = []; for (let i = first; i < n; i++) { const a = Math.max(0, i - 19); let s = 0; for (let k = a; k <= i; k++) s += S.hist[k].steps; pts.push([P.X(i + 1), P.Y(s / (i - a + 1))]); }
+  EL.line(ctx, pts, { color: "#d68910", width: 3 });
+  ctx.save(); ctx.setLineDash([5, 4]); ctx.strokeStyle = "#1e8449"; ctx.lineWidth = 1.5; for (const [v, t] of [[12, "kürzester Weg (über Öl): 12"], [22, "Umweg: 22"]]) { ctx.beginPath(); ctx.moveTo(P.L, P.Y(v)); ctx.lineTo(P.R, P.Y(v)); ctx.stroke(); EL.qtext(ctx, t, P.R - 4, P.Y(v) - 4, { align: "right", size: 11, color: "#1e8449", halo: "#fff" }); } ctx.restore();
+  ctx.restore();
+}
+
+/* ---------- Anzeige und Bedienung ---------- */
+const say = html => { document.getElementById("msg").innerHTML = html; };
+const vals = EL.vals(document.getElementById("vals"), [
+  { id: "ep", k: "Episoden trainiert", c: COL.accent }, { id: "st", k: "Schritte (letzte Episode)", c: "#1f5f8b" }, { id: "re", k: "Belohnung (letzte Episode)", c: "#d68910" },
+  { id: "avg", k: "Ø Schritte (letzte 20)", c: "#7d3c98" }, { id: "ok", k: "Ziel erreicht (letzte 20)", c: COL.eta }, { id: "start", k: "erwarteter Wert am Start", c: COL.muted }]);
+function showVals() {
+  const n = S.hist.length, last = S.hist[n - 1], l20 = S.hist.slice(-20);
+  vals.set("ep", String(S.ep)); vals.set("st", last ? String(last.steps) : "–"); vals.set("re", last ? fix(last.ret, 1) : "–");
+  vals.set("avg", l20.length ? fix(l20.reduce((a, e) => a + e.steps, 0) / l20.length, 1) : "–");
+  vals.set("ok", l20.length ? `${l20.filter(e => e.ok).length} von ${l20.length}` : "–"); vals.set("start", S.Q[START.join(",")] ? fix(vmax(...START), 2) : "–");
+}
+const ctl = document.getElementById("ctl");
+EL.slider(ctl, { label: "Belohnung Versand", min: 0, max: 30, step: 1, value: S.goal, dec: 0, color: COL.eta, fmt: v => (v > 0 ? "+" : "") + v, oninput: v => { S.goal = v; } });
+EL.slider(ctl, { label: "pro Fahrschritt", min: -1, max: 1, step: 0.1, value: S.step, dec: 1, color: "#1f5f8b", fmt: v => (v > 0 ? "+" : "") + fix(v, 1), oninput: v => { S.step = v; } });
+EL.slider(ctl, { label: "Ölfleck (Rutschgefahr)", min: -10, max: -0.5, step: 0.5, value: S.oil, dec: 1, color: COL.loss, fmt: v => fix(v, 1), oninput: v => { S.oil = v; } });
+EL.slider(ctl, { label: "Neugier (Zufallsanteil)", min: 0, max: 0.6, step: 0.05, value: S.eps, fmt: v => fix(100 * v, 0) + " %", color: "#7d3c98", oninput: v => { S.eps = v; } });
+const vr = document.getElementById("viewRow");
+EL.check(vr, "Farben (erwartete Belohnung)", S.showV, v => { S.showV = v; });
+EL.check(vr, "Pfeile (beste Richtung)", S.showP, v => { S.showP = v; });
+EL.check(vr, "Zahlen", S.showN, v => { S.showN = v; });
+EL.seg(document.getElementById("speedSeg"), [{ v: 1, label: "langsam" }, { v: 30, label: "schnell" }, { v: 400, label: "sehr schnell" }], S.speed, v => { S.speed = v; });
+const trainBtn = document.getElementById("train");
+function setTrain(on) { S.mode = on ? "train" : "idle"; trainBtn.textContent = on ? "⏸ Pause" : "▶ Training"; if (on) { S.test = null; say("Training läuft … Beobachte die Lernkurve."); } }
+trainBtn.onclick = () => setTrain(S.mode !== "train");
+document.getElementById("test").onclick = () => { setTrain(false); testDrive(); };
+document.getElementById("burst").onclick = () => { setTrain(false); S.test = null; let k = 0; const e0 = S.ep; while (S.ep < e0 + 100 && k++ < 30000) learnStep(); curve.redraw(); showVals(); say(`⏭ 100 Episoden trainiert (jetzt ${S.ep}).`); };
+document.getElementById("forget").onclick = () => { setTrain(false); forget(); curve.redraw(); showVals(); };
+
+EL.tasks(document.getElementById("taskList"), [
+  { q: "Starte das Training „langsam“ und beobachte die ersten Episoden. Schalte dann auf „schnell“, bis etwa 200 Episoden trainiert sind. Beschreibe die Lernkurve und das Verhalten des Roboters am Anfang und am Ende.",
+    a: "Am Anfang fährt der Roboter scheinbar planlos, stößt an Regale und braucht oft 100 Schritte (Ziel nicht erreicht). Mit jeder Episode wird er besser: Die Lernkurve fällt und pendelt sich bei etwa 22–30 Schritten ein. Ganz glatt wird sie nie, weil der Roboter wegen der Neugier immer wieder zufällige Schritte macht. Er hat ohne Anleitung nur durch Ausprobieren, Belohnung und Strafe gelernt – <b>bestärkendes Lernen</b>." },
+  { q: "Erkläre, was die Farben und Pfeile auf dem Boden bedeuten. In welcher Reihenfolge breiten sich die grünen Felder während des Trainings aus – und warum?",
+    a: "Die Farbe zeigt, wie viel Belohnung der Roboter von diesem Feld aus noch erwartet (grün: viel, rot: Strafen überwiegen); der Pfeil zeigt die bisher beste Richtung. Grün breitet sich vom Ziel <b>rückwärts</b> aus: Zuerst lernt der Roboter, dass das Feld direkt vor dem Ziel gut ist, dann das Feld davor usw. – jeder Wert wird aus dem Wert des nächsten Feldes berechnet." },
+  { q: "Mache eine Testfahrt: Fährt der Roboter über den Ölfleck oder außen herum? Stelle den Ölfleck auf −1, lösche das Gedächtnis und trainiere 300 Episoden mit 0 % Neugier. Wiederhole mit 40 % Neugier. Vergleiche die Testfahrten und erkläre.",
+    a: "Bei −5 nimmt der Roboter den Umweg (22 Schritte), weil die Strafe auf dem Öl größer ist als die gesparten Schritte. Bei −1 lohnt sich die Abkürzung (12 Schritte). Mit 0 % Neugier bleibt der Roboter aber meist beim zuerst gefundenen Umweg – er probiert nie aus, ob es besser geht. Mit 40 % Neugier entdeckt er die Abkürzung. Ein lernendes System muss zwischen <b>Ausnutzen</b> (bekannter Weg) und <b>Erkunden</b> (Neues ausprobieren) abwägen." },
+  { q: "Stelle die Belohnung „pro Fahrschritt“ auf +0,5, lösche das Gedächtnis und trainiere 300 Episoden. Was macht der Roboter? Warum ist das ein Fehler der Menschen, nicht des Roboters?",
+    a: "Der Roboter liefert das Paket nicht mehr ab, sondern fährt herum, bis die 100 Schritte vorbei sind: Jeder Schritt bringt Belohnung, das Ziel beendet die Fahrt. Er tut genau das, wofür er belohnt wird – nur nicht das, was die Menschen eigentlich wollten. Die Belohnung wurde falsch festgelegt („Belohnungs-Hacking“). Ziele für KI-Systeme müssen sehr sorgfältig formuliert werden." },
+  { q: "Setze die Belohnung für den Versand auf 0 (Schritt −0,1, Öl −5), lösche das Gedächtnis und trainiere. Erreicht der Roboter das Ziel trotzdem? Erkläre.",
+    a: "Ja, meist schon: Jeder Schritt kostet −0,1, und nur am Ziel endet die Fahrt. Der Roboter lernt deshalb, die Fahrt möglichst schnell zu beenden – also zum Ziel zu fahren. Er „weiß“ nicht, dass ein Paket abgeliefert werden soll; er minimiert nur die Strafen. Das zeigt: Das Verhalten ergibt sich allein aus dem Zusammenspiel der Belohnungen." },
+  { q: "Echte Lagerroboter, Saugroboter oder selbstfahrende Autos können nicht tausendfach gegen Regale fahren. Wie könnten Entwickler bestärkendes Lernen trotzdem nutzen? Nenne eine Chance und ein Risiko.",
+    a: "Man trainiert zuerst in einer <b>Simulation</b> (wie hier) und überträgt das Gelernte dann auf den echten Roboter; zusätzlich gibt es feste Sicherheitsregeln (Not-Aus, Sensoren, Geschwindigkeitsgrenzen). Chance: Der Roboter findet selbstständig effiziente Wege, auch wenn sich die Halle ändert. Risiko: In der Wirklichkeit tritt etwas auf, das in der Simulation nicht vorkam, oder die Belohnung führt zu unerwünschtem Verhalten – deshalb müssen solche Systeme gründlich getestet und überwacht werden (Zuverlässigkeit)." }]);
+
+/* ---------- Start ---------- */
+let perfT = 0;
+const hall = EL.canvas("#hall", drawHall), curve = EL.canvas("#curve", drawCurve);
+EL.initChrome(); newEpisode(); showVals(); say("Drücke „▶ Training“: Der Roboter beginnt, die Halle zu erkunden.");
+let ca = 0;
+EL.loop(dt => {
+  perfT += dt;
+  if (S.mode === "train") {
+    if (S.speed === 1) { S.acc += dt; if (S.acc >= 0.15) { S.acc = 0; learnStep(); } }
+    else { let k = Math.round(S.speed * dt * 10); while (k-- > 0) learnStep(); }
+    ca += dt; if (ca > 0.2) { ca = 0; curve.redraw(); showVals(); }
+  }
+  if (S.mode === "test" && S.test) { S.test.t += dt * 4; while (S.test.t >= 1) { S.test.t -= 1; S.test.i++; } const p = S.test.path; if (S.test.i < p.length - 1) { const a = p[S.test.i], b = p[S.test.i + 1]; const d = ACT.findIndex(([dx, dy]) => dx === b[0] - a[0] && dy === b[1] - a[1]); if (d >= 0) S.test.dir = d; } else { S.test.i = p.length - 1; S.test.t = 0; S.mode = "idle"; } }
+  hall.redraw();
+});
+
+</script>
+</body>
+</html>

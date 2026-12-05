@@ -1,0 +1,1286 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prüfstation am Fließband · KI-Labor</title>
+<style>
+/* KI-Labor – gemeinsames Layout für alle Simulationen (Design wie Energie-Labor und Thermo-Labor) */
+:root{
+  --bg:#eef2f6; --card:#ffffff; --ink:#1d2733; --muted:#5d6b7a; --line:#d6dde5;
+  --accent:#1f5f8b; --accent2:#e8f1f8;
+  --E:#d68910; --P:#7d3c98; --eta:#1e8449; --loss:#c0392b; --U:#1f6fc5; --I:#d35400; --m:#566573; --T:#c0392b; --t:#2e4053;
+  --sun:#f1c40f; --wind:#5dade2; --water:#2e86c1; --bio:#27ae60;
+  --hot:#e74c3c; --cold:#2e86c1;
+  --r:14px; --gap:14px;
+  --font: "Aptos","Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:16px;line-height:1.45;-webkit-text-size-adjust:100%}
+a{color:var(--accent)}
+button,input,select{font-family:inherit;font-size:inherit}
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 18px;background:linear-gradient(90deg,#16344f,#1f5f8b);color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.top .brand{font-weight:700;letter-spacing:.3px;opacity:.85;font-size:14px;text-decoration:none;color:#fff;white-space:nowrap}
+.top h1{margin:0;font-size:20px;font-weight:600;flex:1 1 auto;min-width:200px}
+.top .chip{font-size:12.5px;background:rgba(255,255,255,.16);padding:3px 10px;border-radius:999px;white-space:nowrap}
+.top .tbtn{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:10px;padding:7px 12px;cursor:pointer;min-height:40px}
+.top .tbtn:hover{background:rgba(255,255,255,.25)}
+.app{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:var(--gap);padding:var(--gap);max-width:1500px;margin:0 auto}
+.col{display:flex;flex-direction:column;gap:var(--gap);min-width:0}
+.card{background:var(--card);border-radius:var(--r);box-shadow:0 1px 3px rgba(20,40,60,.08),0 4px 14px rgba(20,40,60,.05);padding:14px;min-width:0}
+.card h2{font-size:15px;margin:0 0 8px;color:var(--accent);font-weight:650;display:flex;align-items:center;gap:8px}
+.cv{width:100%;display:block;touch-action:none;border-radius:10px}
+.stage .cv{height:min(62vh,560px);min-height:340px}
+.plot .cv{height:min(42vh,380px);min-height:260px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.grow{flex:1 1 auto}
+.row>select{min-width:0}
+.stagehead>div:first-child{min-width:0;max-width:100%}
+.stagehead .row{flex-wrap:nowrap;min-width:0;max-width:100%}
+.stagehead select{min-width:0;max-width:100%;text-overflow:ellipsis}
+.stagehead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.msg{min-height:22px;font-size:13.5px;color:#b9770e;font-weight:600}
+/* Schieberegler */
+.ctl{display:grid;grid-template-columns:minmax(110px,auto) 1fr minmax(84px,auto);align-items:center;gap:6px 12px;margin:6px 0}
+.ctl label{font-size:14.5px;color:var(--ink)}
+.ctl output{font-variant-numeric:tabular-nums;text-align:right;font-weight:600;font-size:15px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:34px;background:transparent;cursor:pointer;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:6px;background:linear-gradient(90deg,var(--c,var(--accent)) var(--pct,50%),#dfe6ee var(--pct,50%))}
+input[type=range]::-moz-range-track{height:8px;border-radius:6px;background:#dfe6ee}
+input[type=range]::-moz-range-progress{height:8px;border-radius:6px;background:var(--c,var(--accent))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;border-radius:50%;background:#fff;border:3px solid var(--c,var(--accent));margin-top:-10px;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:#fff;border:3px solid var(--c,var(--accent));box-shadow:0 1px 4px rgba(0,0,0,.25)}
+input[type=range]:disabled{opacity:.4;cursor:not-allowed}
+/* Knöpfe */
+.btn{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:10px;padding:8px 14px;min-height:42px;cursor:pointer;font-weight:550;display:inline-flex;align-items:center;gap:6px;transition:background .15s}
+.btn:hover{background:#f3f6f9}
+.btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn.primary:hover{background:#174b6e}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff;flex-wrap:wrap}
+.seg button{border:0;background:transparent;padding:8px 13px;min-height:42px;cursor:pointer;font-weight:550;color:var(--muted);border-right:1px solid var(--line)}
+.seg button:last-child{border-right:0}
+.seg button.on{background:var(--accent);color:#fff}
+.chk{display:inline-flex;align-items:center;gap:8px;font-size:14.5px;cursor:pointer;min-height:36px}
+.chk input{width:20px;height:20px;accent-color:var(--accent)}
+select{border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-height:42px;background:#fff;max-width:100%}
+/* Werte-Anzeige */
+.vals{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px}
+.val{background:#f6f8fb;border-radius:10px;padding:7px 10px;border-left:4px solid var(--c,var(--accent))}
+.val .k{font-size:12.5px;color:var(--muted)}
+.val .v{font-size:18px;font-weight:650;font-variant-numeric:tabular-nums}
+.q{font-style:italic;font-family:"Cambria Math","Times New Roman",serif;font-size:1.08em}
+sub,sup{font-size:.72em;line-height:0}
+.calc{background:#f6f8fb;border-radius:10px;padding:8px 12px;font-size:14.5px;line-height:1.7;margin-top:8px;overflow-x:auto}
+.calc .r{white-space:nowrap}
+/* Tabelle */
+.tbl{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.tbl th{background:var(--accent2);color:var(--accent);font-weight:650;padding:6px 8px;text-align:right;position:sticky;top:0}
+.tbl td{padding:5px 8px;border-bottom:1px solid #edf1f5;text-align:right}
+.tbl th:first-child,.tbl td:first-child{text-align:left}
+.tblwrap{max-height:230px;overflow:auto;border:1px solid var(--line);border-radius:10px}
+/* Aufträge */
+.tasks{max-width:1500px;margin:0 auto var(--gap);padding:0 var(--gap)}
+.tasks .card{padding:16px 18px}
+.tasks h2{font-size:17px}
+details.task{border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:8px 0;background:#fbfcfe}
+details.task>summary{cursor:pointer;font-weight:600;list-style:none;display:flex;gap:10px;align-items:flex-start}
+details.task>summary::-webkit-details-marker{display:none}
+details.task>summary .n{flex:0 0 auto;background:var(--accent);color:#fff;border-radius:50%;width:26px;height:26px;display:grid;place-items:center;font-size:13px}
+details.task .sol{margin-top:10px;padding:10px 12px;border-radius:10px;background:#eaf4ec;border-left:4px solid var(--eta)}
+details.task .sol summary{cursor:pointer;color:var(--eta);font-weight:600}
+.hint{font-size:13.5px;color:var(--muted)}
+.note{font-size:13px;color:var(--muted);margin-top:6px}
+footer{text-align:center;color:var(--muted);font-size:12.5px;padding:8px 16px 22px}
+/* Hilfe-Dialog */
+.modal{position:fixed;inset:0;background:rgba(15,30,45,.55);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+.modal.on{display:flex}
+.modal .box{background:#fff;border-radius:16px;max-width:640px;width:100%;max-height:85vh;overflow:auto;padding:20px 22px;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+.modal h3{margin:0 0 10px;color:var(--accent)}
+.modal ul{padding-left:20px}
+.modal li{margin:4px 0}
+/* Startseite */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:16px;max-width:1300px;margin:16px auto;padding:0 16px}
+.simcard{display:flex;flex-direction:column;text-decoration:none;color:inherit;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 2px 10px rgba(20,40,60,.1);transition:transform .15s,box-shadow .15s}
+.simcard:hover{transform:translateY(-3px);box-shadow:0 8px 22px rgba(20,40,60,.16)}
+.simcard .thumb{height:150px;background:linear-gradient(135deg,#16344f,#1f5f8b);display:grid;place-items:center}
+.simcard .body{padding:14px 16px 16px}
+.simcard h3{margin:0 0 4px;font-size:18px}
+.simcard .lb{font-size:12.5px;color:var(--accent);font-weight:650;margin-bottom:6px}
+.simcard p{margin:0;font-size:14.5px;color:var(--muted)}
+/* Responsiv: Tablet hochkant & Smartphone */
+@media (max-width:980px){
+  .app{grid-template-columns:1fr}
+  .stage .cv{height:min(52vh,520px);min-height:300px}
+  .plot .cv{height:min(40vh,360px)}
+}
+@media (max-width:560px){
+  .top h1{font-size:17px}
+  .top .chip{display:none}
+  .ctl{grid-template-columns:1fr auto;}
+  .ctl input[type=range]{grid-column:1 / -1;order:3}
+  .card{padding:11px}
+  .stage .cv{min-height:270px}
+}
+@media print{.top .tbtn,.modal{display:none}}
+
+
+.btn.good{background:#1e8449;color:#fff;border-color:#1e8449}.btn.good:hover{background:#186a3b}
+.btn.bad{background:#c0392b;color:#fff;border-color:#c0392b}.btn.bad:hover{background:#a93226}
+.bigbtns .btn{min-height:54px;font-size:17px;flex:1 1 150px;justify-content:center}
+.spec{background:#f6f8fb;border-left:4px solid var(--accent);border-radius:10px;padding:8px 12px;font-size:14px;margin-bottom:8px}
+.log{max-height:210px;overflow:auto;border:1px solid var(--line);border-radius:10px;font-size:13.5px}
+.log div{display:flex;gap:10px;padding:5px 10px;border-bottom:1px solid #edf1f5;align-items:center}
+.log .t{font-variant-numeric:tabular-nums;color:var(--muted);flex:0 0 auto}
+.log .b{margin-left:auto;font-weight:650;white-space:nowrap}
+.icons{display:grid;grid-template-columns:repeat(25,1fr);gap:2px 4px;margin-top:10px;max-width:520px}
+.icons svg{width:100%;height:auto;display:block}
+.law{background:#fdf6e3;border-left:4px solid #d68910;border-radius:10px;padding:10px 14px;font-size:14.5px;margin-top:10px}
+
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="index.html">🤖 KI-Labor</a>
+  <h1>Prüfstation am Fließband</h1>
+  <span class="chip">Überwachtes Lernen · KIT FOS 11 LB 1 / BOS 12 LB 2.1</span>
+  <button class="tbtn" data-scroll="auftraege">🎯 Aufträge</button>
+  <button class="tbtn" data-open="help">❔ Hilfe</button>
+</header>
+
+<main class="app">
+  <div class="col">
+    <section class="card stage">
+      <div class="stagehead">
+        <div id="modeSeg"></div>
+        <span class="hint">Zahnräder Ø 40 mm aus der Serienfertigung</span>
+      </div>
+      <canvas class="cv" id="line" aria-label="Förderband mit Kamera, Auswerfer und zwei Kisten für Gutteile und Ausschuss; oben rechts das Kamerabild"></canvas>
+      <div id="act" style="margin-top:8px"></div>
+      <div class="msg" id="msg"></div>
+    </section>
+    <section class="card">
+      <h2>⚙️ Trainingsdaten und KI</h2>
+      <div class="spec"><b>Prüfvorschrift Gutteil:</b> Durchmesser 39,70 mm … 40,30 mm · Oberflächen-Index unter 30 (keine Risse) · alle 24 Zähne vorhanden.</div>
+      <div id="ctl"></div>
+    </section>
+  </div>
+  <div class="col">
+    <section class="card plot">
+      <h2>🧭 Merkmalsraum – was die KI „sieht“</h2>
+      <canvas class="cv" id="space" aria-label="Diagramm: Durchmesser gegen Oberflächen-Index mit den Trainingsbeispielen und den Entscheidungsbereichen der KI"></canvas>
+      <div class="note">Jedes Bauteil ist für die KI nur ein Punkt aus zwei Messwerten. Die Farbflächen zeigen, wie die KI an jeder Stelle entscheiden würde.</div>
+    </section>
+    <section class="card">
+      <h2>📋 Ergebnisse</h2>
+      <div id="vals"></div>
+      <div class="tblwrap" style="margin-top:10px;max-height:none"><table class="tbl" id="types"></table></div>
+    </section>
+  </div>
+</main>
+
+<section class="tasks" id="auftraege">
+  <div class="card">
+    <h2>🎯 Probier es aus</h2>
+    <div id="taskList"></div>
+  </div>
+</section>
+<footer>KI-Labor · Simulationen zur Lern-App „KI verstehen“ (KIT FOS 11 LB 1 / BOS 12 LB 2.1, FOS/BOS Bayern) · Modell: k-nächste-Nachbarn-Verfahren mit zwei Merkmalen; Bauteile und Messwerte sind simuliert</footer>
+
+<div class="modal" id="help"><div class="box">
+  <h3>❔ So funktioniert die Prüfstation</h3>
+  <ul>
+    <li>Eine Kamera misst bei jedem Zahnrad zwei <b>Merkmale</b>: den <b>Durchmesser</b> und einen <b>Oberflächen-Index</b> (je mehr Kratzer und Risse, desto größer).</li>
+    <li><b>Trainieren:</b> Das Band hält unter der Kamera an. Du beschriftest das Teil als „Gutteil“ oder „Ausschuss“ – wie eine Prüferin, die der KI Beispiele vormacht. Mit „10 Beispiele automatisch“ geht es schneller; dabei kannst du absichtlich Beschriftungsfehler einbauen.</li>
+    <li>Die KI arbeitet nach dem <b>Nächste-Nachbarn-Prinzip</b>: Ein neues Teil bekommt das Label, das die Mehrheit der ähnlichsten Trainingsbeispiele hat.</li>
+    <li><b>Prüflauf:</b> 100 Teile aus der laufenden Produktion. Jetzt entscheidet nur noch die KI, und der Auswerfer sortiert in die Kisten. „Wahrheit anzeigen“ verrät, was das Teil wirklich ist.</li>
+    <li>Die Simulation ist ein vereinfachtes Modell. Echte Prüfsysteme nutzen meist viel mehr Merkmale oder neuronale Netze, die direkt mit den Bildpunkten arbeiten – das Prinzip „Lernen aus beschrifteten Beispielen“ ist dasselbe.</li>
+  </ul>
+  <button class="btn primary" data-close>Verstanden</button>
+</div></div>
+
+<script>
+/* KI-Labor – gemeinsame Hilfsfunktionen (Zeichnen, Diagramme, Bedienelemente); Aufbau wie Energie-Labor und Thermo-Labor */
+"use strict";
+const EL = (() => {
+  const DPR = () => Math.min(window.devicePixelRatio || 1, 2.5);
+  const COL = { E: "#d68910", P: "#7d3c98", eta: "#1e8449", loss: "#c0392b", U: "#1f6fc5", I: "#d35400", m: "#566573", T: "#c0392b", t: "#2e4053",
+    sun: "#f1c40f", wind: "#5dade2", water: "#2e86c1", bio: "#27ae60", heat: "#e67e22",
+    ink: "#1d2733", muted: "#5d6b7a", grid: "#e3e8ee", grid2: "#c9d2dc", hot: "#e74c3c", cold: "#2e86c1", accent: "#1f5f8b" };
+  const FONT = '"Aptos","Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif';
+  const MATH = '"Cambria Math","Times New Roman",Georgia,serif';
+  const EMOJI = '"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';
+
+  /* ---------- Zahlen ---------- */
+  const SUP = { "-": "⁻", 0: "⁰", 1: "¹", 2: "²", 3: "³", 4: "⁴", 5: "⁵", 6: "⁶", 7: "⁷", 8: "⁸", 9: "⁹" };
+  function fmt(x, sig = 3) {
+    if (x === null || x === undefined || !isFinite(x)) return "–";
+    if (x === 0) return "0";
+    const e = Math.floor(Math.log10(Math.abs(x)) + 1e-12);
+    if (e >= 6 || e < -3) {
+      const m = x / Math.pow(10, e);
+      return m.toFixed(Math.max(0, sig - 1)).replace(".", ",").replace("-", "−") + "·10" + String(e).split("").map(c => SUP[c]).join("");
+    }
+    const d = Math.max(0, sig - 1 - e);
+    let s = x.toFixed(d);
+    if (Math.abs(x) >= 1000) { const [a, b] = s.split("."); s = a.replace(/\B(?=(\d{3})+(?!\d))/g, " ") + (b ? "." + b : ""); }
+    return s.replace("-", "−").replace(".", ",");
+  }
+  const fix = (x, d = 1) => { if (!isFinite(x)) return "–"; let s = x.toFixed(d); if (Math.abs(x) >= 10000) { const [a, b] = s.split("."); s = a.replace(/\B(?=(\d{3})+(?!\d))/g, " ") + (b ? "." + b : ""); } return s.replace("-", "−").replace(".", ","); };
+  const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const smooth = t => t * t * (3 - 2 * t);
+  /* reproduzierbarer Zufall */
+  function rng(seed = 1) { let s = seed >>> 0 || 1; return () => { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; return ((s >>> 0) % 1e9) / 1e9; }; }
+  const R0 = rng(7);
+  const noise = (amp = 1) => (R0() - 0.5) * 2 * amp;
+
+  /* ---------- Canvas ---------- */
+  function canvas(el, draw) {
+    const cv = typeof el === "string" ? document.querySelector(el) : el;
+    const ctx = cv.getContext("2d");
+    const o = { cv, ctx, w: 0, h: 0, draw };
+    function fit() {
+      const r = cv.getBoundingClientRect(), d = DPR();
+      o.w = Math.max(10, r.width); o.h = Math.max(10, r.height);
+      cv.width = Math.round(o.w * d); cv.height = Math.round(o.h * d);
+      ctx.setTransform(d, 0, 0, d, 0, 0);
+      o.redraw();
+    }
+    o.redraw = () => { ctx.save(); ctx.clearRect(0, 0, o.w, o.h); o.draw && o.draw(ctx, o.w, o.h); ctx.restore(); };
+    new ResizeObserver(fit).observe(cv);
+    fit();
+    return o;
+  }
+  function loop(fn) {
+    let last = performance.now(), run = true;
+    function f(t) { const dt = Math.max(0, Math.min(0.25, (t - last) / 1000)); last = t; if (run) fn(dt, t / 1000); requestAnimationFrame(f); }
+    requestAnimationFrame(f);
+    return { stop() { run = false; }, start() { run = true; } };
+  }
+  function pointer(cv, cb) {
+    let down = false;
+    const pos = e => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+    cv.addEventListener("pointerdown", e => { down = true; cv.setPointerCapture(e.pointerId); cb("down", pos(e), e); });
+    cv.addEventListener("pointermove", e => cb(down ? "drag" : "move", pos(e), e));
+    const up = e => { if (down) { down = false; cb("up", pos(e), e); } };
+    cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
+  }
+
+  /* ---------- Text mit Formelzeichen: *x* kursiv, _{..} tief, ^{..} hoch ---------- */
+  function parse(s) {
+    const out = []; let i = 0, it = false, buf = "";
+    const push = (t, mode) => { if (t) out.push({ t, it, mode }); };
+    while (i < s.length) {
+      const c = s[i];
+      if (c === "*") { push(buf, 0); buf = ""; it = !it; i++; continue; }
+      if ((c === "_" || c === "^") && i + 1 < s.length) {
+        push(buf, 0); buf = "";
+        let t;
+        if (s[i + 1] === "{") { const j = s.indexOf("}", i + 2); t = s.slice(i + 2, j); i = j + 1; }
+        else { t = s[i + 1]; i += 2; }
+        out.push({ t, it: false, mode: c === "_" ? -1 : 1 });
+        continue;
+      }
+      buf += c; i++;
+    }
+    push(buf, 0);
+    return out;
+  }
+  function qtext(ctx, s, x, y, o = {}) {
+    const size = o.size || 13, w8 = o.weight || 400, col = o.color || COL.ink;
+    const parts = parse(String(s));
+    const fontOf = p => { const sz = p.mode ? size * 0.72 : size; return p.it ? `italic ${w8} ${sz * 1.08}px ${MATH}` : `${w8} ${sz}px ${FONT}`; };
+    let width = 0;
+    for (const p of parts) { ctx.font = fontOf(p); p.w = ctx.measureText(p.t).width; width += p.w + (p.it ? 1 : 0); }
+    let cx = o.align === "center" ? x - width / 2 : o.align === "right" ? x - width : x;
+    ctx.save(); ctx.textAlign = "left"; ctx.textBaseline = o.baseline || "alphabetic";
+    if (o.bg) { ctx.fillStyle = o.bg; rr(ctx, cx - 4, y - size * (o.baseline === "middle" ? 0.62 : 0.98), width + 8, size * 1.38, 4); ctx.fill(); }
+    if (o.halo) { ctx.strokeStyle = o.halo; ctx.lineWidth = 3.5; ctx.lineJoin = "round"; let hx = cx; for (const p of parts) { ctx.font = fontOf(p); const dy = p.mode === -1 ? size * 0.28 : p.mode === 1 ? -size * 0.42 : 0; ctx.strokeText(p.t, hx, y + dy); hx += p.w + (p.it ? 1 : 0); } }
+    ctx.fillStyle = col;
+    for (const p of parts) {
+      ctx.font = fontOf(p);
+      const dy = p.mode === -1 ? size * 0.28 : p.mode === 1 ? -size * 0.42 : 0;
+      ctx.fillText(p.t, cx, y + dy);
+      cx += p.w + (p.it ? 1 : 0);
+    }
+    ctx.restore();
+    return width;
+  }
+  function emoji(ctx, ch, x, y, size) { ctx.save(); ctx.fillStyle = "#000"; ctx.globalAlpha = 1; ctx.font = `${size}px ${EMOJI}`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(ch, x, y + size * 0.05); ctx.restore(); }
+
+  /* ---------- Diagramme ---------- */
+  function niceStep(range, n = 6) {
+    const raw = range / n, p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p;
+    return (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * p;
+  }
+  function tickFmt(v, step) {
+    const d = Math.max(0, -Math.floor(Math.log10(step) + 1e-9));
+    let s = v.toFixed(d); if (Math.abs(v) >= 10000) s = s.replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+    return s.replace("-", "−").replace(".", ",");
+  }
+  /* cfg: {xmin,xmax,ymin,ymax,xlabel,ylabel,pad:{l,r,t,b},xstep,ystep,xticks:[[v,label]]} */
+  function plot(ctx, w, h, cfg) {
+    const pad = Object.assign({ l: 58, r: 18, t: 30, b: 46 }, cfg.pad || {});
+    const L = pad.l, R = w - pad.r, T = pad.t, B = h - pad.b;
+    const X = v => L + (v - cfg.xmin) / (cfg.xmax - cfg.xmin) * (R - L);
+    const Y = v => B - (v - cfg.ymin) / (cfg.ymax - cfg.ymin) * (B - T);
+    const Xi = px => cfg.xmin + (px - L) / (R - L) * (cfg.xmax - cfg.xmin);
+    const Yi = py => cfg.ymin + (B - py) / (B - T) * (cfg.ymax - cfg.ymin);
+    ctx.fillStyle = "#fff"; ctx.fillRect(L, T, R - L, B - T);
+    const xs = cfg.xstep || niceStep(cfg.xmax - cfg.xmin, Math.max(3, Math.round((R - L) / 85)));
+    const ys = cfg.ystep || niceStep(cfg.ymax - cfg.ymin, Math.max(3, Math.round((B - T) / 55)));
+    ctx.lineWidth = 1;
+    if (!cfg.noMinor) {
+      ctx.strokeStyle = COL.grid; ctx.beginPath();
+      for (let v = Math.ceil(cfg.xmin / (xs / 5) - 1e-9) * xs / 5; v <= cfg.xmax + 1e-9; v += xs / 5) { ctx.moveTo(Math.round(X(v)) + .5, T); ctx.lineTo(Math.round(X(v)) + .5, B); }
+      for (let v = Math.ceil(cfg.ymin / (ys / 5) - 1e-9) * ys / 5; v <= cfg.ymax + 1e-9; v += ys / 5) { ctx.moveTo(L, Math.round(Y(v)) + .5); ctx.lineTo(R, Math.round(Y(v)) + .5); }
+      ctx.stroke();
+    }
+    ctx.strokeStyle = COL.grid2; ctx.beginPath();
+    const xt = cfg.xticks || [];
+    if (!cfg.xticks) for (let v = Math.ceil(cfg.xmin / xs - 1e-9) * xs; v <= cfg.xmax + 1e-9; v += xs) xt.push([v, tickFmt(v, xs)]);
+    for (const [v] of xt) { ctx.moveTo(Math.round(X(v)) + .5, T); ctx.lineTo(Math.round(X(v)) + .5, B); }
+    for (let v = Math.ceil(cfg.ymin / ys - 1e-9) * ys; v <= cfg.ymax + 1e-9; v += ys) { ctx.moveTo(L, Math.round(Y(v)) + .5); ctx.lineTo(R, Math.round(Y(v)) + .5); }
+    ctx.stroke();
+    ctx.strokeStyle = "#2c3e50"; ctx.lineWidth = 1.6; ctx.beginPath();
+    const x0 = cfg.xmin <= 0 && cfg.xmax >= 0 ? X(0) : L, y0 = cfg.ymin <= 0 && cfg.ymax >= 0 ? Y(0) : B;
+    ctx.moveTo(L, y0); ctx.lineTo(R + 8, y0); ctx.moveTo(x0, B); ctx.lineTo(x0, T - 8); ctx.stroke();
+    arrowHead(ctx, R, y0, R + 12, y0, 8, "#2c3e50"); arrowHead(ctx, x0, T, x0, T - 12, 8, "#2c3e50");
+    ctx.fillStyle = COL.muted; ctx.font = `12.5px ${FONT}`; ctx.textAlign = "center"; ctx.textBaseline = "top";
+    for (const [v, lab] of xt) ctx.fillText(lab, X(v), B + 5);
+    ctx.textAlign = "right"; ctx.textBaseline = "middle";
+    for (let v = Math.ceil(cfg.ymin / ys - 1e-9) * ys; v <= cfg.ymax + 1e-9; v += ys) ctx.fillText(cfg.yfmt ? cfg.yfmt(v) : tickFmt(v, ys), L - 6, Y(v));
+    ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+    if (cfg.xlabel) qtext(ctx, cfg.xlabel, R, B + 36, { align: "right", size: 13.5 });
+    if (cfg.ylabel) qtext(ctx, cfg.ylabel, L + 10, T - 14, { size: 13.5, baseline: "middle" });
+    return { X, Y, Xi, Yi, L, R, T, B, clip() { ctx.save(); ctx.beginPath(); ctx.rect(L, T - 2, R - L + 2, B - T + 2); ctx.clip(); } };
+  }
+  function line(ctx, pts, o = {}) {
+    if (pts.length < 2) return;
+    ctx.save(); ctx.strokeStyle = o.color || COL.accent; ctx.lineWidth = o.width || 2.4; ctx.lineJoin = "round"; ctx.lineCap = "round";
+    if (o.dash) ctx.setLineDash(o.dash);
+    if (o.alpha) ctx.globalAlpha = o.alpha;
+    ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for (const p of pts) ctx.lineTo(p[0], p[1]); ctx.stroke(); ctx.restore();
+  }
+  function area(ctx, pts, color, alpha = 0.2) {
+    if (pts.length < 2) return;
+    ctx.save(); ctx.globalAlpha = alpha; ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
+    for (const p of pts) ctx.lineTo(p[0], p[1]); ctx.closePath(); ctx.fill(); ctx.restore();
+  }
+  function dot(ctx, x, y, r = 5, color = COL.accent, label, lo = {}) {
+    ctx.save(); ctx.fillStyle = "#fff"; ctx.strokeStyle = color; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.stroke();
+    if (lo.fill) { ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y, r - 2, 0, 7); ctx.fill(); }
+    ctx.restore();
+    if (label) qtext(ctx, label, x + (lo.dx ?? 9), y + (lo.dy ?? -9), { size: 14, weight: 700, color: lo.color || color, align: lo.align, halo: "#fff" });
+  }
+  function cross(ctx, x, y, s = 5, color = COL.accent) { ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(x - s, y - s); ctx.lineTo(x + s, y + s); ctx.moveTo(x - s, y + s); ctx.lineTo(x + s, y - s); ctx.stroke(); ctx.restore(); }
+  function arrowHead(ctx, x1, y1, x2, y2, s = 9, color = "#333") {
+    const a = Math.atan2(y2 - y1, x2 - x1);
+    ctx.save(); ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(x2, y2);
+    ctx.lineTo(x2 - s * Math.cos(a - 0.42), y2 - s * Math.sin(a - 0.42)); ctx.lineTo(x2 - s * Math.cos(a + 0.42), y2 - s * Math.sin(a + 0.42));
+    ctx.closePath(); ctx.fill(); ctx.restore();
+  }
+  function arrow(ctx, x1, y1, x2, y2, o = {}) {
+    const c = o.color || "#333", w = o.width || 3, s = o.head || Math.max(10, w * 3.2);
+    const a = Math.atan2(y2 - y1, x2 - x1), xe = x2 - Math.cos(a) * s * 0.8, ye = y2 - Math.sin(a) * s * 0.8;
+    ctx.save(); ctx.strokeStyle = c; ctx.lineWidth = w; ctx.lineCap = "round"; if (o.dash) ctx.setLineDash(o.dash);
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(xe, ye); ctx.stroke(); ctx.restore();
+    arrowHead(ctx, x1, y1, x2, y2, s, c);
+  }
+  /* Ausgleichsgerade durch den Ursprung bzw. allgemein */
+  function linfit(pts, origin = false) {
+    const n = pts.length; if (n < 2) return null;
+    if (origin) { let sxy = 0, sxx = 0; for (const [x, y] of pts) { sxy += x * y; sxx += x * x; } return { m: sxy / sxx, b: 0 }; }
+    let sx = 0, sy = 0, sxy = 0, sxx = 0; for (const [x, y] of pts) { sx += x; sy += y; sxy += x * y; sxx += x * x; }
+    const m = (n * sxy - sx * sy) / (n * sxx - sx * sx); return { m, b: (sy - m * sx) / n };
+  }
+
+  /* ---------- Grafik-Bausteine ---------- */
+  function rr(ctx, x, y, w, h, r) { r = Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2); ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+  function metal(ctx, x, y, w, h, vertical = false, tone = 0) {
+    const g = vertical ? ctx.createLinearGradient(x, y, x, y + h) : ctx.createLinearGradient(x, y, x + w, y);
+    const b = [[0, 130 + tone], [0.18, 225 + tone], [0.35, 190 + tone], [0.6, 150 + tone], [0.85, 205 + tone], [1, 120 + tone]];
+    for (const [o, v] of b) { const c = clamp(v, 0, 255); g.addColorStop(o, `rgb(${c},${clamp(c + 4, 0, 255)},${clamp(c + 10, 0, 255)})`); }
+    return g;
+  }
+  function shadow(ctx, blur = 8, oy = 3, a = 0.25) { ctx.shadowColor = `rgba(0,0,0,${a})`; ctx.shadowBlur = blur; ctx.shadowOffsetY = oy; }
+  /* Gehäuse eines Messgeräts mit LCD */
+  function lcd(ctx, x, y, w, h, text, o = {}) {
+    ctx.save(); ctx.fillStyle = o.bg || "#c8d5b9"; rr(ctx, x, y, w, h, 4); ctx.fill();
+    const g = ctx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, "rgba(0,0,0,.12)"); g.addColorStop(0.3, "rgba(0,0,0,0)"); ctx.fillStyle = g; rr(ctx, x, y, w, h, 4); ctx.fill();
+    ctx.fillStyle = o.color || "#1b2a12"; let fs = o.size || h * 0.58; const mono = '"Consolas","DejaVu Sans Mono",monospace';
+    ctx.font = `700 ${fs}px ${mono}`; const avail = w - (o.unitW ?? 6) - 6; while (fs > 7 && ctx.measureText(text).width > avail) { fs -= 0.5; ctx.font = `700 ${fs}px ${mono}`; }
+    ctx.textAlign = "right"; ctx.textBaseline = "middle";
+    ctx.fillText(text, x + w - (o.unitW ?? 6), y + h * 0.54);
+    ctx.restore();
+  }
+  function meter(ctx, x, y, w, h, o = {}) {
+    // Multimeter / Messgerät: o.title, o.value (Text), o.unit, o.color (Gehäuse)
+    ctx.save(); shadow(ctx, 8, 3, 0.28);
+    const g = ctx.createLinearGradient(x, y, x, y + h); g.addColorStop(0, o.color || "#f4c430"); g.addColorStop(1, o.color2 || "#d4a017");
+    ctx.fillStyle = g; rr(ctx, x, y, w, h, 9); ctx.fill(); ctx.restore();
+    ctx.fillStyle = "#2b2f33"; rr(ctx, x + 5, y + 5, w - 10, h - 10, 6); ctx.fill();
+    const lh = Math.min(h * 0.42, 34);
+    lcd(ctx, x + 10, y + 10 + (o.title ? 13 : 0), w - 20, lh, o.value ?? "", { unitW: 6, size: lh * 0.62 });
+    ctx.fillStyle = "#e8ecef"; ctx.font = `600 11px ${FONT}`; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    if (o.title) ctx.fillText(o.title, x + 11, y + 9);
+    if (o.unit) { ctx.textAlign = "right"; ctx.font = `700 13px ${FONT}`; ctx.fillText(o.unit, x + w - 12, y + 16 + (o.title ? 13 : 0) + lh); }
+    ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+    return y + 10 + (o.title ? 13 : 0) + lh;
+  }
+  /* Stoppuhr (analog) */
+  function stopwatch(ctx, cx, cy, r, sec, run) {
+    ctx.save(); shadow(ctx, 6, 2, 0.3);
+    ctx.fillStyle = metal(ctx, cx - r, cy - r, 2 * r, 2 * r); ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.fill(); ctx.restore();
+    ctx.fillStyle = metal(ctx, cx - 5, cy - r - 12, 10, 12, true); ctx.fillRect(cx - 5, cy - r - 10, 10, 11); ctx.fillStyle = run ? "#27ae60" : "#c0392b"; rr(ctx, cx - 8, cy - r - 15, 16, 7, 3); ctx.fill();
+    ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(cx, cy, r * 0.86, 0, 7); ctx.fill();
+    ctx.strokeStyle = "#1d2733";
+    for (let i = 0; i < 60; i++) { const a = i / 60 * 6.283 - 1.571, m = i % 5 === 0; ctx.lineWidth = m ? 1.6 : .7; ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * r * 0.82, cy + Math.sin(a) * r * 0.82); ctx.lineTo(cx + Math.cos(a) * r * (m ? 0.68 : 0.75), cy + Math.sin(a) * r * (m ? 0.68 : 0.75)); ctx.stroke(); }
+    const s = sec % 60, a = s / 60 * 6.283 - 1.571;
+    ctx.strokeStyle = "#c0392b"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(cx - Math.cos(a) * r * 0.15, cy - Math.sin(a) * r * 0.15); ctx.lineTo(cx + Math.cos(a) * r * 0.78, cy + Math.sin(a) * r * 0.78); ctx.stroke();
+    ctx.fillStyle = "#c0392b"; ctx.beginPath(); ctx.arc(cx, cy, 3, 0, 7); ctx.fill();
+    ctx.fillStyle = "#1d2733"; ctx.font = `700 ${Math.max(10, r * 0.26)}px "Consolas","DejaVu Sans Mono",monospace`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    const mm = Math.floor(sec / 60), ss = sec - mm * 60;
+    ctx.fillText(`${mm}:${ss.toFixed(1).padStart(4, "0").replace(".", ",")}`, cx, cy + r * 0.38);
+    ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+  }
+  /* Flüssigkeitsthermometer, T in °C */
+  function thermometer(ctx, x, y, h, Tc, o = {}) {
+    const min = o.min ?? 0, max = o.max ?? 100, w = o.w || 14, bulb = w * 0.95, top = y, bot = y + h - bulb * 1.6;
+    const Y = v => bot - (clamp(v, min, max) - min) / (max - min) * (bot - top - 6);
+    ctx.save(); shadow(ctx, 6, 2, 0.2);
+    ctx.fillStyle = "#fbfcfd"; rr(ctx, x - w * 0.5 - 4, y - 10, w * 3.6, h + 14, 8); ctx.fill(); ctx.restore();
+    ctx.strokeStyle = "#cfd6dd"; ctx.lineWidth = 1; rr(ctx, x - w * 0.5 - 4, y - 10, w * 3.6, h + 14, 8); ctx.stroke();
+    ctx.fillStyle = "rgba(220,232,242,.9)"; rr(ctx, x, top, w, bot - top + 4, w / 2); ctx.fill(); ctx.strokeStyle = "rgba(110,135,160,.8)"; ctx.stroke();
+    const cw = w * 0.38, liq = o.color || "#d62c1a";
+    ctx.fillStyle = liq; ctx.fillRect(x + w / 2 - cw / 2, Y(Tc), cw, bot - Y(Tc) + 6);
+    const g = ctx.createRadialGradient(x + w / 2 - bulb * 0.3, bot + bulb * 0.55, 2, x + w / 2, bot + bulb * 0.8, bulb);
+    g.addColorStop(0, "#ff8a7a"); g.addColorStop(0.5, liq); g.addColorStop(1, "#8e1b0f");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x + w / 2, bot + bulb * 0.8, bulb, 0, 7); ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,.55)"; ctx.fillRect(x + w * 0.2, top + 6, w * 0.12, bot - top - 10);
+    const major = o.major || niceStep(max - min, Math.max(4, h / 45)), minor = major / (o.sub || 5);
+    ctx.strokeStyle = "#34495e"; ctx.fillStyle = "#1d2733"; ctx.font = `600 10.5px ${FONT}`; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    for (let v = Math.ceil(min / minor) * minor; v <= max + 1e-9; v += minor) {
+      const isM = Math.abs(v / major - Math.round(v / major)) < 1e-6, yy = Math.round(Y(v)) + .5;
+      ctx.lineWidth = isM ? 1.4 : .8; ctx.beginPath(); ctx.moveTo(x + w + 2, yy); ctx.lineTo(x + w + (isM ? 10 : 6), yy); ctx.stroke();
+      if (isM) ctx.fillText(tickFmt(v, major), x + w + 12, yy);
+    }
+    ctx.textAlign = "center"; ctx.font = `600 11px ${FONT}`; ctx.fillText(o.unit || "°C", x + w * 1.3, y - 2);
+    ctx.textBaseline = "alphabetic"; ctx.textAlign = "left";
+    return { yOf: Y };
+  }
+  /* ---------- Landschaft ---------- */
+  function sky(ctx, w, h, day = 1, o = {}) {
+    // day: 0 Nacht … 1 Tag; o.gray: 0..1 Bewölkung
+    const gr = o.gray || 0, d = clamp(day, 0, 1);
+    const top = [lerp(14, lerp(78, 140, gr), d), lerp(24, lerp(146, 155, gr), d), lerp(52, lerp(214, 170, gr), d)];
+    const bot = [lerp(40, lerp(196, 205, gr), d), lerp(52, lerp(226, 210, gr), d), lerp(84, lerp(246, 215, gr), d)];
+    if (o.dusk) { const k = o.dusk; bot[0] = lerp(bot[0], 245, k); bot[1] = lerp(bot[1], 170, k); bot[2] = lerp(bot[2], 110, k); }
+    const g = ctx.createLinearGradient(0, 0, 0, o.horizon || h);
+    g.addColorStop(0, `rgb(${top.map(Math.round)})`); g.addColorStop(1, `rgb(${bot.map(Math.round)})`);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, w, o.horizon || h);
+    if (d < 0.35) { // Sterne
+      const a = (0.35 - d) / 0.35; ctx.fillStyle = `rgba(255,255,255,${0.8 * a})`; const r = rng(3);
+      for (let i = 0; i < 60; i++) { const sx = r() * w, sy = r() * (o.horizon || h) * 0.7; ctx.fillRect(sx, sy, r() < 0.2 ? 2 : 1.2, r() < 0.2 ? 2 : 1.2); }
+    }
+  }
+  function sun(ctx, x, y, r, t = 0, o = {}) {
+    ctx.save();
+    const glow = ctx.createRadialGradient(x, y, r * 0.5, x, y, r * (o.glow || 4));
+    glow.addColorStop(0, `rgba(255,236,150,${o.alpha ?? 0.75})`); glow.addColorStop(1, "rgba(255,236,150,0)");
+    ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(x, y, r * (o.glow || 4), 0, 7); ctx.fill();
+    if (o.rays !== false) {
+      ctx.strokeStyle = `rgba(255,214,80,${0.55 * (o.alpha ?? 1)})`; ctx.lineWidth = Math.max(1.5, r * 0.12); ctx.lineCap = "round";
+      for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283 + t * 0.2, l1 = r * 1.35, l2 = r * (1.75 + 0.12 * Math.sin(t * 2 + i)); ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * l1, y + Math.sin(a) * l1); ctx.lineTo(x + Math.cos(a) * l2, y + Math.sin(a) * l2); ctx.stroke(); }
+    }
+    const g = ctx.createRadialGradient(x - r * 0.3, y - r * 0.3, r * 0.1, x, y, r);
+    g.addColorStop(0, "#fffbe0"); g.addColorStop(0.5, o.low ? "#ffb347" : "#ffe066"); g.addColorStop(1, o.low ? "#f39c12" : "#f5c518");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+    ctx.restore();
+  }
+  function cloud(ctx, x, y, s, o = {}) {
+    ctx.save(); ctx.globalAlpha = o.alpha ?? 0.95;
+    const dark = o.dark || 0;
+    const c1 = `rgb(${Math.round(255 - 90 * dark)},${Math.round(255 - 85 * dark)},${Math.round(255 - 75 * dark)})`, c2 = `rgb(${Math.round(222 - 90 * dark)},${Math.round(230 - 90 * dark)},${Math.round(240 - 85 * dark)})`;
+    const g = ctx.createLinearGradient(0, y - s * 0.6, 0, y + s * 0.35); g.addColorStop(0, c1); g.addColorStop(1, c2);
+    ctx.fillStyle = g; ctx.beginPath();
+    for (const [dx, dy, r] of [[-0.55, 0.05, 0.32], [-0.2, -0.15, 0.42], [0.22, -0.08, 0.36], [0.55, 0.08, 0.28], [0, 0.12, 0.34]]) { ctx.moveTo(x + dx * s + r * s, y + dy * s); ctx.arc(x + dx * s, y + dy * s, r * s, 0, 7); }
+    ctx.fill(); ctx.restore();
+  }
+  function hills(ctx, w, h, yb, o = {}) {
+    // drei Hügelketten (Oberpfälzer Wald)
+    const lay = o.layers || [[0.62, "#8fae8b", "#7d9e7a", 0.09, 1.3], [0.74, "#6f9a5e", "#5e8a4f", 0.07, 2.1], [0.86, "#5d8b44", "#4c7a37", 0.05, 3.4]];
+    const dk = o.night || 0;
+    for (const [f, c1, c2, amp, fr] of lay) {
+      const y0 = yb * f; ctx.beginPath(); ctx.moveTo(0, h);
+      for (let i = 0; i <= 40; i++) { const x = w * i / 40; ctx.lineTo(x, y0 - h * amp * (0.5 + 0.5 * Math.sin(i / 40 * 6.283 * fr * 0.5 + f * 9) * Math.cos(i / 40 * 3.1 * fr + f * 3))); }
+      ctx.lineTo(w, h); ctx.closePath();
+      const g = ctx.createLinearGradient(0, y0 - h * amp, 0, h); g.addColorStop(0, c1); g.addColorStop(1, c2);
+      ctx.fillStyle = g; ctx.fill();
+      if (dk > 0) { ctx.fillStyle = `rgba(10,20,40,${0.55 * dk})`; ctx.fill(); }
+    }
+  }
+  function tree(ctx, x, yb, s, o = {}) {
+    const sway = (o.sway || 0) * s * 0.06;
+    ctx.save(); ctx.fillStyle = "#5d4037"; ctx.fillRect(x - s * 0.06, yb - s * 0.35, s * 0.12, s * 0.35);
+    if (o.conifer) {
+      const g = ctx.createLinearGradient(x - s * 0.3, 0, x + s * 0.3, 0); g.addColorStop(0, "#2e6b3a"); g.addColorStop(1, "#1d4d29");
+      ctx.fillStyle = g;
+      for (let i = 0; i < 3; i++) { const yy = yb - s * (0.25 + i * 0.28), ww = s * (0.36 - i * 0.08); ctx.beginPath(); ctx.moveTo(x - ww + sway * i * 0.5, yy); ctx.lineTo(x + sway * (i + 1), yy - s * 0.42); ctx.lineTo(x + ww + sway * i * 0.5, yy); ctx.closePath(); ctx.fill(); }
+    } else {
+      const g = ctx.createRadialGradient(x - s * 0.12, yb - s * 0.78, s * 0.05, x, yb - s * 0.65, s * 0.45); g.addColorStop(0, "#7cb860"); g.addColorStop(1, "#3f7a32");
+      ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(x + sway, yb - s * 0.66, s * 0.32, s * 0.4, 0, 0, 7); ctx.fill();
+    }
+    if (o.night) { ctx.globalCompositeOperation = "source-atop"; }
+    ctx.restore();
+  }
+  function house(ctx, x, yb, w, h, o = {}) {
+    // Einfamilienhaus; o.roof: Neigung in Grad; o.pv: Anteil der Dachfläche mit PV; o.lit: Fenster beleuchtet
+    const ang = (o.roof ?? 35) * Math.PI / 180, rh = Math.tan(ang) * w * 0.55;
+    ctx.save(); shadow(ctx, 6, 2, 0.2);
+    const g = ctx.createLinearGradient(x, 0, x + w, 0); g.addColorStop(0, "#f2e6d0"); g.addColorStop(1, "#ddcbb0");
+    ctx.fillStyle = g; ctx.fillRect(x, yb - h, w, h); ctx.restore();
+    ctx.fillStyle = o.lit ? "#ffe9a0" : "#9dc3e0";
+    for (const fx of [0.15, 0.62]) { ctx.fillRect(x + w * fx, yb - h * 0.72, w * 0.22, h * 0.26); ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.strokeRect(x + w * fx, yb - h * 0.72, w * 0.22, h * 0.26); }
+    ctx.fillStyle = "#7b4a2a"; ctx.fillRect(x + w * 0.42, yb - h * 0.42, w * 0.16, h * 0.42);
+    ctx.fillStyle = "#a6432f"; ctx.beginPath(); ctx.moveTo(x - w * 0.06, yb - h); ctx.lineTo(x + w / 2, yb - h - rh); ctx.lineTo(x + w * 1.06, yb - h); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = "#7d2f20"; ctx.lineWidth = 1.5; ctx.stroke();
+    return { ridgeX: x + w / 2, ridgeY: yb - h - rh, eaveX: x - w * 0.06, eaveY: yb - h, eaveX2: x + w * 1.06 };
+  }
+  /* PV-Modulfläche als Parallelogramm/Polygon mit Zellraster */
+  function pvPanel(ctx, p0, p1, p2, p3, nx = 6, ny = 3, o = {}) {
+    ctx.save();
+    const g = ctx.createLinearGradient(p0[0], p0[1], p2[0], p2[1]); g.addColorStop(0, "#1f3b73"); g.addColorStop(0.5, "#2e5aa8"); g.addColorStop(1, "#172d59");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(...p0); ctx.lineTo(...p1); ctx.lineTo(...p2); ctx.lineTo(...p3); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = "#cfd8e3"; ctx.lineWidth = 1.6; ctx.stroke();
+    ctx.strokeStyle = "rgba(200,215,235,.55)"; ctx.lineWidth = 0.8; ctx.beginPath();
+    for (let i = 1; i < nx; i++) { const f = i / nx; ctx.moveTo(lerp(p0[0], p1[0], f), lerp(p0[1], p1[1], f)); ctx.lineTo(lerp(p3[0], p2[0], f), lerp(p3[1], p2[1], f)); }
+    for (let j = 1; j < ny; j++) { const f = j / ny; ctx.moveTo(lerp(p0[0], p3[0], f), lerp(p0[1], p3[1], f)); ctx.lineTo(lerp(p1[0], p2[0], f), lerp(p1[1], p2[1], f)); }
+    ctx.stroke();
+    if (o.shine) { ctx.globalAlpha = clamp(o.shine, 0, 1) * 0.5; const s = ctx.createLinearGradient(p0[0], p0[1], p2[0], p2[1]); s.addColorStop(0.3, "rgba(255,255,255,0)"); s.addColorStop(0.5, "rgba(255,255,255,.8)"); s.addColorStop(0.7, "rgba(255,255,255,0)"); ctx.fillStyle = s; ctx.beginPath(); ctx.moveTo(...p0); ctx.lineTo(...p1); ctx.lineTo(...p2); ctx.lineTo(...p3); ctx.closePath(); ctx.fill(); }
+    ctx.restore();
+  }
+  /* Windenergieanlage: x, Fußpunkt yb, Turmhöhe H (px), Rotorradius R (px), Winkel ang */
+  function turbine(ctx, x, yb, H, R, ang, o = {}) {
+    ctx.save();
+    const tw0 = Math.max(3, H * 0.045), tw1 = Math.max(2, H * 0.022);
+    const g = ctx.createLinearGradient(x - tw0, 0, x + tw0, 0); g.addColorStop(0, "#c9d0d6"); g.addColorStop(0.45, "#ffffff"); g.addColorStop(1, "#aab3bb");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x - tw0, yb); ctx.lineTo(x - tw1, yb - H); ctx.lineTo(x + tw1, yb - H); ctx.lineTo(x + tw0, yb); ctx.closePath(); ctx.fill();
+    if (o.night) { ctx.fillStyle = "rgba(10,20,40,.45)"; ctx.fill(); }
+    // Gondel
+    const nl = Math.max(8, R * 0.22), nh = Math.max(4, R * 0.08);
+    ctx.fillStyle = metal(ctx, x - nl * 0.3, yb - H - nh * 0.6, nl, nh, true, 25); rr(ctx, x - nl * 0.25, yb - H - nh * 0.6, nl, nh, nh * 0.4); ctx.fill();
+    // Rotorblätter
+    const hx = x - nl * 0.28, hy = yb - H;
+    for (let i = 0; i < 3; i++) {
+      const a = ang + i * 2.0944;
+      ctx.save(); ctx.translate(hx, hy); ctx.rotate(a);
+      const bg = ctx.createLinearGradient(0, -R * 0.06, 0, R * 0.06); bg.addColorStop(0, "#ffffff"); bg.addColorStop(1, "#b8c2ca");
+      ctx.fillStyle = bg; ctx.beginPath(); ctx.moveTo(0, -R * 0.035); ctx.quadraticCurveTo(R * 0.25, -R * 0.075, R, -R * 0.012); ctx.lineTo(R, R * 0.006); ctx.quadraticCurveTo(R * 0.3, R * 0.035, 0, R * 0.035); ctx.closePath(); ctx.fill();
+      if (o.redTips) { ctx.fillStyle = "#c0392b"; ctx.fillRect(R * 0.86, -R * 0.016, R * 0.07, R * 0.025); }
+      ctx.restore();
+    }
+    ctx.fillStyle = "#e9edf0"; ctx.beginPath(); ctx.arc(hx, hy, Math.max(2.5, R * 0.05), 0, 7); ctx.fill(); ctx.strokeStyle = "#9aa4ad"; ctx.lineWidth = 1; ctx.stroke();
+    if (o.blur) { ctx.globalAlpha = clamp(o.blur, 0, 0.35); ctx.strokeStyle = "#dfe6ec"; ctx.lineWidth = R * 0.05; ctx.beginPath(); ctx.arc(hx, hy, R * 0.75, 0, 7); ctx.stroke(); }
+    if (o.light) { ctx.globalAlpha = 1; ctx.fillStyle = "#ff3b30"; ctx.beginPath(); ctx.arc(x + nl * 0.5, yb - H - nh * 0.7, 2.2, 0, 7); ctx.fill(); }
+    ctx.restore();
+    return { hx, hy };
+  }
+  /* Freileitungsmast (Donaumast) */
+  function pylon(ctx, x, yb, h, o = {}) {
+    ctx.save(); ctx.strokeStyle = o.color || "#6c7a86"; ctx.lineWidth = Math.max(1, h * 0.012);
+    const b = h * 0.16, t = h * 0.04;
+    ctx.beginPath(); ctx.moveTo(x - b, yb); ctx.lineTo(x - t, yb - h); ctx.lineTo(x + t, yb - h); ctx.lineTo(x + b, yb);
+    for (let i = 0; i < 7; i++) { const f1 = i / 7, f2 = (i + 1) / 7; const w1 = lerp(b, t, f1), w2 = lerp(b, t, f2); ctx.moveTo(x - w1, yb - h * f1); ctx.lineTo(x + w2, yb - h * f2); ctx.moveTo(x + w1, yb - h * f1); ctx.lineTo(x - w2, yb - h * f2); }
+    const arms = [[0.62, 0.3], [0.82, 0.22], [0.98, 0.1]];
+    for (const [f, a] of arms) { ctx.moveTo(x - h * a, yb - h * f); ctx.lineTo(x + h * a, yb - h * f); ctx.moveTo(x - h * a, yb - h * f); ctx.lineTo(x - t, yb - h * (f - 0.06)); ctx.moveTo(x + h * a, yb - h * f); ctx.lineTo(x + t, yb - h * (f - 0.06)); }
+    ctx.stroke(); ctx.restore();
+    return arms.flatMap(([f, a]) => [[x - h * a * 0.9, yb - h * f + h * 0.035], [x + h * a * 0.9, yb - h * f + h * 0.035]]);
+  }
+  /* durchhängendes Seil zwischen zwei Punkten */
+  function sag(ctx, a, b, s) { ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.quadraticCurveTo((a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + 2 * s, b[0], b[1]); }
+  /* Wasser mit Wellen */
+  function water(ctx, x, y, w, h, t = 0, o = {}) {
+    ctx.save();
+    const g = ctx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, o.c1 || "#5dade2"); g.addColorStop(1, o.c2 || "#1b4f72");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x, y);
+    const n = Math.max(8, Math.round(w / 10));
+    for (let i = 0; i <= n; i++) ctx.lineTo(x + w * i / n, y + Math.sin(i * 0.8 + t * (o.speed || 2)) * (o.wave ?? 1.5));
+    ctx.lineTo(x + w, y + h); ctx.lineTo(x, y + h); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,.45)"; ctx.lineWidth = 1.2; ctx.beginPath();
+    for (let i = 0; i <= n; i++) { const xx = x + w * i / n, yy = y + 1 + Math.sin(i * 0.8 + t * (o.speed || 2)) * (o.wave ?? 1.5); i ? ctx.lineTo(xx, yy) : ctx.moveTo(xx, yy); }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  /* ---------- Bedienelemente ---------- */
+  function el(tag, attrs = {}, html) { const e = document.createElement(tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (html !== undefined) e.innerHTML = html; return e; }
+  function slider(parent, o) {
+    const wrap = el("div", { class: "ctl" });
+    const id = "s" + Math.random().toString(36).slice(2, 8);
+    const lab = el("label", { for: id }, o.label);
+    const inp = el("input", { type: "range", id, min: o.min, max: o.max, step: o.step || "any", value: o.value });
+    const out = el("output", {});
+    if (o.color) wrap.style.setProperty("--c", o.color);
+    wrap.append(lab, inp, out); parent.append(wrap);
+    const show = () => { const v = +inp.value; out.innerHTML = (o.fmt ? o.fmt(v) : fix(v, o.dec ?? 1)) + (o.unit ? " " + o.unit : ""); inp.style.setProperty("--pct", ((v - o.min) / (o.max - o.min) * 100) + "%"); };
+    inp.addEventListener("input", () => { show(); o.oninput && o.oninput(+inp.value); });
+    show();
+    return { el: wrap, input: inp, get: () => +inp.value, set(v, silent) { inp.value = v; show(); if (!silent && o.oninput) o.oninput(+inp.value); }, enable(b) { inp.disabled = !b; wrap.style.opacity = b ? 1 : 0.55; },
+      show(b) { wrap.style.display = b ? "" : "none"; }, range(min, max, step) { o.min = min; o.max = max; inp.min = min; inp.max = max; if (step) inp.step = step; show(); }, label(h) { lab.innerHTML = h; } };
+  }
+  function seg(parent, opts, value, onchange) {
+    const s = el("div", { class: "seg", role: "group" }); let cur = value;
+    const bs = opts.map(op => { const b = el("button", { type: "button" }, op.label); b.onclick = () => { set(op.v); onchange && onchange(op.v); }; s.append(b); return [op.v, b]; });
+    function set(v) { cur = v; for (const [k, b] of bs) b.classList.toggle("on", k === v); }
+    set(value); parent.append(s);
+    return { el: s, get: () => cur, set };
+  }
+  function check(parent, label, checked, onchange) {
+    const l = el("label", { class: "chk" }); const c = el("input", { type: "checkbox" }); c.checked = !!checked;
+    l.append(c, el("span", {}, label)); parent.append(l); c.onchange = () => onchange && onchange(c.checked);
+    return { el: l, get: () => c.checked, set(v) { c.checked = v; } };
+  }
+  function button(parent, label, onclick, cls = "btn") { const b = el("button", { type: "button", class: cls }, label); b.onclick = onclick; parent.append(b); return b; }
+  function select(parent, opts, value, onchange, label) {
+    const wrap = el("div", { class: "row" }); if (label) wrap.append(el("label", { class: "hint" }, label));
+    const s = el("select", {}); for (const o of opts) s.append(new Option(o.label, o.v)); s.value = value; s.onchange = () => onchange && onchange(s.value);
+    wrap.append(s); parent.append(wrap); return { el: s, wrap, get: () => s.value, set(v) { s.value = v; } };
+  }
+  function vals(parent, defs) {
+    const g = el("div", { class: "vals" }); const m = {};
+    for (const d of defs) { const v = el("div", { class: "val" }); if (d.c) v.style.setProperty("--c", d.c); v.innerHTML = `<div class="k">${d.k}</div><div class="v">–</div>`; g.append(v); m[d.id] = v; }
+    parent.append(g);
+    return { set(id, html) { const v = m[id] && m[id].querySelector(".v"); if (v && v.innerHTML !== html) v.innerHTML = html; },
+      setK(id, html) { const k = m[id] && m[id].querySelector(".k"); if (k && k.innerHTML !== html) k.innerHTML = html; },
+      show(id, b) { if (m[id]) m[id].style.display = b ? "" : "none"; } };
+  }
+  /* Lösungen ausblenden mit ?loesungen=aus (z. B. für Arbeitsblatt oder Leistungsnachweis) */
+  const NOSOL = /[?&]loesungen=aus\b/i.test(location.search);
+  function tasks(container, list) {
+    container.innerHTML = "";
+    if (NOSOL) { list = list.map(t => ({ q: t.q })); container.insertAdjacentHTML("afterend", '<p class="hint" style="margin:10px 0 0">📄 Die Lösungen bekommst du von deiner Lehrkraft.</p>'); }
+    list.forEach((t, i) => {
+      const d = el("details", { class: "task" });
+      d.innerHTML = `<summary><span class="n">${i + 1}</span><span>${t.q}</span></summary>` + (t.a ? `<details class="sol"><summary>Lösung anzeigen</summary><div>${t.a}</div></details>` : "");
+      container.append(d);
+    });
+  }
+  /* Messwerttabelle mit Aufnehmen, Löschen, CSV */
+  function table(tblEl, cols, o = {}) {
+    // cols: [{h:'Kopf (HTML)', csv:'Kopf CSV', f:v=>text}]
+    const rows = [];
+    function render() {
+      let s = "<thead><tr><th>Nr.</th>" + cols.map(c => `<th>${c.h}</th>`).join("") + "</tr></thead><tbody>";
+      rows.forEach((r, i) => { s += `<tr><td>${i + 1}</td>` + cols.map((c, k) => `<td>${c.f ? c.f(r[k], r) : fix(r[k], 1)}</td>`).join("") + "</tr>"; });
+      if (!rows.length) s += `<tr><td colspan="${cols.length + 1}" class="hint" style="text-align:left">${o.empty || "Noch keine Messwerte – „Messwert aufnehmen“ drücken."}</td></tr>`;
+      tblEl.innerHTML = s + "</tbody>";
+      const w = tblEl.parentElement; if (w) w.scrollTop = w.scrollHeight;
+      o.onchange && o.onchange(rows);
+    }
+    render();
+    return { rows, add(r) { rows.push(r); render(); }, undo() { rows.pop(); render(); }, clear() { rows.length = 0; render(); }, render,
+      csv(name) { const lines = ["Nr.;" + cols.map(c => c.csv).join(";")]; rows.forEach((r, i) => lines.push((i + 1) + ";" + r.map(v => typeof v === "number" ? String(+v.toPrecision(6)).replace(".", ",") : v).join(";"))); download(name, lines.join("\r\n")); } };
+  }
+  function initChrome() {
+    document.querySelectorAll("[data-open]").forEach(b => b.addEventListener("click", () => document.getElementById(b.dataset.open).classList.add("on")));
+    document.querySelectorAll(".modal").forEach(m => m.addEventListener("click", e => { if (e.target === m || e.target.closest("[data-close]")) m.classList.remove("on"); }));
+    document.querySelectorAll("[data-scroll]").forEach(b => b.addEventListener("click", () => document.getElementById(b.dataset.scroll).scrollIntoView({ behavior: "smooth" })));
+  }
+  function download(name, text, type = "text/csv;charset=utf-8") {
+    const blob = new Blob(["﻿" + text], { type }); const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  }
+  /* Werte wie in den Arbeitsheften */
+  const K = { g: 9.81, cW: 4190, rhoW: 1000, rhoL: 1.2, kWh: 3.6e6, PS: 735.5, preis: 0.30, co2: 0.38, haushalt: 3500 };
+  return { COL, FONT, MATH, EMOJI, fmt, fix, clamp, lerp, smooth, rng, noise, canvas, loop, pointer, qtext, emoji, niceStep, tickFmt, plot, line, area, dot, cross, arrow, arrowHead, linfit,
+    rr, metal, shadow, lcd, meter, stopwatch, thermometer, sky, sun, cloud, hills, tree, house, pvPanel, turbine, pylon, sag, water,
+    el, slider, seg, check, button, select, vals, tasks, table, initChrome, download, K, NOSOL };
+})();
+
+</script>
+<script>
+/* ---------- Prüfstation: Datenmodell und KI (k-nächste Nachbarn) ---------- */
+/* Prüfvorschrift: Gutteil, wenn 39,70 mm <= d <= 40,30 mm, Oberflächen-Index < 30 und alle Zähne vorhanden */
+const SPEC = { dMin: 39.70, dMax: 40.30, sMax: 30, dNom: 40.00 };
+const AX = { dLo: 39.0, dHi: 41.0, sLo: 0, sHi: 100 };
+const TYPES = {
+  gut:   { name: "Gutteil", ok: true },
+  gross: { name: "Durchmesser zu groß", ok: false },
+  klein: { name: "Durchmesser zu klein", ok: false },
+  riss:  { name: "Riss in der Oberfläche", ok: false },
+  zahn:  { name: "Zahn abgebrochen", ok: false }
+};
+/* Anteile in der laufenden Produktion */
+function mix(zahn) {
+  return zahn ? { gut: 0.66, gross: 0.08, klein: 0.08, riss: 0.10, zahn: 0.08 } : { gut: 0.74, gross: 0.08, klein: 0.08, riss: 0.10 };
+}
+function gauss(R) { let u = 0, v = 0; while (u === 0) u = R(); v = R(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+function pickType(R, m) { let r = R(), acc = 0; for (const k in m) { acc += m[k]; if (r < acc) return k; } return "gut"; }
+function makePart(R, type) {
+  let d, s;
+  const dGood = () => { let x; do x = SPEC.dNom + 0.12 * gauss(R); while (x < SPEC.dMin + 0.01 || x > SPEC.dMax - 0.01); return x; };
+  const sGood = () => 3 + 23 * Math.pow(R(), 1.3);
+  switch (type) {
+    case "gross": d = SPEC.dMax + 0.02 + Math.abs(0.22 * gauss(R)); s = sGood(); break;
+    case "klein": d = SPEC.dMin - 0.02 - Math.abs(0.22 * gauss(R)); s = sGood(); break;
+    case "riss":  d = dGood(); s = 34 + 60 * Math.pow(R(), 0.8); break;
+    case "zahn":  d = dGood(); s = sGood() + 3 * R(); break;
+    default:      d = dGood(); s = sGood();
+  }
+  d = Math.min(AX.dHi - 0.03, Math.max(AX.dLo + 0.03, d)); s = Math.min(98, Math.max(1, s));
+  return { d: Math.round(d * 100) / 100, s: Math.round(s), type, ok: TYPES[type].ok, seed: Math.floor(R() * 1e9), missing: type === "zahn" ? Math.floor(R() * 24) : -1 };
+}
+/* normierte Koordinaten im Merkmalsraum (beide Achsen 0…1) */
+const nx = d => (d - AX.dLo) / (AX.dHi - AX.dLo), ny = s => (s - AX.sLo) / (AX.sHi - AX.sLo);
+function neighbours(train, d, s, k) {
+  const x = nx(d), y = ny(s);
+  return train.map((p, i) => ({ i, p, dist: Math.hypot(nx(p.d) - x, ny(p.s) - y) })).sort((a, b) => a.dist - b.dist).slice(0, Math.min(k, train.length));
+}
+/* Entscheidung der KI: Mehrheit der k nächsten Nachbarn; bei Gleichstand entscheidet der nächste Nachbar */
+function classify(train, d, s, k) {
+  if (!train.length) return null;
+  const nb = neighbours(train, d, s, k);
+  let g = 0; for (const n of nb) if (n.p.label) g++;
+  const b = nb.length - g;
+  const ok = g === b ? nb[0].p.label : g > b;
+  return { ok, g, b, nb };
+}
+if (typeof module !== "undefined") module.exports = { SPEC, AX, TYPES, mix, gauss, pickType, makePart, neighbours, classify };
+
+"use strict";
+const { COL, fix, clamp, lerp } = EL;
+
+/* ---------- Zustand ---------- */
+const U_CAM = 0.40, U_PUSH = 0.63;
+const RT = EL.rng(20261204);
+const S = {
+  mode: "train", k: 3, comp: "bal", noise: 0, zahn: false,
+  showReg: true, showSpec: true, showTruth: false,
+  train: [], ver: 0,
+  parts: [], cur: null, phase: 0, flash: 0,
+  speed: 1, tips: [],
+  run: null, runPts: [], bin: 0, crate: 0, binLast: [], crateLast: []
+};
+function newRun() { return { active: false, total: 100, spawned: 0, done: 0, nextSpawn: 0, ok: 0, miss: 0, fa: 0, byType: {} }; }
+S.run = newRun();
+
+function compMix() {
+  if (S.comp === "bal") return S.zahn ? { gut: 0.40, gross: 0.15, klein: 0.15, riss: 0.15, zahn: 0.15 } : { gut: 0.40, gross: 0.20, klein: 0.20, riss: 0.20 };
+  if (S.comp === "noklein") return S.zahn ? { gut: 0.45, gross: 0.20, riss: 0.20, zahn: 0.15 } : { gut: 0.50, gross: 0.25, riss: 0.25 };
+  return mix(S.zahn);
+}
+function spawnPart(m) { const p = makePart(RT, pickType(RT, m)); p.u = -0.06; p.state = "belt"; p.t = 0; p.rot = RT() * Math.PI * 2; return p; }
+function tip(p) { return classify(S.train, p.d, p.s, S.k); }
+
+/* ---------- Aktionen ---------- */
+function setMode(m) {
+  S.mode = m; if (modeSeg) modeSeg.set(m); S.parts = []; S.cur = null;
+  S.last = null;
+  if (m === "run") { S.run = newRun(); S.runPts = []; S.bin = 0; S.crate = 0; S.binLast = []; S.crateLast = []; }
+  buildActions(); say(""); dirty();
+}
+function label(ok) {
+  const p = S.cur; if (!p) return;
+  const t = tip(p); if (t) { S.tips.push(t.ok === ok); if (S.tips.length > 10) S.tips.shift(); }
+  p.label = ok;
+  S.train.push({ d: p.d, s: p.s, type: p.type, ok: p.ok, label: ok, seed: p.seed, missing: p.missing });
+  S.ver++; p.target = ok ? "crate" : "bin"; S.cur = null;
+  say(ok ? "✔ Als <b>Gutteil</b> beschriftet – das Beispiel erscheint im Merkmalsraum." : "✖ Als <b>Ausschuss</b> beschriftet – der Auswerfer sortiert es aus.");
+  dirty();
+}
+function autoAdd(n) {
+  const m = compMix(); let wrong = 0;
+  for (let i = 0; i < n; i++) {
+    const p = makePart(RT, pickType(RT, m)); p.label = p.ok;
+    if (RT() < S.noise) { p.label = !p.label; wrong++; }
+    S.train.push(p);
+  }
+  S.ver++; dirty();
+  say(`➕ ${n} Beispiele beschriftet hinzugefügt` + (S.noise > 0 ? ` (davon ${wrong} falsch beschriftet).` : "."));
+}
+function startRun() {
+  if (!S.train.length) { say("⚠️ Die KI hat noch keine Trainingsbeispiele. Wechsle zu „Trainieren“."); return; }
+  S.run = newRun(); S.run.active = true; S.runPts = []; S.last = null; S.parts = []; S.bin = 0; S.crate = 0; S.binLast = []; S.crateLast = [];
+  say("🏭 Prüflauf gestartet: 100 Teile aus der laufenden Produktion."); buildActions(); dirty();
+}
+function judge(p) {
+  const r = tip(p); p.ai = r.ok; p.nb = r.nb; p.votes = [r.g, r.b];
+  const R = S.run; R.done++;
+  if (r.ok === p.ok) R.ok++; else if (r.ok) R.miss++; else R.fa++;
+  const bt = R.byType[p.type] || (R.byType[p.type] = [0, 0]); bt[0]++; if (r.ok === p.ok) bt[1]++;
+  S.runPts.push({ d: p.d, s: p.s, ok: p.ok, ai: r.ok, type: p.type }); S.last = p;
+  dirty();
+}
+function finishNow() {
+  const R = S.run; if (!R.active) return;
+  for (const p of S.parts) if (p.ai === undefined) judge(p);
+  const m = mix(S.zahn);
+  while (R.spawned < R.total) { const p = makePart(RT, pickType(RT, m)); R.spawned++; judge(p); if (p.ai) S.crate++; else S.bin++; }
+  for (const p of S.parts) { if (p.ai) S.crate++; else S.bin++; }
+  S.parts = []; endRun();
+}
+function endRun() {
+  const R = S.run; R.active = false; buildActions();
+  say(`✅ Prüflauf beendet: ${R.ok} von ${R.total} Teilen richtig sortiert (${R.ok} %). Ausschuss übersehen: ${R.miss} · Gutteile verworfen: ${R.fa}.`);
+}
+
+/* ---------- Bewegung ---------- */
+function update(dt) {
+  S.phase += dt; S.flash = Math.max(0, S.flash - dt * 3);
+  const run = S.mode === "run";
+  const v = run ? 0.30 * S.speed : 0.24;
+  const R = S.run;
+  if (run && R.active && R.spawned < R.total) {
+    R.nextSpawn -= dt;
+    if (R.nextSpawn <= 0) { S.parts.push(spawnPart(mix(S.zahn))); R.spawned++; R.nextSpawn = 0.19 / v; }
+  }
+  if (!run && !S.cur && !S.parts.some(p => p.state === "belt" && p.u < U_CAM + 0.12)) S.parts.push(spawnPart(compMix()));
+  let beltMoves = run ? R.active || S.parts.length > 0 : !S.cur;
+  if (beltMoves) S.belt = (S.belt || 0) + v * dt;
+  for (const p of S.parts) {
+    if (p.state === "belt") {
+      if (!run && !S.cur && p.label === undefined && p.u < U_CAM && p.u + v * dt >= U_CAM) { p.u = U_CAM; S.cur = p; S.flash = 1; dirty(); continue; }
+      if (!run && S.cur === p) continue;
+      if (!beltMoves) continue;
+      const u0 = p.u; p.u += v * dt;
+      if (run && u0 < U_CAM && p.u >= U_CAM) { judge(p); S.flash = 1; }
+      const toBin = run ? p.ai === false : p.target === "bin";
+      if (toBin && u0 < U_PUSH && p.u >= U_PUSH) { p.u = U_PUSH; p.state = "push"; p.t = 0; }
+      if (p.u >= 1.0) { p.state = "fallEnd"; p.t = 0; }
+    } else if (p.state === "push") { p.t += dt / 0.32; if (p.t >= 1) { p.state = "fall"; p.t = 0; } }
+    else if (p.state === "fall") { p.t += dt / 0.42; if (p.t >= 1) { p.state = "gone"; S.bin++; S.binLast.push(p.seed); } }
+    else if (p.state === "fallEnd") { p.t += dt / 0.42; if (p.t >= 1) { p.state = "gone"; S.crate++; S.crateLast.push(p.seed); } }
+  }
+  S.parts = S.parts.filter(p => p.state !== "gone");
+  if (run && R.active && R.spawned >= R.total && !S.parts.length) endRun();
+}
+
+/* ---------- Zeichnen: Zahnrad ---------- */
+function gearPath(ctx, R, missing) {
+  const n = 24, Rr = R * 0.865, pitch = Math.PI * 2 / n;
+  const P = (a, r) => [Math.cos(a) * r, Math.sin(a) * r];
+  ctx.beginPath();
+  for (let i = 0; i < n; i++) {
+    const a = i * pitch - Math.PI / 2;
+    const a0 = a - pitch * 0.5, a1 = a - pitch * 0.24, a2 = a - pitch * 0.13, a3 = a + pitch * 0.13, a4 = a + pitch * 0.24, a5 = a + pitch * 0.5;
+    if (i === 0) ctx.moveTo(...P(a0, Rr));
+    ctx.arc(0, 0, Rr, a0, a1);
+    if (i === missing) {
+      const h = R - Rr;
+      ctx.lineTo(...P(a1 + pitch * 0.03, Rr + h * 0.35)); ctx.lineTo(...P(a - pitch * 0.05, Rr + h * 0.18));
+      ctx.lineTo(...P(a + pitch * 0.06, Rr + h * 0.30)); ctx.lineTo(...P(a4 - pitch * 0.02, Rr + h * 0.12)); ctx.lineTo(...P(a4, Rr));
+    } else { ctx.lineTo(...P(a2, R)); ctx.arc(0, 0, R, a2, a3); ctx.lineTo(...P(a4, Rr)); }
+    ctx.arc(0, 0, Rr, a4, a5);
+  }
+  ctx.closePath();
+  ctx.moveTo(R * 0.2, 0); ctx.arc(0, 0, R * 0.2, 0, Math.PI * 2, true);
+  for (let j = 0; j < 6; j++) { const a = j * Math.PI / 3 + Math.PI / 6, cx = Math.cos(a) * R * 0.58, cy = Math.sin(a) * R * 0.58; ctx.moveTo(cx + R * 0.1, cy); ctx.arc(cx, cy, R * 0.1, 0, Math.PI * 2, true); }
+}
+function drawGear(ctx, x, y, R, p, o = {}) {
+  const sq = o.squash || 1, rot = o.rot || 0, detail = o.detail ?? 1;
+  const rnd = EL.rng(p.seed + 11);
+  ctx.save();
+  if (o.thick) { // Seitenfläche (Perspektive)
+    ctx.save(); ctx.translate(x, y + o.thick); ctx.scale(1, sq); ctx.rotate(rot);
+    gearPath(ctx, R, p.missing); ctx.fillStyle = "#4b545c"; ctx.fill("evenodd"); ctx.restore();
+    ctx.save(); ctx.translate(x, y + o.thick * 0.5); ctx.scale(1, sq); ctx.rotate(rot);
+    gearPath(ctx, R, p.missing); ctx.fillStyle = "#6c757d"; ctx.fill("evenodd"); ctx.restore();
+  }
+  ctx.translate(x, y); ctx.scale(1, sq); ctx.rotate(rot);
+  if (o.shadow) { ctx.save(); ctx.shadowColor = "rgba(0,0,0,.45)"; ctx.shadowBlur = R * 0.35; ctx.shadowOffsetY = R * 0.12; gearPath(ctx, R, p.missing); ctx.fillStyle = "#777"; ctx.fill("evenodd"); ctx.restore(); }
+  gearPath(ctx, R, p.missing);
+  const g = ctx.createLinearGradient(-R, -R, R, R);
+  [[0, "#8d969e"], [0.22, "#e9eef2"], [0.4, "#b4bcc3"], [0.58, "#7f8890"], [0.78, "#d3d9de"], [1, "#6d767e"]].forEach(([s, c]) => g.addColorStop(s, c));
+  ctx.fillStyle = g; ctx.fill("evenodd");
+  ctx.save(); ctx.clip("evenodd");
+  const rg = ctx.createRadialGradient(-R * 0.35, -R * 0.45, R * 0.05, 0, 0, R * 1.1);
+  rg.addColorStop(0, "rgba(255,255,255,.35)"); rg.addColorStop(0.5, "rgba(255,255,255,0)"); rg.addColorStop(1, "rgba(0,0,0,.18)");
+  ctx.fillStyle = rg; ctx.fillRect(-R, -R, 2 * R, 2 * R);
+  if (detail > 0.5) { // gedrehte Oberfläche: feine Ringe
+    for (let k = 0; k < 26; k++) { const rr = R * (0.24 + 0.6 * k / 26); ctx.beginPath(); ctx.arc(0, 0, rr, 0, Math.PI * 2); ctx.strokeStyle = k % 2 ? "rgba(255,255,255,.10)" : "rgba(0,0,0,.07)"; ctx.lineWidth = 0.8; ctx.stroke(); }
+  }
+  // Nabe
+  ctx.beginPath(); ctx.arc(0, 0, R * 0.36, 0, Math.PI * 2); ctx.strokeStyle = "rgba(0,0,0,.28)"; ctx.lineWidth = Math.max(1, R * 0.025); ctx.stroke();
+  ctx.beginPath(); ctx.arc(0, 0, R * 0.345, Math.PI * 1.05, Math.PI * 1.75); ctx.strokeStyle = "rgba(255,255,255,.55)"; ctx.stroke();
+  // Kratzer
+  if (detail > 0.5) {
+    const n = Math.floor(p.s / 6);
+    for (let i = 0; i < n; i++) {
+      const a = rnd() * Math.PI * 2, r0 = R * (0.42 + rnd() * 0.36), l = R * (0.06 + rnd() * 0.16), b = rnd() * Math.PI;
+      const x0 = Math.cos(a) * r0, y0 = Math.sin(a) * r0;
+      ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0 + Math.cos(b) * l, y0 + Math.sin(b) * l);
+      ctx.strokeStyle = "rgba(255,255,255,.55)"; ctx.lineWidth = 0.7; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x0 + 0.6, y0 + 0.6); ctx.lineTo(x0 + Math.cos(b) * l + 0.6, y0 + Math.sin(b) * l + 0.6);
+      ctx.strokeStyle = "rgba(40,40,40,.28)"; ctx.stroke();
+    }
+  }
+  // Riss
+  if (p.type === "riss" || p.s >= 34) {
+    const L = R * (0.25 + 0.5 * clamp((p.s - 30) / 65, 0, 1));
+    const a = rnd() * Math.PI * 2; let r = R * 0.86, ang = a;
+    const pts = [[Math.cos(a) * r, Math.sin(a) * r]];
+    const steps = 9;
+    for (let i = 1; i <= steps; i++) { r -= L / steps; ang += (rnd() - 0.5) * 0.22; pts.push([Math.cos(ang) * r, Math.sin(ang) * r]); }
+    const crack = (w, col, off) => { ctx.beginPath(); pts.forEach(([px, py], i) => i ? ctx.lineTo(px + off, py + off) : ctx.moveTo(px + off, py + off)); ctx.strokeStyle = col; ctx.lineWidth = w; ctx.lineJoin = "round"; ctx.stroke(); };
+    crack(Math.max(1.2, R * 0.03), "rgba(255,255,255,.5)", 0.8);
+    crack(Math.max(1.1, R * 0.028), "rgba(25,25,25,.9)", 0);
+    const m = pts[Math.floor(steps * 0.45)]; const ba = ang + 0.9;
+    ctx.beginPath(); ctx.moveTo(m[0], m[1]); ctx.lineTo(m[0] + Math.cos(ba) * L * 0.3, m[1] + Math.sin(ba) * L * 0.3); ctx.lineWidth = Math.max(0.8, R * 0.016); ctx.strokeStyle = "rgba(25,25,25,.8)"; ctx.stroke();
+  }
+  ctx.restore();
+  // Kante
+  gearPath(ctx, R, p.missing); ctx.strokeStyle = "rgba(40,48,56,.55)"; ctx.lineWidth = Math.max(0.8, R * 0.012); ctx.stroke();
+  ctx.restore();
+}
+
+/* ---------- Zeichnen: Fertigungsstraße ---------- */
+function lay(w, h) {
+  const narrow = w < 560;
+  const bx0 = w * 0.03, bx1 = w * 0.855;
+  const yB = h * 0.605, yF = h * 0.69, yM = (yB + yF) / 2;
+  const r = clamp(w * 0.032, 12, 25);
+  const X = u => lerp(bx0, bx1, u);
+  const inset = narrow ? { x: w * 0.47, y: h * 0.03, w: w * 0.51, h: h * 0.42 } : { x: w * 0.555, y: h * 0.035, w: w * 0.43, h: h * 0.44 };
+  return { w, h, bx0, bx1, yB, yF, yM, r, X, camX: X(U_CAM), pushX: X(U_PUSH), inset, floor: h * 0.79 };
+}
+function drawHall(ctx, L) {
+  const { w, h } = L;
+  let g = ctx.createLinearGradient(0, 0, 0, L.floor);
+  g.addColorStop(0, "#cfd8df"); g.addColorStop(1, "#b7c2cb"); ctx.fillStyle = g; ctx.fillRect(0, 0, w, L.floor);
+  // Fensterband mit Tageslicht
+  const wy = h * 0.06, wh = h * 0.2;
+  g = ctx.createLinearGradient(0, wy, 0, wy + wh); g.addColorStop(0, "#eaf4fb"); g.addColorStop(1, "#bcd6ea");
+  ctx.fillStyle = g; ctx.fillRect(0, wy, w, wh);
+  ctx.fillStyle = "rgba(255,255,255,.35)"; for (let x = -w; x < w; x += 140) { ctx.beginPath(); ctx.moveTo(x, wy + wh); ctx.lineTo(x + 70, wy); ctx.lineTo(x + 110, wy); ctx.lineTo(x + 40, wy + wh); ctx.fill(); }
+  ctx.fillStyle = "#8a979f"; for (let x = 0; x <= w; x += Math.max(60, w / 9)) ctx.fillRect(x - 2, wy, 4, wh);
+  ctx.fillRect(0, wy - 3, w, 4); ctx.fillRect(0, wy + wh - 1, w, 5);
+  // Wandpaneele
+  ctx.strokeStyle = "rgba(60,80,95,.12)"; ctx.lineWidth = 1;
+  for (let y = wy + wh + 28; y < L.floor; y += 28) { ctx.beginPath(); ctx.moveTo(0, y + .5); ctx.lineTo(w, y + .5); ctx.stroke(); }
+  // Sicherheitsschild
+  ctx.save(); ctx.fillStyle = "#f4d03f"; EL.rr(ctx, w * 0.05, h * 0.36, 62, 22, 3); ctx.fill(); ctx.fillStyle = "#1d2733"; ctx.font = `700 10px ${EL.FONT}`; ctx.textAlign = "center"; ctx.fillText("⚠ PRÜFZONE", w * 0.05 + 31, h * 0.36 + 15); ctx.restore();
+  // Boden
+  g = ctx.createLinearGradient(0, L.floor, 0, h); g.addColorStop(0, "#8f989f"); g.addColorStop(1, "#6f787f"); ctx.fillStyle = g; ctx.fillRect(0, L.floor, w, h - L.floor);
+  ctx.strokeStyle = "rgba(255,255,255,.08)";
+  for (let i = -12; i <= 12; i++) { ctx.beginPath(); ctx.moveTo(w / 2 + i * w * 0.06, L.floor); ctx.lineTo(w / 2 + i * w * 0.16, h); ctx.stroke(); }
+  // Sicherheitsmarkierung
+  ctx.save(); ctx.beginPath(); ctx.rect(0, h * 0.965, w, h * 0.02); ctx.clip();
+  ctx.fillStyle = "#f1c40f"; ctx.fillRect(0, h * 0.965, w, h * 0.02); ctx.fillStyle = "#1d2733";
+  for (let x = -20; x < w + 20; x += 22) { ctx.beginPath(); ctx.moveTo(x, h * 0.985); ctx.lineTo(x + 10, h * 0.965); ctx.lineTo(x + 18, h * 0.965); ctx.lineTo(x + 8, h * 0.985); ctx.fill(); }
+  ctx.restore();
+}
+function drawBox(ctx, x, y, w, h, base, dark, text) {
+  ctx.save(); EL.shadow(ctx, 10, 4, 0.3);
+  const d = h * 0.18; // Öffnung (Perspektive)
+  ctx.fillStyle = dark; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + w, y); ctx.lineTo(x + w - w * 0.04, y + h); ctx.lineTo(x + w * 0.04, y + h); ctx.closePath(); ctx.fill(); ctx.restore();
+  let g = ctx.createLinearGradient(x, 0, x + w, 0); g.addColorStop(0, dark); g.addColorStop(0.25, base); g.addColorStop(0.8, base); g.addColorStop(1, dark);
+  ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x, y + d); ctx.lineTo(x + w, y + d); ctx.lineTo(x + w - w * 0.04, y + h); ctx.lineTo(x + w * 0.04, y + h); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = "rgba(0,0,0,.45)"; ctx.beginPath(); ctx.ellipse(x + w / 2, y + d * 0.5, w / 2 - 1, d * 0.5, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = "rgba(255,255,255,.25)"; ctx.lineWidth = 1; for (let i = 1; i < 4; i++) { const yy = y + d + (h - d) * i / 4; ctx.beginPath(); ctx.moveTo(x + w * 0.04 * i / 4 + 3, yy); ctx.lineTo(x + w - w * 0.04 * i / 4 - 3, yy); ctx.stroke(); }
+  ctx.fillStyle = "#fff"; ctx.font = `700 ${clamp(w * 0.12, 10, 14)}px ${EL.FONT}`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(text, x + w / 2, y + d + (h - d) * 0.55);
+  return { mx: x + w / 2, my: y + d * 0.5, rw: w / 2 - 1, rh: d * 0.5 };
+}
+function pile(ctx, o, n, seeds, r) {
+  const show = Math.min(n, 14); const rnd = EL.rng(5);
+  ctx.save(); ctx.beginPath(); ctx.ellipse(o.mx, o.my, o.rw, o.rh, 0, 0, Math.PI * 2); ctx.clip();
+  for (let i = 0; i < show; i++) {
+    const a = rnd() * Math.PI * 2, q = Math.sqrt(rnd());
+    const fake = { seed: seeds[seeds.length - 1 - (i % Math.max(1, seeds.length))] || i * 97, s: 10, type: "gut", missing: -1 };
+    drawGear(ctx, o.mx + Math.cos(a) * q * o.rw * 0.7, o.my + Math.sin(a) * q * o.rh * 0.6, r * 0.75, fake, { squash: 0.42, detail: 0, rot: rnd() * 6 });
+  }
+  ctx.restore();
+}
+function drawLine(ctx, w, h) {
+  const L = lay(w, h); S.L = L;
+  drawHall(ctx, L);
+  const { bx0, bx1, yB, yF, yM, r, X } = L;
+  // Stützen
+  for (const u of [0.04, 0.32, 0.72, 0.97]) { const x = X(u); ctx.fillStyle = EL.metal(ctx, x - 5, 0, 10, 1, false, -10); ctx.fillRect(x - 5, yF + 10, 10, h * 0.875 - yF - 10); ctx.fillStyle = "#3d464d"; ctx.fillRect(x - 10, h * 0.87, 20, 6); }
+  // Kisten (hinter den Teilen)
+  const binW = clamp(w * 0.16, 70, 120), binX = L.pushX - binW / 2, binY = yF + h * 0.06;
+  const crateW = clamp(w * 0.135, 58, 100), crateX = bx1 - crateW * 0.15, crateY = yF + h * 0.035;
+  // Auswerfer-Zylinder (hinter dem Band)
+  const pusher = S.parts.find(p => p.state === "push"); const ext = pusher ? Math.sin(pusher.t * Math.PI) : 0;
+  const px = L.pushX, cyl = { x: px - r * 1.1, y: yB - h * 0.11, w: r * 2.2, h: h * 0.07 };
+  const bx = cyl.x + cyl.w + 6; // Halter: Säule hinter dem Band mit Ausleger
+  ctx.fillStyle = EL.metal(ctx, bx, 0, 9, 1, false, -15); ctx.fillRect(bx, cyl.y - 8, 9, yB - cyl.y + 8);
+  ctx.fillStyle = EL.metal(ctx, 0, cyl.y - 10, 1, 9, true, 0); ctx.fillRect(cyl.x + cyl.w * 0.3, cyl.y - 10, bx + 9 - cyl.x - cyl.w * 0.3, 9);
+  ctx.fillStyle = EL.metal(ctx, cyl.x, 0, cyl.w, 1, false, 5); EL.rr(ctx, cyl.x, cyl.y, cyl.w, cyl.h, 4); ctx.fill();
+  ctx.fillStyle = "#3d464d"; ctx.beginPath(); ctx.arc(cyl.x + cyl.w - 6, cyl.y + 7, 3, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#c0392b"; ctx.fillRect(cyl.x, cyl.y + cyl.h * 0.4, cyl.w, 3);
+  // Band
+  ctx.save(); EL.shadow(ctx, 12, 6, 0.3);
+  ctx.fillStyle = "#24292d"; ctx.beginPath(); ctx.moveTo(bx0, yB); ctx.lineTo(bx1, yB); ctx.lineTo(bx1, yF); ctx.lineTo(bx0, yF); ctx.fill(); ctx.restore();
+  let g = ctx.createLinearGradient(0, yB, 0, yF); g.addColorStop(0, "#1f2427"); g.addColorStop(0.5, "#3a4146"); g.addColorStop(1, "#2a3034");
+  ctx.fillStyle = g; ctx.fillRect(bx0, yB, bx1 - bx0, yF - yB);
+  ctx.save(); ctx.beginPath(); ctx.rect(bx0, yB, bx1 - bx0, yF - yB); ctx.clip();
+  const off = ((S.belt || 0) * (bx1 - bx0)) % 16; ctx.strokeStyle = "rgba(255,255,255,.06)"; ctx.lineWidth = 2;
+  for (let x = bx0 - 16 + off; x < bx1 + 16; x += 16) { ctx.beginPath(); ctx.moveTo(x, yB); ctx.lineTo(x - 6, yF); ctx.stroke(); }
+  ctx.restore();
+  // Bandrahmen vorne
+  ctx.fillStyle = EL.metal(ctx, 0, yF, 1, 16, true, 10); ctx.fillRect(bx0 - 6, yF, bx1 - bx0 + 12, 16);
+  ctx.fillStyle = "rgba(0,0,0,.18)"; ctx.fillRect(bx0 - 6, yF + 6, bx1 - bx0 + 12, 2);
+  ctx.fillStyle = EL.metal(ctx, 0, yB - 6, 1, 6, true, 0); ctx.fillRect(bx0 - 6, yB - 6, bx1 - bx0 + 12, 6);
+  for (const x of [bx0 - 2, bx1 + 2]) { const cg = ctx.createRadialGradient(x - 3, yM - 4, 1, x, yM, (yF - yB) * 0.7); cg.addColorStop(0, "#dfe4e8"); cg.addColorStop(1, "#59626a"); ctx.fillStyle = cg; ctx.beginPath(); ctx.ellipse(x, yM + 4, 7, (yF - yB) * 0.62, 0, 0, Math.PI * 2); ctx.fill(); }
+  // Lichtkegel der Kamera
+  const cx = L.camX, camY = h * 0.30;
+  const lg = ctx.createLinearGradient(0, camY, 0, yM); lg.addColorStop(0, `rgba(255,255,240,${0.30 + S.flash * 0.4})`); lg.addColorStop(1, `rgba(255,255,240,${0.08 + S.flash * 0.3})`);
+  ctx.fillStyle = lg; ctx.beginPath(); ctx.moveTo(cx - 10, camY); ctx.lineTo(cx + 10, camY); ctx.lineTo(cx + r * 2.1, yM); ctx.lineTo(cx - r * 2.1, yM); ctx.fill();
+  ctx.fillStyle = `rgba(255,255,230,${0.18 + S.flash * 0.35})`; ctx.beginPath(); ctx.ellipse(cx, yM, r * 2.1, (yF - yB) * 0.42, 0, 0, Math.PI * 2); ctx.fill();
+  // Bauteile
+  const th = r * 0.22;
+  for (const p of S.parts) {
+    let x = X(p.u), y = yM, rot = p.rot, sq = 0.42, sc = 1;
+    if (p.state === "push") { y = lerp(yM, yF + r * 0.2, p.t); }
+    if (p.state === "fall") { y = lerp(yF + r * 0.2, binY + h * 0.015, p.t * p.t); x = lerp(x, binX + binW / 2, p.t); rot += p.t * 2; sq = lerp(0.42, 0.6, p.t); sc = lerp(1, 0.85, p.t); }
+    if (p.state === "fallEnd") { x = lerp(X(1), crateX + crateW * 0.55, p.t); y = lerp(yM, crateY + h * 0.015, p.t * p.t); rot += p.t * 2; sc = lerp(1, 0.85, p.t); }
+    if (p.state === "fall" || p.state === "fallEnd") continue; // werden vor den Kisten gezeichnet
+    drawGear(ctx, x, y, r * sc, p, { squash: sq, rot, thick: th, detail: 1 });
+    if (S.mode === "run" && p.ai !== undefined && p.u >= U_CAM) {
+      const ok = p.ai; ctx.fillStyle = ok ? "rgba(30,132,73,.9)" : "rgba(192,57,43,.92)"; EL.rr(ctx, x - 9, y - r * 0.42 - 26, 18, 18, 9); ctx.fill();
+      ctx.fillStyle = "#fff"; ctx.font = `700 12px ${EL.FONT}`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(ok ? "✔" : "✖", x, y - r * 0.42 - 17);
+    }
+  }
+  // Schieber (vor dem Band, über den Teilen)
+  const rodL = (yF - yB) * 0.15 + ext * (yF - yB) * 0.95;
+  ctx.fillStyle = EL.metal(ctx, px - 3, 0, 6, 1, false, 30); ctx.fillRect(px - 3, cyl.y + cyl.h, 6, yB - (cyl.y + cyl.h) + rodL);
+  ctx.fillStyle = EL.metal(ctx, px - r * 1.25, 0, r * 2.5, 1, false, -20); EL.rr(ctx, px - r * 1.25, yB + rodL - 5, r * 2.5, 8, 2); ctx.fill();
+  // Kisten
+  const bin = drawBox(ctx, binX, binY, binW, h * 0.20, "#d24a3a", "#8e2a1f", "Ausschuss");
+  const crate = drawBox(ctx, crateX, crateY, crateW, h * 0.20, "#27a05a", "#14653a", "Gutteile");
+  pile(ctx, bin, S.bin, S.binLast, r); pile(ctx, crate, S.crate, S.crateLast, r);
+  for (const p of S.parts) {
+    if (p.state !== "fall" && p.state !== "fallEnd") continue;
+    let x, y, rot = p.rot + p.t * 2, sc = lerp(1, 0.8, p.t);
+    if (p.state === "fall") { x = lerp(L.pushX, binX + binW / 2, p.t); y = lerp(yF + r * 0.2, binY + h * 0.03, p.t * p.t); }
+    else { x = lerp(X(1), crateX + crateW * 0.5, p.t); y = lerp(yM, crateY + h * 0.03, p.t * p.t); }
+    drawGear(ctx, x, y, r * sc, p, { squash: lerp(0.42, 0.7, p.t), rot, thick: th, detail: 0 });
+  }
+  // Portal und Kamera
+  const gx0 = cx - r * 2.6, gx1 = cx + r * 2.6, gy = h * 0.12;
+  for (const gxp of [gx0, gx1]) { ctx.fillStyle = EL.metal(ctx, gxp - 5, 0, 10, 1, false, 0); ctx.fillRect(gxp - 5, gy, 10, yB - gy); }
+  ctx.fillStyle = EL.metal(ctx, 0, gy - 4, 1, 14, true, 5); ctx.fillRect(gx0 - 9, gy - 4, gx1 - gx0 + 18, 14);
+  ctx.save(); EL.shadow(ctx, 8, 3, 0.35);
+  ctx.fillStyle = "#2e3439"; EL.rr(ctx, cx - 17, gy + 10, 34, camY - gy - 22, 5); ctx.fill(); ctx.restore();
+  ctx.fillStyle = "#1a1e21"; ctx.fillRect(cx - 9, camY - 14, 18, 10);
+  ctx.fillStyle = `rgba(255,255,235,${0.75 + S.flash * 0.25})`; ctx.beginPath(); ctx.ellipse(cx, camY - 3, 14, 4.5, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#0b0d0f"; ctx.beginPath(); ctx.ellipse(cx, camY - 3, 6, 2.2, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#aab4bc"; ctx.font = `700 9px ${EL.FONT}`; ctx.textAlign = "center"; ctx.fillText("CAM 1", cx, gy + 26);
+  ctx.fillStyle = S.phase % 1 < 0.5 ? "#e74c3c" : "#7b241c"; ctx.beginPath(); ctx.arc(cx + 10, gy + 18, 2.5, 0, Math.PI * 2); ctx.fill();
+  // Kabel zum Monitor
+  const I = L.inset;
+  ctx.strokeStyle = "#1d2226"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(cx + 17, gy + 30); ctx.bezierCurveTo(cx + 70, gy + 30, I.x - 40, I.y + I.h * 0.6, I.x, I.y + I.h * 0.6); ctx.stroke();
+  drawCounter(ctx, L);
+  drawInset(ctx, L);
+}
+function drawCounter(ctx, L) {
+  const x = L.w * 0.025, y = L.h * 0.035, w = clamp(L.w * 0.2, 112, 160), hh = 64;
+  ctx.save(); EL.shadow(ctx, 8, 3, 0.3); ctx.fillStyle = "#2b3238"; EL.rr(ctx, x, y, w, hh, 8); ctx.fill(); ctx.restore();
+  ctx.fillStyle = "#cfd6dc"; ctx.font = `600 10.5px ${EL.FONT}`; ctx.textAlign = "left"; ctx.textBaseline = "top";
+  ctx.fillText("Gutteile", x + 8, y + 6); ctx.fillText("Ausschuss", x + w / 2 + 3, y + 6);
+  EL.lcd(ctx, x + 8, y + 22, w / 2 - 12, 32, String(S.crate), { bg: "#c7e6cf" });
+  EL.lcd(ctx, x + w / 2 + 3, y + 22, w / 2 - 11, 32, String(S.bin), { bg: "#f1c9c4" });
+}
+function drawInset(ctx, L) {
+  const I = L.inset;
+  ctx.save(); EL.shadow(ctx, 14, 5, 0.35); ctx.fillStyle = "#1b2025"; EL.rr(ctx, I.x, I.y, I.w, I.h, 12); ctx.fill(); ctx.restore();
+  const sx = I.x + 8, sy = I.y + 26, sw = I.w - 16, sh = I.h - 34;
+  ctx.fillStyle = "#cfd6dc"; ctx.font = `600 11.5px ${EL.FONT}`; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+  ctx.fillText("📷 Kamerabild · Prüfstation", I.x + 10, I.y + 13);
+  ctx.fillStyle = S.phase % 1 < 0.5 ? "#e74c3c" : "#5d1a14"; ctx.beginPath(); ctx.arc(I.x + I.w - 16, I.y + 13, 4, 0, Math.PI * 2); ctx.fill();
+  ctx.save(); EL.rr(ctx, sx, sy, sw, sh, 6); ctx.clip();
+  const bg = ctx.createRadialGradient(sx + sw * 0.5, sy + sh * 0.45, 4, sx + sw * 0.5, sy + sh * 0.45, Math.max(sw, sh) * 0.7);
+  bg.addColorStop(0, "#3c464f"); bg.addColorStop(1, "#11161a"); ctx.fillStyle = bg; ctx.fillRect(sx, sy, sw, sh);
+  // Teil im Blickfeld
+  let p = S.cur;
+  let held = false;
+  if (!p) { let best = 0.07; for (const q of S.parts) if (q.state === "belt" && Math.abs(q.u - U_CAM) < best) { best = Math.abs(q.u - U_CAM); p = q; } }
+  if (S.mode === "run" && S.last && (!p || p.ai === undefined && S.speed > 1)) { p = S.last; held = true; }
+  const gR = Math.min(sw * 0.3, sh * 0.33), gx = sx + sw * 0.36, gy = sy + sh * 0.44;
+  if (p) {
+    const dx = S.cur || held ? 0 : (p.u - U_CAM) / 0.07 * sw * 0.6;
+    drawGear(ctx, gx + dx, gy, gR * (1 + (p.d - 40) * 0.05), p, { shadow: true, rot: p.rot * 0.2, detail: 1 });
+    // Ringlicht-Reflex
+    ctx.strokeStyle = "rgba(255,255,255,.18)"; ctx.lineWidth = gR * 0.06; ctx.beginPath(); ctx.arc(gx + dx, gy, gR * 0.72, Math.PI * 1.1, Math.PI * 1.6); ctx.stroke();
+    if (Math.abs(dx) < sw * 0.12) {
+      // Bemaßung
+      const yD = gy - gR - 10, a0 = gx + dx - gR, a1 = gx + dx + gR;
+      ctx.strokeStyle = "#5dade2"; ctx.lineWidth = 1.2; ctx.setLineDash([3, 3]);
+      ctx.beginPath(); ctx.moveTo(a0, gy); ctx.lineTo(a0, yD - 4); ctx.moveTo(a1, gy); ctx.lineTo(a1, yD - 4); ctx.stroke(); ctx.setLineDash([]);
+      EL.arrow(ctx, (a0 + a1) / 2, yD, a0, yD, { color: "#5dade2", width: 1.6, head: 6 }); EL.arrow(ctx, (a0 + a1) / 2, yD, a1, yD, { color: "#5dade2", width: 1.6, head: 6 });
+      // Messwerte
+      const tx = sx + sw * 0.70, fs = clamp(sw * 0.045, 10.5, 14);
+      ctx.fillStyle = "rgba(10,14,18,.7)"; EL.rr(ctx, tx - 6, sy + 8, sw * 0.30, fs * 6.4, 6); ctx.fill();
+      ctx.fillStyle = "#9fb3c4"; ctx.font = `600 ${fs * 0.82}px ${EL.FONT}`; ctx.textAlign = "left"; ctx.textBaseline = "top";
+      ctx.fillText("Durchmesser", tx, sy + 13); ctx.fillText("Oberfläche", tx, sy + 13 + fs * 3);
+      ctx.fillStyle = "#fff"; ctx.font = `700 ${fs * 1.15}px ${EL.FONT}`;
+      ctx.fillText(fix(p.d, 2) + " mm", tx, sy + 13 + fs * 1.05); ctx.fillText("Index " + p.s, tx, sy + 13 + fs * 4.05);
+      // KI-Aussage
+      const t = S.mode === "run" ? (p.ai !== undefined ? { ok: p.ai, g: p.votes[0], b: p.votes[1] } : null) : tip(p);
+      let txt, col;
+      if (!t) { txt = S.mode === "run" ? "🤖 KI prüft …" : "🤖 Die KI hat noch nichts gelernt."; col = "#cfd6dc"; }
+      else { const n = t.g + t.b; txt = (S.mode === "run" ? "🤖 KI: " : "🤖 KI-Tipp: ") + (t.ok ? "Gutteil" : "Ausschuss") + ` (${t.ok ? t.g : t.b} von ${n} Nachbarn)`; col = t.ok ? "#58d68d" : "#ff7b6b"; }
+      ctx.fillStyle = "rgba(10,14,18,.78)"; EL.rr(ctx, sx + 6, sy + sh - fs * 2.1 - 6, sw - 12, fs * 2.1, 6); ctx.fill();
+      ctx.fillStyle = col; ctx.font = `700 ${fs}px ${EL.FONT}`; ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.fillText(txt, sx + 14, sy + sh - fs * 1.05 - 6);
+      if (S.showTruth) { ctx.fillStyle = "#f8c471"; ctx.font = `600 ${fs * 0.85}px ${EL.FONT}`; ctx.textAlign = "right"; ctx.fillText("Wahrheit: " + TYPES[p.type].name, sx + sw - 12, sy + sh - fs * 3.0 - 6); }
+    }
+  } else {
+    ctx.fillStyle = "#8a99a6"; ctx.font = `600 13px ${EL.FONT}`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(S.mode === "run" && !S.run.active ? "Prüflauf starten …" : "Warte auf Bauteil …", sx + sw / 2, sy + sh / 2);
+  }
+  // Fadenkreuz
+  ctx.strokeStyle = "rgba(93,173,226,.35)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(gx, sy + 6); ctx.lineTo(gx, sy + sh - 6); ctx.moveTo(sx + 6, gy); ctx.lineTo(sx + sw * 0.66, gy); ctx.stroke();
+  if (S.flash > 0) { ctx.fillStyle = `rgba(255,255,255,${S.flash * 0.35})`; ctx.fillRect(sx, sy, sw, sh); }
+  ctx.restore();
+}
+
+/* ---------- Merkmalsraum ---------- */
+const regCache = { key: "", cv: null };
+function drawSpace(ctx, w, h) {
+  const P = EL.plot(ctx, w, h, { xmin: AX.dLo, xmax: AX.dHi, ymin: AX.sLo, ymax: AX.sHi, xstep: 0.5, ystep: 20, xlabel: "Durchmesser *d* in mm", ylabel: "Oberflächen-Index", pad: { l: 50, r: 18, t: 30, b: 46 } });
+  P.clip();
+  if (S.showReg && S.train.length) {
+    const cw = Math.max(1, Math.round(P.R - P.L)), chh = Math.max(1, Math.round(P.B - P.T));
+    const key = S.ver + "|" + S.k + "|" + cw + "x" + chh;
+    if (regCache.key !== key) {
+      const c = document.createElement("canvas"), cell = 4; c.width = Math.ceil(cw / cell); c.height = Math.ceil(chh / cell);
+      const cx = c.getContext("2d"), img = cx.createImageData(c.width, c.height);
+      for (let j = 0; j < c.height; j++) for (let i = 0; i < c.width; i++) {
+        const d = P.Xi(P.L + (i + 0.5) * cell), s = P.Yi(P.T + (j + 0.5) * cell);
+        const r = classify(S.train, d, s, S.k), o = (j * c.width + i) * 4;
+        if (r.ok) { img.data[o] = 30; img.data[o + 1] = 132; img.data[o + 2] = 73; } else { img.data[o] = 192; img.data[o + 1] = 57; img.data[o + 2] = 43; }
+        img.data[o + 3] = 42;
+      }
+      cx.putImageData(img, 0, 0); regCache.cv = c; regCache.key = key;
+    }
+    ctx.imageSmoothingEnabled = true; ctx.drawImage(regCache.cv, P.L, P.T, cw, chh);
+  }
+  if (S.showSpec) {
+    const x0 = P.X(SPEC.dMin), x1 = P.X(SPEC.dMax), y0 = P.Y(0), y1 = P.Y(SPEC.sMax);
+    ctx.save(); ctx.setLineDash([6, 4]); ctx.strokeStyle = "#1f5f8b"; ctx.lineWidth = 1.8; ctx.strokeRect(x0, y1, x1 - x0, y0 - y1); ctx.restore();
+    EL.qtext(ctx, "Prüfvorschrift: Gutteil", (x0 + x1) / 2, y1 - 6, { align: "center", size: 11.5, color: "#1f5f8b", weight: 650, bg: "rgba(255,255,255,.85)" });
+  }
+  // Prüfcharge
+  for (const q of S.runPts) {
+    const x = P.X(q.d), y = P.Y(q.s), wrong = q.ai !== q.ok;
+    ctx.globalAlpha = 0.75; ctx.fillStyle = q.ai ? "#1e8449" : "#c0392b"; ctx.beginPath(); ctx.arc(x, y, 2.6, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
+    if (wrong) { ctx.strokeStyle = "#e67e22"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 6.5, 0, Math.PI * 2); ctx.stroke(); }
+  }
+  // aktuelles Teil + Nachbarn
+  let cur = S.cur; if (!cur && S.mode === "run") { for (const p of S.parts) if (p.ai !== undefined && p.state === "belt" && p.u - U_CAM < 0.12) cur = p; }
+  if (cur && S.train.length) {
+    const nb = neighbours(S.train, cur.d, cur.s, S.k);
+    ctx.save(); ctx.setLineDash([4, 4]); ctx.lineWidth = 1.5;
+    for (const n of nb) { ctx.strokeStyle = n.p.label ? "rgba(30,132,73,.8)" : "rgba(192,57,43,.8)"; ctx.beginPath(); ctx.moveTo(P.X(cur.d), P.Y(cur.s)); ctx.lineTo(P.X(n.p.d), P.Y(n.p.s)); ctx.stroke(); }
+    ctx.restore();
+  }
+  // Trainingsbeispiele
+  for (const q of S.train) {
+    const x = P.X(q.d), y = P.Y(q.s);
+    if (q.label) { ctx.fillStyle = "#1e8449"; ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y, 5.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
+    else { ctx.save(); ctx.strokeStyle = "#fff"; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(x - 5, y - 5); ctx.lineTo(x + 5, y + 5); ctx.moveTo(x - 5, y + 5); ctx.lineTo(x + 5, y - 5); ctx.stroke(); ctx.restore(); EL.cross(ctx, x, y, 5, "#c0392b"); }
+    if (S.showTruth && q.label !== q.ok) { ctx.strokeStyle = "#e67e22"; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.arc(x, y, 9.5, 0, Math.PI * 2); ctx.stroke(); }
+  }
+  if (cur) {
+    const x = P.X(cur.d), y = P.Y(cur.s), pr = 7 + 2 * Math.sin(S.phase * 5);
+    ctx.strokeStyle = "#1f6fc5"; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(x, y, pr, 0, Math.PI * 2); ctx.stroke();
+    EL.qtext(ctx, S.mode === "run" ? "geprüftes Teil" : "neues Teil", x + 11, y - 9, { size: 12, color: "#1f6fc5", weight: 650, halo: "#fff" });
+  }
+  ctx.restore();
+  // Legende
+  const lx = P.R - 168, ly = P.T + 6;
+  ctx.fillStyle = "rgba(255,255,255,.9)"; EL.rr(ctx, lx, ly, 162, S.runPts.length ? 62 : 44, 6); ctx.fill(); ctx.strokeStyle = "#d6dde5"; ctx.stroke();
+  ctx.fillStyle = "#1e8449"; ctx.beginPath(); ctx.arc(lx + 12, ly + 13, 5, 0, Math.PI * 2); ctx.fill(); EL.cross(ctx, lx + 12, ly + 31, 4.5, "#c0392b");
+  ctx.fillStyle = COL.ink; ctx.font = `12px ${EL.FONT}`; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+  ctx.fillText("Beispiel „Gutteil“", lx + 24, ly + 13); ctx.fillText("Beispiel „Ausschuss“", lx + 24, ly + 31);
+  if (S.runPts.length) { ctx.strokeStyle = "#e67e22"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(lx + 12, ly + 49, 5, 0, Math.PI * 2); ctx.stroke(); ctx.fillText("falsch sortiert", lx + 24, ly + 49); }
+}
+
+/* ---------- Anzeige ---------- */
+let needPlot = true; const dirty = () => { needPlot = true; };
+const say = html => { document.getElementById("msg").innerHTML = html; };
+const vals = EL.vals(document.getElementById("vals"), [
+  { id: "n", k: "Trainingsbeispiele", c: COL.accent }, { id: "tips", k: "KI-Tipps richtig (letzte 10)", c: "#7d3c98" },
+  { id: "done", k: "Prüfcharge sortiert", c: COL.muted }, { id: "acc", k: "richtig sortiert", c: COL.eta },
+  { id: "miss", k: "Ausschuss übersehen", c: COL.loss }, { id: "fa", k: "Gutteile verworfen", c: "#d68910" }]);
+function showVals() {
+  const g = S.train.filter(q => q.label).length;
+  vals.set("n", `${S.train.length} <span class="hint">(${g} ✔ / ${S.train.length - g} ✖)</span>`);
+  vals.set("tips", S.tips.length ? `${S.tips.filter(Boolean).length} von ${S.tips.length}` : "–");
+  const R = S.run;
+  vals.set("done", R.done ? `${R.done} von ${R.total}` : "–");
+  vals.set("acc", R.done ? `${R.ok} <span class="hint">(${fix(100 * R.ok / R.done, 0)} %)</span>` : "–");
+  vals.set("miss", R.done ? String(R.miss) : "–"); vals.set("fa", R.done ? String(R.fa) : "–");
+  const order = ["gut", "gross", "klein", "riss", "zahn"];
+  let s = "<thead><tr><th>Teil in der Prüfcharge</th><th>Anzahl</th><th>richtig sortiert</th></tr></thead><tbody>";
+  for (const t of order) { const b = R.byType[t]; if (!b && t === "zahn" && !S.zahn) continue; s += `<tr><td>${TYPES[t].name}</td><td>${b ? b[0] : 0}</td><td>${b ? b[1] + " (" + fix(100 * b[1] / b[0], 0) + " %)" : "–"}</td></tr>`; }
+  const html = s + "</tbody>"; const tb = document.getElementById("types"); if (tb.innerHTML !== html) tb.innerHTML = html;
+}
+
+/* ---------- Bedienelemente ---------- */
+const act = document.getElementById("act");
+let modeSeg;
+function buildActions() {
+  act.innerHTML = "";
+  if (S.mode === "train") {
+    const r = EL.el("div", { class: "row bigbtns" }); act.append(r);
+    EL.button(r, "✔ Gutteil", () => label(true), "btn good");
+    EL.button(r, "✖ Ausschuss", () => label(false), "btn bad");
+  } else {
+    const r = EL.el("div", { class: "row" }); act.append(r);
+    const b = EL.button(r, S.run.active ? "⏸ läuft …" : "▶ Prüfcharge starten (100 Teile)", startRun, "btn primary"); b.disabled = S.run.active;
+    EL.button(r, "⏭ Sofort auswerten", () => { if (!S.run.active) startRun(); if (S.run.active) finishNow(); });
+    EL.seg(r, [{ v: 1, label: "×1" }, { v: 3, label: "×3" }, { v: 8, label: "×8" }], S.speed, v => { S.speed = v; });
+  }
+}
+modeSeg = EL.seg(document.getElementById("modeSeg"), [{ v: "train", label: "🏷️ Trainieren" }, { v: "run", label: "🏭 Prüflauf" }], S.mode, setMode);
+const ctl = document.getElementById("ctl");
+EL.select(ctl, [{ v: "bal", label: "ausgewogen: alle Fehlerarten gleich oft" }, { v: "prod", label: "wie in der Produktion: Ausschuss ist selten" }, { v: "noklein", label: "ohne zu kleine Teile" }], S.comp, v => { S.comp = v; }, "Teile fürs Training:");
+EL.slider(ctl, { label: "Beschriftungsfehler", min: 0, max: 30, step: 5, value: 0, dec: 0, unit: "%", color: COL.loss, oninput: v => { S.noise = v / 100; } });
+const rowA = EL.el("div", { class: "row" }); ctl.append(rowA);
+EL.button(rowA, "➕ 10 Beispiele automatisch", () => autoAdd(10), "btn primary");
+EL.button(rowA, "↶ Letztes entfernen", () => { S.train.pop(); S.ver++; dirty(); });
+EL.button(rowA, "🗑 Alle löschen", () => { S.train = []; S.tips = []; S.ver++; dirty(); say("Trainingsdaten gelöscht – die KI weiß nichts mehr."); });
+const rowK = EL.el("div", { class: "row", style: "margin-top:8px" }); ctl.append(rowK);
+rowK.append(EL.el("span", { class: "hint" }, "Die KI vergleicht mit den"));
+EL.seg(rowK, [1, 3, 5, 7].map(v => ({ v, label: String(v) })), S.k, v => { S.k = v; S.ver++; dirty(); });
+rowK.append(EL.el("span", { class: "hint" }, "nächsten Nachbarn"));
+const rowC = EL.el("div", { class: "row", style: "margin-top:6px" }); ctl.append(rowC);
+EL.check(rowC, "Teile mit abgebrochenem Zahn kommen vor", S.zahn, v => { S.zahn = v; dirty(); });
+EL.check(rowC, "Entscheidungsbereiche der KI", S.showReg, v => { S.showReg = v; dirty(); });
+EL.check(rowC, "Prüfvorschrift einblenden", S.showSpec, v => { S.showSpec = v; dirty(); });
+EL.check(rowC, "Wahrheit anzeigen", S.showTruth, v => { S.showTruth = v; dirty(); });
+
+/* ---------- Aufträge ---------- */
+EL.tasks(document.getElementById("taskList"), [
+  { q: "Trainiere die KI von Hand: Beschrifte mindestens 12 Bauteile nach der Prüfvorschrift. Beobachte dabei den „KI-Tipp“ im Kamerabild und die Anzeige „KI-Tipps richtig“. Was stellst du fest?",
+    a: "Am Anfang rät die KI oft falsch, weil sie nur wenige Beispiele kennt (mit einem einzigen Beispiel sagt sie immer dasselbe). Mit jedem beschrifteten Teil wird der Tipp zuverlässiger. Die KI kennt die Prüfvorschrift nicht – sie lernt die Regel nur aus den Beispielen, die du ihr gibst. Genau das ist <b>überwachtes Lernen</b>: Lernen aus Beispielen mit bekannter richtiger Antwort (Label)." },
+  { q: "Schau dir den Merkmalsraum an. Beschreibe, wie die KI ein neues Teil einordnet. Warum stimmt die Grenze zwischen grünem und rotem Bereich nicht genau mit dem gestrichelten Rechteck der Prüfvorschrift überein?",
+    a: "Die KI sucht die <i>k</i> Trainingsbeispiele, die dem neuen Teil im Merkmalsraum am nächsten liegen (gestrichelte Linien), und übernimmt die Mehrheit ihrer Labels. Die Grenze entsteht deshalb ungefähr in der Mitte zwischen benachbarten Beispielen unterschiedlicher Klassen. Wo es keine Beispiele gibt – vor allem nahe an den Toleranzgrenzen –, weicht die gelernte Grenze von der Vorschrift ab. Mehr Beispiele, besonders knapp innerhalb und außerhalb der Toleranz, verbessern die Grenze." },
+  { q: "Lösche alle Beispiele. Stelle „wie in der Produktion“ ein und erzeuge 10 Beispiele. Starte einen Prüflauf. Wiederhole mit 20 und mit 40 Beispielen und danach mit „ausgewogen“. Notiere jeweils „richtig sortiert“ und „Ausschuss übersehen“.",
+    a: "Typische Ergebnisse (sie schwanken von Lauf zu Lauf): Produktion, 10 Beispiele: ca. 75–85 % richtig, viel Ausschuss übersehen; 20 Beispiele: ca. 85 %; 40 Beispiele: ca. 90–93 %. Ausgewogen mit 20–40 Beispielen: ca. 94–97 %, kaum Ausschuss übersehen. Grund: In der Produktion ist Ausschuss selten. Die KI sieht dann nur wenige Fehlteile und hält im Zweifel alles für ein Gutteil. Nicht nur die <b>Menge</b>, sondern auch die <b>Zusammensetzung</b> der Trainingsdaten entscheidet." },
+  { q: "Stelle 20 % Beschriftungsfehler ein, lösche die Beispiele und erzeuge 40 ausgewogene Beispiele. Vergleiche die Prüfläufe mit 1 Nachbarn und mit 7 Nachbarn. Schalte „Wahrheit anzeigen“ ein. Erkläre das Ergebnis.",
+    a: "Mit 1 Nachbarn übernimmt die KI jedes falsche Label direkt: Im Merkmalsraum entstehen rote „Inseln“ im Gutteil-Bereich und umgekehrt, typisch sind nur noch ca. 75 % richtig. Mit 7 Nachbarn gleicht die Mehrheit einzelne Fehler aus (ca. 85 %), ganz verschwinden die Fehler aber nicht. (Mittelwerte – einzelne Läufe schwanken; vergleiche am besten mehrere Läufe mit denselben Trainingsdaten.) Fehlerhafte Trainingsdaten führen zu einer fehlerhaften KI („garbage in, garbage out“). Daten müssen sorgfältig beschriftet und geprüft werden." },
+  { q: "Lösche die Beispiele, wähle „ohne zu kleine Teile“ und trainiere mit 40 Beispielen (0 % Fehler). Wie gut werden im Prüflauf zu kleine Teile erkannt (Tabelle unten)? Übertrage die Erkenntnis auf eine KI, die Fußgänger erkennen soll.",
+    a: "Zu kleine Teile werden fast nie als Ausschuss erkannt (ca. 0 %), obwohl alle anderen Fehler gut erkannt werden. Die KI hat nie ein zu kleines Teil gesehen; die nächsten Nachbarn eines zu kleinen Teils sind Gutteile. Eine KI kann nur das zuverlässig erkennen, was in ihren Trainingsdaten vorkommt. Übertragung: Fehlen z. B. Fußgänger im Rollstuhl, mit Kinderwagen oder bei Dunkelheit in den Trainingsdaten, werden sie schlechter erkannt – ein Beispiel für <b>Bias</b> durch unvollständige Daten." },
+  { q: "Aktiviere „Teile mit abgebrochenem Zahn kommen vor“. Beschrifte einige solche Teile im Training von Hand richtig als Ausschuss und starte dann einen Prüflauf. Warum erkennt die KI diese Teile trotzdem kaum? Was müssten die Ingenieure ändern?",
+    a: "Die Kamera-Software misst nur zwei Merkmale: Durchmesser und Oberflächen-Index. Ein fehlender Zahn ändert keines davon – im Merkmalsraum liegen diese Teile mitten zwischen den Gutteilen (Erkennung typisch unter 10 %). Die KI „sieht“ das Bild nicht so wie du, sondern nur die gemessenen Merkmale. Schlimmer noch: Die als Ausschuss beschrifteten Zahn-Beispiele liegen mitten im Gutteil-Bereich – dadurch werden jetzt auch mehr Gutteile verworfen. Abhilfe: ein zusätzliches Merkmal erfassen (z. B. Anzahl der Zähne oder Abweichung der Kontur vom Sollbild) und neue Trainingsbeispiele sammeln." },
+  { q: "Bewerte: Welcher Fehler ist schlimmer – „Ausschuss übersehen“ oder „Gutteil verworfen“? Sollte die KI allein entscheiden, wenn die Zahnräder z. B. in Autobremsen eingebaut werden? Begründe mit deinen Messergebnissen.",
+    a: "„Ausschuss übersehen“ ist meist schlimmer: Das fehlerhafte Teil gelangt zum Kunden und kann ausfallen (Sicherheitsrisiko, Rückrufkosten). „Gutteil verworfen“ kostet nur Material. Da selbst gut trainierte KI in den Läufen einige Prozent Fehler macht, sollte sie bei sicherheitsrelevanten Teilen nicht allein entscheiden: z. B. zusätzliche Prüfung durch Menschen, zweites Messverfahren, Stichproben, Grenzfälle aussortieren und nachprüfen lassen. Chance: Die KI prüft schnell, ermüdet nicht und entlastet Prüfpersonal." }]);
+
+/* ---------- Start ---------- */
+const line = EL.canvas("#line", drawLine);
+const space = EL.canvas("#space", drawSpace);
+buildActions(); EL.initChrome();
+S.ver++; say("Beschrifte das Teil unter der Kamera nach der Prüfvorschrift – oder erzeuge Beispiele automatisch.");
+let acc = 0;
+EL.loop(dt => {
+  update(dt); line.redraw();
+  acc += dt; if (needPlot || acc > 0.06) { acc = 0; needPlot = false; space.redraw(); showVals(); }
+});
+
+</script>
+</body>
+</html>

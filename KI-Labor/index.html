@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KI-Labor · Simulationen zu „Arbeiten und Lernen mit KI“</title>
+<style>
+/* KI-Labor – gemeinsames Layout für alle Simulationen (Design wie Energie-Labor und Thermo-Labor) */
+:root{
+  --bg:#eef2f6; --card:#ffffff; --ink:#1d2733; --muted:#5d6b7a; --line:#d6dde5;
+  --accent:#1f5f8b; --accent2:#e8f1f8;
+  --E:#d68910; --P:#7d3c98; --eta:#1e8449; --loss:#c0392b; --U:#1f6fc5; --I:#d35400; --m:#566573; --T:#c0392b; --t:#2e4053;
+  --sun:#f1c40f; --wind:#5dade2; --water:#2e86c1; --bio:#27ae60;
+  --hot:#e74c3c; --cold:#2e86c1;
+  --r:14px; --gap:14px;
+  --font: "Aptos","Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:16px;line-height:1.45;-webkit-text-size-adjust:100%}
+a{color:var(--accent)}
+button,input,select{font-family:inherit;font-size:inherit}
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 18px;background:linear-gradient(90deg,#16344f,#1f5f8b);color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.top .brand{font-weight:700;letter-spacing:.3px;opacity:.85;font-size:14px;text-decoration:none;color:#fff;white-space:nowrap}
+.top h1{margin:0;font-size:20px;font-weight:600;flex:1 1 auto;min-width:200px}
+.top .chip{font-size:12.5px;background:rgba(255,255,255,.16);padding:3px 10px;border-radius:999px;white-space:nowrap}
+.top .tbtn{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:10px;padding:7px 12px;cursor:pointer;min-height:40px}
+.top .tbtn:hover{background:rgba(255,255,255,.25)}
+.app{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:var(--gap);padding:var(--gap);max-width:1500px;margin:0 auto}
+.col{display:flex;flex-direction:column;gap:var(--gap);min-width:0}
+.card{background:var(--card);border-radius:var(--r);box-shadow:0 1px 3px rgba(20,40,60,.08),0 4px 14px rgba(20,40,60,.05);padding:14px;min-width:0}
+.card h2{font-size:15px;margin:0 0 8px;color:var(--accent);font-weight:650;display:flex;align-items:center;gap:8px}
+.cv{width:100%;display:block;touch-action:none;border-radius:10px}
+.stage .cv{height:min(62vh,560px);min-height:340px}
+.plot .cv{height:min(42vh,380px);min-height:260px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.grow{flex:1 1 auto}
+.row>select{min-width:0}
+.stagehead>div:first-child{min-width:0;max-width:100%}
+.stagehead .row{flex-wrap:nowrap;min-width:0;max-width:100%}
+.stagehead select{min-width:0;max-width:100%;text-overflow:ellipsis}
+.stagehead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.msg{min-height:22px;font-size:13.5px;color:#b9770e;font-weight:600}
+/* Schieberegler */
+.ctl{display:grid;grid-template-columns:minmax(110px,auto) 1fr minmax(84px,auto);align-items:center;gap:6px 12px;margin:6px 0}
+.ctl label{font-size:14.5px;color:var(--ink)}
+.ctl output{font-variant-numeric:tabular-nums;text-align:right;font-weight:600;font-size:15px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:34px;background:transparent;cursor:pointer;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:6px;background:linear-gradient(90deg,var(--c,var(--accent)) var(--pct,50%),#dfe6ee var(--pct,50%))}
+input[type=range]::-moz-range-track{height:8px;border-radius:6px;background:#dfe6ee}
+input[type=range]::-moz-range-progress{height:8px;border-radius:6px;background:var(--c,var(--accent))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;border-radius:50%;background:#fff;border:3px solid var(--c,var(--accent));margin-top:-10px;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:#fff;border:3px solid var(--c,var(--accent));box-shadow:0 1px 4px rgba(0,0,0,.25)}
+input[type=range]:disabled{opacity:.4;cursor:not-allowed}
+/* Knöpfe */
+.btn{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:10px;padding:8px 14px;min-height:42px;cursor:pointer;font-weight:550;display:inline-flex;align-items:center;gap:6px;transition:background .15s}
+.btn:hover{background:#f3f6f9}
+.btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn.primary:hover{background:#174b6e}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff;flex-wrap:wrap}
+.seg button{border:0;background:transparent;padding:8px 13px;min-height:42px;cursor:pointer;font-weight:550;color:var(--muted);border-right:1px solid var(--line)}
+.seg button:last-child{border-right:0}
+.seg button.on{background:var(--accent);color:#fff}
+.chk{display:inline-flex;align-items:center;gap:8px;font-size:14.5px;cursor:pointer;min-height:36px}
+.chk input{width:20px;height:20px;accent-color:var(--accent)}
+select{border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-height:42px;background:#fff;max-width:100%}
+/* Werte-Anzeige */
+.vals{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px}
+.val{background:#f6f8fb;border-radius:10px;padding:7px 10px;border-left:4px solid var(--c,var(--accent))}
+.val .k{font-size:12.5px;color:var(--muted)}
+.val .v{font-size:18px;font-weight:650;font-variant-numeric:tabular-nums}
+.q{font-style:italic;font-family:"Cambria Math","Times New Roman",serif;font-size:1.08em}
+sub,sup{font-size:.72em;line-height:0}
+.calc{background:#f6f8fb;border-radius:10px;padding:8px 12px;font-size:14.5px;line-height:1.7;margin-top:8px;overflow-x:auto}
+.calc .r{white-space:nowrap}
+/* Tabelle */
+.tbl{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.tbl th{background:var(--accent2);color:var(--accent);font-weight:650;padding:6px 8px;text-align:right;position:sticky;top:0}
+.tbl td{padding:5px 8px;border-bottom:1px solid #edf1f5;text-align:right}
+.tbl th:first-child,.tbl td:first-child{text-align:left}
+.tblwrap{max-height:230px;overflow:auto;border:1px solid var(--line);border-radius:10px}
+/* Aufträge */
+.tasks{max-width:1500px;margin:0 auto var(--gap);padding:0 var(--gap)}
+.tasks .card{padding:16px 18px}
+.tasks h2{font-size:17px}
+details.task{border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:8px 0;background:#fbfcfe}
+details.task>summary{cursor:pointer;font-weight:600;list-style:none;display:flex;gap:10px;align-items:flex-start}
+details.task>summary::-webkit-details-marker{display:none}
+details.task>summary .n{flex:0 0 auto;background:var(--accent);color:#fff;border-radius:50%;width:26px;height:26px;display:grid;place-items:center;font-size:13px}
+details.task .sol{margin-top:10px;padding:10px 12px;border-radius:10px;background:#eaf4ec;border-left:4px solid var(--eta)}
+details.task .sol summary{cursor:pointer;color:var(--eta);font-weight:600}
+.hint{font-size:13.5px;color:var(--muted)}
+.note{font-size:13px;color:var(--muted);margin-top:6px}
+footer{text-align:center;color:var(--muted);font-size:12.5px;padding:8px 16px 22px}
+/* Hilfe-Dialog */
+.modal{position:fixed;inset:0;background:rgba(15,30,45,.55);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+.modal.on{display:flex}
+.modal .box{background:#fff;border-radius:16px;max-width:640px;width:100%;max-height:85vh;overflow:auto;padding:20px 22px;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+.modal h3{margin:0 0 10px;color:var(--accent)}
+.modal ul{padding-left:20px}
+.modal li{margin:4px 0}
+/* Startseite */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:16px;max-width:1300px;margin:16px auto;padding:0 16px}
+.simcard{display:flex;flex-direction:column;text-decoration:none;color:inherit;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 2px 10px rgba(20,40,60,.1);transition:transform .15s,box-shadow .15s}
+.simcard:hover{transform:translateY(-3px);box-shadow:0 8px 22px rgba(20,40,60,.16)}
+.simcard .thumb{height:150px;background:linear-gradient(135deg,#16344f,#1f5f8b);display:grid;place-items:center}
+.simcard .body{padding:14px 16px 16px}
+.simcard h3{margin:0 0 4px;font-size:18px}
+.simcard .lb{font-size:12.5px;color:var(--accent);font-weight:650;margin-bottom:6px}
+.simcard p{margin:0;font-size:14.5px;color:var(--muted)}
+/* Responsiv: Tablet hochkant & Smartphone */
+@media (max-width:980px){
+  .app{grid-template-columns:1fr}
+  .stage .cv{height:min(52vh,520px);min-height:300px}
+  .plot .cv{height:min(40vh,360px)}
+}
+@media (max-width:560px){
+  .top h1{font-size:17px}
+  .top .chip{display:none}
+  .ctl{grid-template-columns:1fr auto;}
+  .ctl input[type=range]{grid-column:1 / -1;order:3}
+  .card{padding:11px}
+  .stage .cv{min-height:270px}
+}
+@media print{.top .tbtn,.modal{display:none}}
+
+
+</style>
+<style>
+  .hero{max-width:1300px;margin:18px auto 0;padding:0 16px}
+  .hero .card{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+  .hero h2{font-size:22px;color:var(--ink);margin:0 0 4px}
+  .hero p{margin:4px 0;color:var(--muted)}
+  .thumb svg{width:100%;height:100%}
+  .sec{max-width:1300px;margin:22px auto 0;padding:0 16px;font-size:15px;font-weight:700;color:var(--accent)}
+  .simcard.soon{opacity:.62;cursor:default}
+  .simcard.soon:hover{transform:none;box-shadow:0 2px 10px rgba(20,40,60,.1)}
+  .simcard .badge{display:inline-block;font-size:12px;font-weight:650;border-radius:999px;padding:1px 9px;margin-left:6px;vertical-align:2px;background:#eef0f5;color:var(--muted)}
+</style>
+</head>
+<body>
+<header class="top">
+  <span class="brand">🤖 KI-Labor</span>
+  <h1>Interaktive Simulationen zu „Arbeiten und Lernen mit KI“</h1>
+  <span class="chip">KIT FOS 11 LB 1 · BOS 12 LB 2.1 · FOS/BOS Bayern</span>
+  <a class="tbtn" href="../" style="text-decoration:none">← Alle Selbstlernkurse</a>
+</header>
+<div class="hero"><div class="card">
+  <div style="flex:1 1 420px">
+    <h2>Selbst ausprobieren, wie KI arbeitet – und wo sie an Grenzen stößt</h2>
+    <p>Die Simulationen vertiefen die Lern-App <a href="../ki-verstehen/">„KI verstehen“</a>. Du trainierst selbst eine KI, veränderst ihre Daten und Einstellungen und prüfst, was dabei herauskommt. Zu jeder Simulation gibt es Forschungsaufträge mit Lösungen.</p>
+  </div>
+  <div class="hint" style="flex:1 1 260px">Funktioniert im Browser auf PC, Tablet und Smartphone – ohne Installation, ohne Anmeldung und ohne Internetverbindung. Alle Daten bleiben auf deinem Gerät.</div>
+</div></div>
+
+<div class="sec">Wie KI lernt</div>
+<div class="cards">
+  <a class="simcard" href="eliza.html"><div class="thumb"><svg viewBox="0 0 300 150"><rect x="40" y="22" width="220" height="108" rx="10" fill="#1b2025"/><rect x="50" y="32" width="200" height="88" rx="4" fill="#0e3b1f"/><text x="60" y="56" font-family="monospace" font-size="13" fill="#58d68d">&gt; Wie geht es dir?</text><text x="60" y="78" font-family="monospace" font-size="13" fill="#58d68d">ELIZA: Warum fragst du</text><text x="60" y="96" font-family="monospace" font-size="13" fill="#58d68d">das?_</text></svg></div>
+    <div class="body"><div class="lb">KI-Begriff · schwache und starke KI</div><h3>Mensch oder Maschine?</h3><p>Chatte mit einem nachgebauten Chatbot von 1966, schau ihm unter die Motorhaube, baue eigene Regeln ein und mach den Turing-Test.</p></div></a>
+  <a class="simcard" href="pruefstation.html"><div class="thumb"><svg viewBox="0 0 300 150"><rect x="0" y="0" width="300" height="150" fill="#cfd8df"/><rect x="0" y="112" width="300" height="38" fill="#8f989f"/><rect x="14" y="84" width="230" height="20" fill="#2b3034"/><rect x="10" y="104" width="238" height="7" fill="#b6bec5"/><rect x="104" y="14" width="8" height="72" fill="#9aa4ab"/><rect x="152" y="14" width="8" height="72" fill="#9aa4ab"/><rect x="98" y="10" width="68" height="8" fill="#b6bec5"/><rect x="122" y="18" width="20" height="30" rx="3" fill="#2e3439"/><path d="M126 50 L138 50 L152 88 L112 88 Z" fill="#fffbe6" opacity=".55"/><g fill="#c9d0d6" stroke="#59626a"><ellipse cx="60" cy="93" rx="15" ry="6"/><ellipse cx="132" cy="93" rx="15" ry="6"/><ellipse cx="205" cy="93" rx="15" ry="6"/></g><path d="M196 116 h40 l-4 30 h-32 z" fill="#c0392b"/><path d="M250 112 h42 l-4 34 h-34 z" fill="#1e8449"/><rect x="190" y="18" width="98" height="58" rx="8" fill="#1b2025"/><circle cx="226" cy="47" r="20" fill="none" stroke="#c9d0d6" stroke-width="7" stroke-dasharray="4 3"/><circle cx="226" cy="47" r="7" fill="#1b2025" stroke="#c9d0d6" stroke-width="3"/><text x="252" y="44" font-family="sans-serif" font-size="9" fill="#fff">40,12</text><text x="252" y="56" font-family="sans-serif" font-size="9" fill="#58d68d">KI: ✔</text></svg></div>
+    <div class="body"><div class="lb">Überwachtes Lernen · Trainingsdaten · Grenzen</div><h3>Prüfstation am Fließband</h3><p>Trainiere eine Kamera-KI, die Zahnräder sortiert. Was passiert bei zu wenigen, einseitigen oder falsch beschrifteten Beispielen – und bei einem Fehler, den die KI gar nicht messen kann?</p></div></a>
+  <a class="simcard" href="stromkunden.html"><div class="thumb"><svg viewBox="0 0 300 150"><rect width="300" height="150" fill="#f6f8fb"/><g fill="none" stroke-width="3"><path d="M20 120 C50 120 60 60 80 60 S110 110 140 110 S170 40 200 40 S250 110 280 110" stroke="#1f5f8b"/><path d="M20 125 C60 125 80 95 110 95 S170 120 200 118 S250 70 280 70" stroke="#d68910"/><path d="M20 128 C70 128 90 128 120 120 S180 60 220 58 S260 90 280 95" stroke="#1e8449"/></g></svg></div>
+    <div class="body"><div class="lb">Unüberwachtes Lernen · Personalisierung</div><h3>Stromkunden sortieren</h3><p>Eine KI findet in den Smart-Meter-Daten einer Siedlung ohne Vorgaben Gruppen von Haushalten. Was verrät ein Stromzähler über uns?</p></div></a>
+  <a class="simcard" href="roboter.html"><div class="thumb"><svg viewBox="0 0 300 150"><rect width="300" height="150" fill="#dfe6ec"/><g fill="#b9c4cd"><rect x="30" y="30" width="40" height="90"/><rect x="230" y="30" width="40" height="90"/><rect x="130" y="60" width="40" height="60"/></g><rect x="90" y="96" width="26" height="20" rx="4" fill="#d68910"/><circle cx="96" cy="118" r="4" fill="#333"/><circle cx="110" cy="118" r="4" fill="#333"/><text x="196" y="52" font-size="26">⭐</text><path d="M118 104 Q150 80 196 48" stroke="#1e8449" stroke-width="3" stroke-dasharray="6 5" fill="none"/></svg></div>
+    <div class="body"><div class="lb">Bestärkendes Lernen</div><h3>Der Lagerroboter lernt</h3><p>Belohnung, Strafe und Neugier einstellen und zusehen, wie ein Roboter durch Ausprobieren seinen Weg findet – oder Unsinn lernt.</p></div></a>
+</div>
+
+<div class="sec">Sprachmodelle und Prompts</div>
+<div class="cards">
+  <a class="simcard" href="sprachmodell.html"><div class="thumb"><svg viewBox="0 0 300 150"><rect width="300" height="150" fill="#f6f8fb"/><text x="24" y="40" font-family="sans-serif" font-size="16" fill="#1d2733">Morgen wird es …</text><g fill="#1f5f8b"><rect x="24" y="56" width="180" height="16" rx="3"/><rect x="24" y="80" width="110" height="16" rx="3" opacity=".7"/><rect x="24" y="104" width="60" height="16" rx="3" opacity=".45"/></g><g font-family="sans-serif" font-size="12" fill="#fff"><text x="30" y="68">sonnig</text><text x="30" y="92">regnerisch</text><text x="30" y="116">kalt</text></g></svg></div>
+    <div class="body"><div class="lb">Sprachmodelle · Halluzinationen · Trainingsdaten</div><h3>Mini-Sprachmodell selbst trainieren</h3><p>Ein winziges Sprachmodell lernt aus Texten, die du auswählst, und schreibt Wort für Wort weiter – manchmal überzeugend falsch.</p></div></a>
+  <a class="simcard" href="faktencheck.html"><div class="thumb"><svg viewBox="0 0 300 150"><rect width="300" height="150" fill="#fdfaf3"/><g fill="#cfd6dc"><rect x="30" y="28" width="200" height="9" rx="4"/><rect x="30" y="48" width="230" height="9" rx="4"/><rect x="30" y="68" width="170" height="9" rx="4"/><rect x="30" y="88" width="210" height="9" rx="4"/></g><rect x="120" y="46" width="90" height="13" rx="3" fill="#f5b041" opacity=".7"/><circle cx="245" cy="110" r="22" fill="none" stroke="#1f5f8b" stroke-width="6"/><path d="M260 126 l18 18" stroke="#1f5f8b" stroke-width="8" stroke-linecap="round"/></svg></div>
+    <div class="body"><div class="lb">KI-Ausgaben bewerten · strukturierte Prompts</div><h3>Redaktion Faktencheck</h3><p>Finde erfundene Quellen, veraltete Zahlen und falsche Einheiten in KI-Texten – und verbessere den Prompt.</p></div></a>
+</div>
+
+<div class="sec">Grenzen, Chancen und Risiken</div>
+<div class="cards">
+  <a class="simcard" href="bewerbung.html"><div class="thumb"><svg viewBox="0 0 300 150"><rect width="300" height="150" fill="#f6f8fb"/><g font-size="30"><text x="40" y="70">👤</text><text x="90" y="70">👤</text><text x="140" y="70">👤</text><text x="190" y="70">👤</text></g><rect x="40" y="88" width="100" height="14" rx="4" fill="#1e8449"/><rect x="150" y="88" width="40" height="14" rx="4" fill="#c0392b"/><text x="40" y="128" font-family="sans-serif" font-size="13" fill="#5d6b7a">Auswahlquote je Gruppe</text></svg></div>
+    <div class="body"><div class="lb">Bias · Fairness · Transparenz</div><h3>Die Bewerbungs-KI</h3><p>Eine KI lernt aus alten, verzerrten Einstellungsentscheidungen. Wie entsteht Benachteiligung – und was hilft dagegen?</p></div></a>
+  <a class="simcard" href="bahnhof.html"><div class="thumb"><svg viewBox="0 0 300 150"><rect width="300" height="150" fill="#d6e7f3"/><path d="M0 150 L0 70 L300 70 L300 150 Z" fill="#c9c2b8"/><g fill="none" stroke="#4a5560"><path d="M10 150 V60 Q150 -30 290 60 V150" stroke-width="8"/><path d="M80 70 V62 Q150 20 220 62 V70" stroke-width="4"/><path d="M118 70 Q150 48 182 70" stroke-width="2"/></g><rect x="120" y="44" width="60" height="16" fill="#1c2329"/><g fill="#f5b041"><rect x="124" y="48" width="30" height="3"/><rect x="124" y="53" width="40" height="3"/></g><g><circle cx="90" cy="96" r="6" fill="#e0ac86"/><rect x="83" y="103" width="14" height="24" rx="4" fill="#7b241c"/><circle cx="150" cy="92" r="7" fill="#c68a64"/><rect x="142" y="100" width="16" height="28" rx="4" fill="#6c3483"/><circle cx="215" cy="98" r="6" fill="#f1c7a5"/><rect x="208" y="105" width="14" height="22" rx="4" fill="#1f618d"/></g><rect x="138" y="80" width="24" height="52" fill="none" stroke="#e67e22" stroke-width="2.5"/><rect x="124" y="68" width="52" height="11" fill="#e67e22"/><text x="150" y="76.5" font-family="sans-serif" font-size="8" font-weight="700" fill="#fff" text-anchor="middle">ALARM 71 %</text></svg></div>
+    <div class="body"><div class="lb">Zuverlässigkeit · Fairness · Gesetzgebung</div><h3>Gesichtserkennung am Bahnhof</h3><p>Das System lässt 99,9 % der Unbeteiligten in Ruhe – und trotzdem sind fast alle Alarme falsch? Schwellenwert, Systemqualität und Fairness ausprobieren und mit dem AI Act Stellung nehmen.</p></div></a>
+</div>
+<footer>KI-Labor · erstellt für den KIT-Unterricht an der FOS/BOS (Ausbildungsrichtung Technik) · Modellrechnungen und vereinfachte Verfahren</footer>
+</body>
+</html>
